@@ -59,3 +59,55 @@ export function addBenefitDays(from, n) {
   }
   return cursor;
 }
+
+// A precomputed run of days, so that code working through many plans never repeats date
+// arithmetic. isRed(date) marks public holidays.
+export function createCalendar(from, to, isRed = () => false) {
+  const length = daysBetween(from, to) + 1;
+  const dates = new Array(length);
+  const isWeekday = new Uint8Array(length);
+  const red = new Uint8Array(length);
+  const prefix = new Int32Array(length + 1); // weekdays before index i
+  const month = new Int16Array(length);
+  const year = new Int16Array(length);
+  const months = [];
+  const index = new Map();
+  const t0 = toUtc(from);
+  for (let i = 0; i < length; i += 1) {
+    const t = new Date(t0 + i * DAY);
+    const date = `${t.getUTCFullYear()}-${pad(t.getUTCMonth() + 1)}-${pad(t.getUTCDate())}`;
+    dates[i] = date;
+    index.set(date, i);
+    const dow = t.getUTCDay();
+    isWeekday[i] = dow >= 1 && dow <= 5 ? 1 : 0;
+    red[i] = isRed(date) ? 1 : 0;
+    prefix[i + 1] = prefix[i] + isWeekday[i];
+    const key = date.slice(0, 7);
+    if (months.at(-1) !== key) months.push(key);
+    month[i] = months.length - 1;
+    year[i] = t.getUTCFullYear();
+  }
+  return {
+    from, to, length, dates, isWeekday, red, prefix, month, year, months,
+    // Index of a date, or -1 when it lies outside the calendar.
+    idx: (date) => index.get(date) ?? -1,
+    // Weekdays in [a, b] (both indices included).
+    weekdays: (a, b) => (b < a ? 0 : prefix[b + 1] - prefix[a]),
+    // First weekday at or after index i (may equal length when there is none).
+    weekdayFrom(i) {
+      let k = i;
+      while (k < length && !isWeekday[k]) k += 1;
+      return k;
+    },
+    // Index of the last of n weekdays counted from index i, or -1 when the calendar runs out.
+    lastOfWeekdays(i, n) {
+      let k = i;
+      let left = n;
+      while (k < length) {
+        if (isWeekday[k]) { left -= 1; if (left === 0) return k; }
+        k += 1;
+      }
+      return -1;
+    },
+  };
+}

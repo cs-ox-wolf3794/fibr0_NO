@@ -75,3 +75,9 @@ npm run validate:data
 npm test
 npm run test:e2e
 ```
+
+Time the optimizer on the sample households (fails if the slowest takes more than 500 ms):
+
+```
+npm run bench
+```

@@ -29,7 +29,7 @@ test('the standard plan is valid at both rates and uses every bucket exactly', (
 });
 
 test('every violation names its rule and the official page', () => {
-  const plan = withSegs((s) => { s[PQ].bucket = 'motherQuota'; s[SH].to = '2031-01-01'; });
+  const plan = withSegs((s) => { s[PQ].bucket = 'motherQuota'; s[SH].to = '2030-12-02'; });
   const { violations } = validatePlan(plan, ctx);
   assert.ok(violations.length >= 2);
   for (const v of violations) {

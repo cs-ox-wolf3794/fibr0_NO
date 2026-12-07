@@ -1,0 +1,383 @@
+// The optimizer: builds candidate plans from a handful of choices, keeps the ones the validator
+// accepts, scores each on household pay and on days at home, and returns the best trade-offs.
+//
+// It only ever combines what the rule data permits and what the household has stated. Every
+// candidate passes through validatePlan, so nothing here can produce a plan that breaks a rule.
+
+import { SEGMENT_TYPES } from './plan.js';
+import { validatePlan, kontantstotteWindow, holidayAllowance } from './validate.js';
+import { computePay } from './pay.js';
+import { countDaysOff } from './daysoff.js';
+import { addDays, isBenefitDay } from './dates.js';
+
+const { benefit, holiday, unpaidLeave, careLeave } = SEGMENT_TYPES;
+
+// Choices the optimizer varies.
+const SHARED_SPLITS = [1, 0.75, 0.5, 0.25, 0]; // share of the shared period the mother takes
+const UNPAID_WEEKS = [0, 4, 13, 26];
+const AROUND_BIRTH = ['none', 'quota', 'careLeave'];
+
+const nextWeekday = (date) => {
+  let d = date;
+  while (!isBenefitDay(d)) d = addDays(d, 1);
+  return d;
+};
+
+// One parent's sequence of segments, laid end to end on the calendar from a start date.
+// If a block would run past the planning window the lane is marked as overflowed.
+class Lane {
+  constructor(ctx, parent, start) {
+    this.cal = ctx.cal;
+    this.parent = parent;
+    this.overflow = start < this.cal.from || start > this.cal.to;
+    this.i = this.overflow ? 0 : this.cal.weekdayFrom(this.cal.idx(start));
+    this.segments = [];
+  }
+
+  // First weekday after everything laid so far.
+  get cursor() { return this.cal.dates[Math.min(this.i, this.cal.length - 1)]; }
+
+  push(type, last, extra) {
+    if (last < 0 || this.i >= this.cal.length) { this.overflow = true; return this; }
+    this.segments.push({ parent: this.parent, type, ...extra, from: this.cal.dates[this.i], to: this.cal.dates[last] });
+    this.i = this.cal.weekdayFrom(last + 1);
+    return this;
+  }
+
+  benefit(bucket, days, percent = 100) {
+    // A graded segment lasts longer; round down so the bucket is never overdrawn.
+    const weekdays = Math.floor(days * 100 / percent);
+    if (weekdays < 1 || this.overflow) return this;
+    return this.push(benefit, this.cal.lastOfWeekdays(this.i, weekdays), { bucket, benefitPercent: percent });
+  }
+
+  // `days` of holiday. Public holidays inside the block do not use holiday days, so the block
+  // runs on until the days are spent.
+  holiday(days) {
+    if (days < 1 || this.overflow) return this;
+    const { cal } = this;
+    let left = days;
+    let last = -1;
+    for (let k = this.i; k < cal.length && left > 0; k += 1) {
+      if (!cal.isWeekday[k]) continue;
+      last = k;
+      if (!cal.red[k]) left -= 1;
+    }
+    return this.push(holiday, left > 0 ? -1 : last);
+  }
+
+  block(type, weekdays) {
+    if (weekdays < 1 || this.overflow) return this;
+    return this.push(type, this.cal.lastOfWeekdays(this.i, weekdays));
+  }
+}
+
+// The benefit percentages a parent may use for the flexible part of their leave: always 100,
+// plus part-time options inside the range of work percentages the parent has said they want.
+function gradeOptions(person) {
+  const range = person?.partTime;
+  if (!range) return [100];
+  const options = new Set();
+  if (range.minWorkPercent === 0) options.add(100);
+  for (const work of [20, 40, 50, 60]) {
+    if (work >= range.minWorkPercent && work <= range.maxWorkPercent) options.add(100 - work);
+  }
+  if (options.size === 0) options.add(100 - range.maxWorkPercent);
+  return [...options].sort((a, b) => b - a);
+}
+
+// Builds the plan for one combination of choices, or null when the combination makes no sense.
+export function buildPlan(ctx, recipe) {
+  const { rate, motherShare, motherGrade, partnerGrade, aroundBirth, motherHoliday, partnerHoliday, motherUnpaidWeeks, partnerUnpaidWeeks } = recipe;
+  const quota = ctx.quota[rate];
+  const days = Object.fromEntries(quota.buckets.map((b) => [b.id, b.days]));
+  const kase = ctx.case;
+  const arrival = ctx.arrival;
+  const segments = [];
+  const lanes = [];
+  const lay = (parent, start) => { const lane = new Lane(ctx, parent, start); lanes.push(lane); return lane; };
+
+  // Unpaid leave under § 12-5 (2) is not available to someone on partial leave.
+  if (motherUnpaidWeeks > 0 && motherGrade < 100) return null;
+  if (partnerUnpaidWeeks > 0 && partnerGrade < 100) return null;
+
+  // What the partner may draw per day from buckets with activity requirement.
+  const motherActivity = ctx.people.mother?.activityPercent ?? (kase === 'onlyPartner' ? 0 : 100);
+  const threshold = ctx.rules.get('uttak.activityRequirement.motherFullTimeThresholdPercent', ctx.when).value;
+  const allowed = motherActivity >= threshold ? 100 : motherActivity;
+  const withRequirement = (grade) => Math.min(grade, allowed);
+
+  const split = (id) => {
+    const total = days[id] ?? 0;
+    const mother = Math.round(total * motherShare);
+    return [mother, total - mother];
+  };
+
+  // --- the mother ----------------------------------------------------------------------------
+  let motherEnd = arrival;
+  if (ctx.people.mother && ['bothEntitled', 'onlyMother', 'soleMother'].includes(kase)) {
+    if (days.beforeBirth) {
+      segments.push(...lay('mother', addDays(ctx.dueDate, -21)).benefit('beforeBirth', days.beforeBirth).segments);
+    }
+    const lane = lay('mother', arrival);
+    if (kase === 'bothEntitled') {
+      lane.benefit('motherQuota', days.motherQuota);
+      for (const id of ['shared', 'multiples', 'premature']) lane.benefit(id, split(id)[0], motherGrade);
+    } else {
+      const reserved = quota.buckets.find((b) => b.id === 'wholePeriod').reservedAfterBirthDays ?? 0;
+      lane.benefit('wholePeriod', reserved);
+      lane.benefit('wholePeriod', days.wholePeriod - reserved, motherGrade);
+      for (const id of ['multiples', 'premature']) lane.benefit(id, days[id] ?? 0, motherGrade);
+    }
+    lane.holiday(motherHoliday);
+    lane.block(unpaidLeave, motherUnpaidWeeks * 5);
+    segments.push(...lane.segments);
+    motherEnd = lane.cursor;
+  } else if (motherShare !== 1 || motherGrade !== 100 || motherHoliday || motherUnpaidWeeks) {
+    return null; // the mother has no leave to vary in this case
+  }
+
+  // --- the partner ---------------------------------------------------------------------------
+  const partnerLeave = ctx.people.partner && ['bothEntitled', 'solePartner', 'onlyPartner'].includes(kase);
+  let quotaAtBirth = 0;
+  if (ctx.people.partner && aroundBirth !== 'none') {
+    if (!ctx.isBirth) return null;
+    const lane = lay('partner', arrival);
+    if (aroundBirth === 'careLeave') lane.block(careLeave, ctx.rules.get('permisjon.careLeaveWeeks').value * 5);
+    else if (kase === 'bothEntitled') {
+      quotaAtBirth = ctx.rules.get('uttak.fatherAroundBirth', ctx.when).value.days;
+      lane.benefit('partnerQuota', quotaAtBirth);
+    } else return null; // without a quota of his own there is nothing to take "at the same time"
+    segments.push(...lane.segments);
+  } else if (!ctx.people.partner && aroundBirth !== 'none') return null;
+
+  if (partnerLeave) {
+    const start = kase === 'bothEntitled' ? motherEnd : (segments.at(-1) ? addDays(segments.at(-1).to, 1) : arrival);
+    const lane = lay('partner', start);
+    if (kase === 'bothEntitled') {
+      for (const id of ['shared', 'premature']) {
+        const part = split(id)[1];
+        if (part > 0 && withRequirement(partnerGrade) < 1) return null; // the mother is not in activity
+        lane.benefit(id, part, withRequirement(partnerGrade));
+      }
+      lane.benefit('partnerQuota', days.partnerQuota - quotaAtBirth, partnerGrade);
+      lane.benefit('multiples', split('multiples')[1], partnerGrade);
+    } else if (kase === 'solePartner') {
+      for (const id of ['wholePeriod', 'multiples', 'premature']) lane.benefit(id, days[id] ?? 0, partnerGrade);
+    } else {
+      lane.benefit('withoutActivityRequirement', days.withoutActivityRequirement, partnerGrade);
+      lane.benefit('multiples', days.multiples ?? 0, partnerGrade);
+      if (withRequirement(partnerGrade) >= 1) {
+        lane.benefit('withActivityRequirement', days.withActivityRequirement, withRequirement(partnerGrade));
+        lane.benefit('premature', days.premature ?? 0, withRequirement(partnerGrade));
+      }
+    }
+    lane.holiday(partnerHoliday);
+    lane.block(unpaidLeave, partnerUnpaidWeeks * 5);
+    segments.push(...lane.segments);
+  } else if (partnerGrade !== 100 || partnerHoliday || partnerUnpaidWeeks) {
+    return null;
+  }
+
+  if (lanes.some((l) => l.overflow)) return null; // would run past the planning window
+
+  const plan = { rate, segments };
+
+  // Kontantstøtte for the months the child is not in barnehage: before the stated start, or,
+  // when no start is stated, the months a parent is at home at least half the weekdays.
+  const window = kontantstotteWindow(ctx);
+  const start = ctx.household.barnehageStart;
+  const cal = ctx.cal;
+  let covered = null;
+  const months = window.months.filter((month) => {
+    if (start) return month < start;
+    const m = cal.months.indexOf(month);
+    if (m < 0) return false;
+    if (!covered) {
+      covered = new Uint8Array(cal.length);
+      for (const seg of segments) for (let i = cal.idx(seg.from), end = cal.idx(seg.to); i <= end; i += 1) covered[i] = 1;
+    }
+    let weekdays = 0;
+    let home = 0;
+    for (let i = cal.idx(`${month}-01`); i < cal.length && cal.month[i] === m; i += 1) {
+      if (!cal.isWeekday[i]) continue;
+      weekdays += 1;
+      home += covered[i];
+    }
+    return home * 2 >= weekdays;
+  }).slice(0, window.max);
+  if (months.length) plan.kontantstotteMonths = months;
+  return plan;
+}
+
+// Hard limits the household has stated: when each parent wants to be back at work.
+function meetsWishes(plan, ctx) {
+  for (const parent of ['mother', 'partner']) {
+    const wish = ctx.people[parent]?.returnToWork;
+    if (!wish) continue;
+    const own = plan.segments.filter((s) => s.parent === parent);
+    if (own.length === 0) continue;
+    const back = nextWeekday(addDays(own.map((s) => s.to).sort().at(-1), 1));
+    if (wish.earliest && back < wish.earliest) return false;
+    if (wish.latest && back > wish.latest) return false;
+  }
+  return true;
+}
+
+// At most n items, evenly spaced, always keeping the first and the last.
+function spread(list, n) {
+  if (list.length <= n) return list;
+  return Array.from({ length: n }, (_, k) => list[Math.round(k * (list.length - 1) / (n - 1))]);
+}
+
+// The candidates no other candidate beats on both pay and time, sorted from most pay to most time.
+export function paretoFrontier(scored) {
+  const sorted = [...scored].sort((a, b) => b.money - a.money || b.time - a.time);
+  const frontier = [];
+  let bestTime = -Infinity;
+  for (const c of sorted) {
+    if (c.time > bestTime) {
+      frontier.push(c);
+      bestTime = c.time;
+    }
+  }
+  return frontier;
+}
+
+// Orders the frontier for a slider position: weight 1 = most pay, 0 = most time.
+export function rank(frontier, weight) {
+  const w = Math.min(1, Math.max(0, weight));
+  const span = (key) => {
+    const values = frontier.map((c) => c[key]);
+    const lo = Math.min(...values);
+    const hi = Math.max(...values);
+    return (v) => (hi === lo ? 1 : (v - lo) / (hi - lo));
+  };
+  const money = span('money');
+  const time = span('time');
+  return frontier
+    .map((c, index) => ({ c, index, score: w * money(c.money) + (1 - w) * time(c.time) }))
+    .sort((a, b) => b.score - a.score || a.index - b.index)
+    .map((x) => x.c);
+}
+
+// Three to five clearly different plans from the frontier, each with a label.
+export function selectPlans(frontier) {
+  if (frontier.length === 0) return [];
+  const first = frontier[0];
+  const last = frontier.at(-1);
+  const moneySpan = first.money - last.money || 1;
+  const timeSpan = last.time - first.time || 1;
+  // Position of a plan along the frontier, 0 = most pay, 1 = most time, giving both axes equal weight.
+  const position = (c) => ((first.money - c.money) / moneySpan + (c.time - first.time) / timeSpan) / 2;
+  const nearest = (target) => frontier.reduce((best, c) => (Math.abs(position(c) - target) < Math.abs(position(best) - target) ? c : best));
+  const picks = [];
+  const add = (label, c) => {
+    if (!picks.some((p) => p.candidate === c || Math.abs(position(p.candidate) - position(c)) < 0.1)) picks.push({ label, candidate: c });
+  };
+  add('mostPay', first);
+  if (frontier.length > 1) add('mostTime', last);
+  add('bestBalance', rank(frontier, 0.5)[0]);
+  if (!picks.some((p) => p.label === 'bestBalance')) add('bestBalance', nearest(0.5));
+  add('morePay', nearest(0.25));
+  add('moreTime', nearest(0.75));
+  return picks.sort((a, b) => b.candidate.money - a.candidate.money).map((p) => ({ label: p.label, ...p.candidate }));
+}
+
+// options: { rankBy?: 'gross' | 'net', equalSharing?: boolean }
+export function optimize(ctx, options = {}) {
+  const rankBy = options.rankBy === 'net' ? 'estimatedNet' : 'gross';
+
+  // Every candidate is measured over the same whole years: the context's planning window.
+  const { years, window } = ctx;
+
+  const stats = { tried: 0, built: 0, valid: 0 };
+  const seen = new Set();
+  const evaluate = (recipe) => {
+    stats.tried += 1;
+    const plan = buildPlan(ctx, recipe);
+    if (!plan) return null;
+    const key = JSON.stringify(plan);
+    if (seen.has(key)) return null;
+    seen.add(key);
+    stats.built += 1;
+    if (!meetsWishes(plan, ctx) || !validatePlan(plan, ctx).ok) return null;
+    stats.valid += 1;
+    const pay = computePay(plan, ctx, years);
+    const daysOff = countDaysOff(plan, ctx, window);
+    // Time at home through the plan itself; public holidays on working days are the same for
+    // every plan and are left out of the score.
+    const time = Object.values(daysOff.parents).reduce((s, p) => s + p.total - p.publicHolidays, 0);
+    return { recipe, plan, money: pay[rankBy], time: Math.round(time * 100) / 100, pay, daysOff };
+  };
+
+  const kase = ctx.case;
+  const mother = ctx.people.mother;
+  const partner = ctx.people.partner;
+  const motherLeave = mother && ['bothEntitled', 'onlyMother', 'soleMother'].includes(kase);
+  const partnerLeave = partner && ['bothEntitled', 'solePartner', 'onlyPartner'].includes(kase);
+  const splits = kase === 'bothEntitled' ? (options.equalSharing ? [0.5] : SHARED_SPLITS) : [1];
+  const motherGrades = motherLeave ? gradeOptions(mother) : [100];
+  const partnerGrades = partnerLeave ? gradeOptions(partner) : [100];
+  const around = partner && ctx.isBirth ? AROUND_BIRTH : ['none'];
+  // Holiday next to the leave adds days at home without lowering pay, so a plan without it is
+  // always beaten by the same plan with it. Leaving it out is only tried when a parent has said
+  // when they want to be back at work, because then the shorter plan may be the only one that fits.
+  const anyWish = Boolean(mother?.returnToWork || partner?.returnToWork);
+  const holidayChoices = (parent) => {
+    const allowance = holidayAllowance(ctx, parent);
+    if (allowance < 1) return [0];
+    return anyWish ? [allowance, 0] : [allowance];
+  };
+  const motherHolidays = motherLeave ? holidayChoices('mother') : [0];
+  const partnerHolidays = partnerLeave ? holidayChoices('partner') : [0];
+
+  // Stage 1: everything except unpaid leave.
+  const core = [];
+  for (const rate of ['full', 'reduced']) {
+    for (const motherShare of splits) {
+      for (const motherGrade of motherGrades) {
+        for (const partnerGrade of partnerGrades) {
+          for (const aroundBirth of around) {
+            for (const motherHoliday of motherHolidays) {
+              for (const partnerHoliday of partnerHolidays) {
+                const c = evaluate({ rate, motherShare, motherGrade, partnerGrade, aroundBirth, motherHoliday, partnerHoliday, motherUnpaidWeeks: 0, partnerUnpaidWeeks: 0 });
+                if (c) core.push(c);
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // Stage 2: unpaid leave trades pay for time. It is only added to plans that are already on
+  // the frontier; adding it to a dominated plan would not make that plan better.
+  const all = [...core];
+  for (const base of spread(paretoFrontier(core), 12)) {
+    for (const motherUnpaidWeeks of motherLeave ? UNPAID_WEEKS : [0]) {
+      for (const partnerUnpaidWeeks of partnerLeave ? UNPAID_WEEKS : [0]) {
+        if (motherUnpaidWeeks === 0 && partnerUnpaidWeeks === 0) continue;
+        const c = evaluate({ ...base.recipe, motherUnpaidWeeks, partnerUnpaidWeeks });
+        if (c) all.push(c);
+      }
+    }
+  }
+
+  const frontier = paretoFrontier(all);
+  // What the household would earn over the same years with no leave at all.
+  const baseline = computePay({ rate: 'full', segments: [] }, ctx, years);
+  const working = baseline[rankBy] - (baseline.totals.engangsstonad ?? 0);
+  for (const c of frontier) c.costVersusWorking = Math.round(working - (c.money - (c.pay.totals.kontantstotte + c.pay.totals.engangsstonad)));
+
+  return {
+    case: kase,
+    rankBy: options.rankBy === 'net' ? 'net' : 'gross',
+    years,
+    window,
+    stats: { ...stats, frontier: frontier.length },
+    frontier,
+    picks: selectPlans(frontier),
+    warnings: [...ctx.entitlement.warnings, ...ctx.quota.full.warnings],
+  };
+}

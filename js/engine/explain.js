@@ -1,8 +1,8 @@
 // Turns a plan into lines a person can check: what, when, how much, which rule allows it and
 // where that rule is published. Also lists what has to be applied for or agreed.
 
-import { SEGMENT_TYPES, bucketOf, benefitDaysUsed } from './plan.js';
-import { addDays, daysBetween, isBenefitDay } from './dates.js';
+import { SEGMENT_TYPES, bucketOf, benefitDaysUsed, segmentWeekdays } from './plan.js';
+import { addDays, daysBetween } from './dates.js';
 import { kontantstotteWindow } from './validate.js';
 
 const { benefit, holiday, unpaidLeave, careLeave } = SEGMENT_TYPES;
@@ -17,12 +17,6 @@ const BUCKET_RULE = {
   premature: 'foreldrepenger.premature',
   withoutActivityRequirement: 'uttak.fatherOnly.daysWithoutActivityRequirement',
   withActivityRequirement: 'uttak.fatherOnly.totalDays',
-};
-
-const weekdaysIn = (from, to) => {
-  let n = 0;
-  for (let d = from; d <= to; d = addDays(d, 1)) if (isBenefitDay(d)) n += 1;
-  return n;
 };
 
 export function explainPlan(plan, ctx) {
@@ -41,14 +35,14 @@ export function explainPlan(plan, ctx) {
 
   const ordered = [...plan.segments].sort((a, b) => a.from.localeCompare(b.from) || a.parent.localeCompare(b.parent));
   for (const s of ordered) {
-    const base = { kind: s.type, parent: s.parent, role: ctx.people[s.parent].role, from: s.from, to: s.to, weekdays: weekdaysIn(s.from, s.to) };
+    const base = { kind: s.type, parent: s.parent, role: ctx.people[s.parent].role, from: s.from, to: s.to, weekdays: segmentWeekdays(s, ctx.cal) };
     if (s.type === benefit) {
       const b = bucketOf(ctx, plan, s.bucket);
       const ruleIds = [BUCKET_RULE[s.bucket] ?? (ctx.case === 'solePartner' ? 'uttak.soleCare.fatherGetsPeriodAfterBirth' : ctx.case === 'soleMother' ? 'uttak.soleCare.getsRemainingPeriod' : 'uttak.motherOnly.getsWholePeriod')];
       if (s.bucket === 'multiples' && ctx.household.event.children > 2) ruleIds[0] = 'foreldrepenger.multiples.threeOrMoreExtraDays';
       if (s.benefitPercent < 100) ruleIds.push('uttak.graded.extendsPeriod', 'uttak.graded.requiresWrittenAgreement');
       if (b.activityRequirement && s.parent === 'partner') ruleIds.push(ctx.case === 'onlyPartner' ? 'uttak.activityRequirement.daysLostWhenNotMet' : 'uttak.activityRequirement.appliesToSharedPeriod');
-      lines.push({ ...base, bucket: s.bucket, benefitPercent: s.benefitPercent, workPercent: 100 - s.benefitPercent, benefitDaysUsed: benefitDaysUsed(s), rules: ruleIds.map(source) });
+      lines.push({ ...base, bucket: s.bucket, benefitPercent: s.benefitPercent, workPercent: 100 - s.benefitPercent, benefitDaysUsed: benefitDaysUsed(s, ctx.cal), rules: ruleIds.map(source) });
     } else if (s.type === holiday) {
       lines.push({ ...base, rules: [source('uttak.holiday.options'), source('holidays.employeeMayTakeHolidayDuringPaidLeave')] });
     } else if (s.type === unpaidLeave) {

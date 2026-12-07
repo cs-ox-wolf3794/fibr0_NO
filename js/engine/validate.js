@@ -1,7 +1,7 @@
 // Checks a plan against the rules. A plan that passes uses only what the rule data permits;
 // every violation names the rule it breaks and the official page that rule comes from.
 
-import { SEGMENT_TYPES, PLAN_PARENTS, bucketOf, timeline, benefitDaysUsed, planSpan } from './plan.js';
+import { SEGMENT_TYPES, PLAN_PARENTS, bucketOf, layout, benefitDaysUsed, segmentWeekdays } from './plan.js';
 import { addDays, addBenefitDays, daysBetween, isBenefitDay, isIsoDate } from './dates.js';
 
 const EPS = 1e-6;
@@ -81,19 +81,24 @@ export function validatePlan(plan, ctx) {
   }
   if (violations.length) return result();
 
+  // Everything is planned inside the window from the year leave can first start to the year
+  // the benefit must be used by.
+  const cal = ctx.cal;
+  for (const s of plan.segments) {
+    if (s.from < cal.from || s.to > cal.to) add('outsidePlanningWindow', 'foreldrepenger.latestUseYears', { parent: s.parent, from: s.from, to: s.to });
+  }
+  if (violations.length) return result();
+
   const benefits = plan.segments.filter((s) => s.type === benefit);
   const arrival = ctx.arrival;
-  const sixWeeksEnd = ctx.isBirth ? addBenefitDays(arrival, rules.get('foreldrepenger.motherReservedDays', ctx.when).value.afterBirth) : arrival;
-  const aroundBirth = rules.get('uttak.fatherAroundBirth', ctx.when).value;
-  const aroundFrom = ctx.isBirth ? addDays(ctx.dueDate, -7 * aroundBirth.fromWeeksBeforeDueDate) : arrival;
-  const aroundTo = addDays(arrival, 7 * aroundBirth.toWeeksAfterBirth); // exclusive
+  const { sixWeeksEnd, aroundBirth, aroundFrom, aroundTo } = ctx.marks;
 
   // --- who may use which bucket, and how much ---------------------------------------------------
   const usage = {};
   for (const s of benefits) {
     const b = bucketOf(ctx, plan, s.bucket);
     if (b.owner !== 'either' && b.owner !== s.parent) add('bucketNotForThisParent', 'foreldrepenger.quotaDays', { parent: s.parent, bucket: s.bucket });
-    usage[s.bucket] = (usage[s.bucket] ?? 0) + benefitDaysUsed(s);
+    usage[s.bucket] = (usage[s.bucket] ?? 0) + benefitDaysUsed(s, cal);
   }
   for (const b of quota.buckets) {
     if ((usage[b.id] ?? 0) > b.days + EPS) add('bucketOverused', b.id === 'shared' ? 'foreldrepenger.sharedPeriodDays' : 'foreldrepenger.quotaDays', { bucket: b.id, used: usage[b.id], available: b.days });
@@ -105,9 +110,7 @@ export function validatePlan(plan, ctx) {
   }
 
   if (ctx.isBirth) {
-    const start = rules.get('foreldrepenger.startBeforeBirthDays', ctx.when).value;
-    const earliest = addDays(ctx.dueDate, -7 * (start.earliest / 5));
-    const latestStart = addDays(ctx.dueDate, -7 * (start.latest / 5));
+    const { earliestStart: earliest, latestStart } = ctx.marks;
     for (const s of benefits) {
       if (s.from >= arrival) {
         if (s.bucket === 'beforeBirth') add('beforeBirthDaysAfterBirth', 'foreldrepenger.motherReservedDays', { date: s.from });
@@ -133,11 +136,14 @@ export function validatePlan(plan, ctx) {
   }
 
   // --- day-by-day checks -----------------------------------------------------------------------
-  const span = planSpan(plan);
-  const days = span ? timeline(plan, span.from < arrival ? span.from : arrival, span.to > sixWeeksEnd ? span.to : sixWeeksEnd) : null;
-  const threshold = rules.get('uttak.activityRequirement.motherFullTimeThresholdPercent', ctx.when).value;
-  const simultaneous = rules.get('uttak.simultaneous.quotaWithGradedSharedPeriod', ctx.when).value;
-  const maxMultiples = rules.get('uttak.simultaneous.multiplesMaxPercent', ctx.when).value;
+  let first = arrival;
+  let last = sixWeeksEnd;
+  for (const s of plan.segments) {
+    if (s.from < first) first = s.from;
+    if (s.to > last) last = s.to;
+  }
+  const days = plan.segments.length ? layout(plan, cal) : null;
+  const { activityThreshold: threshold, simultaneous, maxMultiples } = ctx.marks;
   const reservedBucket = quota.buckets.find((b) => b.reservedAfterBirthDays > 0);
   const motherEntitled = Boolean(reservedBucket);
   const motherStated = ctx.people.mother?.activityPercent;
@@ -146,9 +152,10 @@ export function validatePlan(plan, ctx) {
   const addOnce = (code, ruleId, detail) => { if (!once.has(code)) { once.add(code); add(code, ruleId, detail); } };
 
   if (days) {
-    for (let i = 0; i < days.dates.length; i += 1) {
-      const date = days.dates[i];
-      if (!isBenefitDay(date)) continue;
+    const end = cal.idx(last);
+    for (let i = cal.idx(first); i <= end; i += 1) {
+      if (!cal.isWeekday[i]) continue;
+      const date = cal.dates[i];
       const m = days.mother[i];
       const p = days.partner[i];
 
@@ -199,8 +206,9 @@ export function validatePlan(plan, ctx) {
     if (segs.length === 0) continue;
     const perYear = new Map();
     for (const s of segs) {
-      for (let d = s.from; d <= s.to; d = addDays(d, 1)) {
-        if (isBenefitDay(d) && !ctx.isPublicHoliday(d)) perYear.set(d.slice(0, 4), (perYear.get(d.slice(0, 4)) ?? 0) + 1);
+      const to = cal.idx(s.to);
+      for (let i = cal.idx(s.from); i <= to; i += 1) {
+        if (cal.isWeekday[i] && !cal.red[i]) perYear.set(String(cal.year[i]), (perYear.get(String(cal.year[i])) ?? 0) + 1);
       }
     }
     // Holiday not taken because of leave carries over, so the limit is cumulative over the years.
@@ -243,7 +251,7 @@ export function validatePlan(plan, ctx) {
     for (const s of care) {
       if (s.parent !== 'partner' || !ctx.isBirth) add('careLeaveOnlyForPartnerAtBirth', 'permisjon.careLeaveWeeks', { parent: s.parent });
       else if (s.from < aroundFrom || s.to >= aroundTo) add('careLeaveNotAroundBirth', 'permisjon.careLeaveWeeks', { date: s.from });
-      for (let d = s.from; d <= s.to; d = addDays(d, 1)) if (isBenefitDay(d)) used += 1;
+      used += segmentWeekdays(s, cal);
     }
     if (used > limit) add('careLeaveTooLong', 'permisjon.careLeaveWeeks', { days: used, limit });
   }

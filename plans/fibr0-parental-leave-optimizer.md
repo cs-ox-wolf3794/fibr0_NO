@@ -246,23 +246,45 @@ Done 2026-12-07. New modules in `js/engine/`:
 Verification (2026-12-07): `npm run test:coverage` -> 79 pass, 0 fail; engine coverage 99.7 % lines, 98.3 % branches. `tests/engine/validate.test.mjs` asserts the segment types are exactly benefit, careLeave, holiday, unpaidLeave and that sickLeave, sykepenger and svangerskapspenger segments are rejected. `tests/engine/validate.property.test.mjs` (seed 20261207, 1 000 plans over six households): 225 accepted, 775 rejected; every accepted plan stayed within each bucket and the total period, and every explain line and checklist item cited an existing rule with an https link. Tax worked example for 600 000 kr on 2026 rates: 144 183 kr.
 
 ## Phase 5: Optimizer
-Status: Not started
+Status: Complete
 
-- [ ] `js/engine/optimize.js`: generate candidate plans from the decision variables: 100% or 80%; split of fellesperiode; order and timing of each parent's blocks; grading percentage; simultaneous weeks; holiday placement (including around public holidays); unpaid leave weeks; kontantstøtte months until barnehage start.
-- [ ] Score each valid candidate on two axes: total household gross over a fixed comparison window (from leave start to barnehage start or the child's latest-use date) and total days at home.
-- [ ] Compute the Pareto frontier and expose `rank(frontier, weight)` for the slider (weight 0 = most time, 1 = most pay).
-- [ ] Select 3 to 5 labelled plans: most pay, most time, best balance, plus up to two distinct frontier points; drop near-duplicates.
-- [ ] Respect user constraints (return-to-work wishes, part-time range, equal-sharing preference) as hard filters.
-- [ ] Keep a full run under 500 ms on a mid-range phone: prune dominated branches and run in a Web Worker (`js/app/optimizer.worker.js`).
-- [ ] Unit tests: frontier contains no dominated plan; every returned plan passes `validate`; results are deterministic for the same input.
+- [x] `js/engine/optimize.js`: generate candidate plans from the decision variables: 100% or 80%; split of fellesperiode; order and timing of each parent's blocks; grading percentage; simultaneous weeks; holiday placement (including around public holidays); unpaid leave weeks; kontantstøtte months until barnehage start. (See the summary for which of these are varied and which are fixed.)
+- [x] Score each valid candidate on two axes: total household gross over a fixed comparison window and total days at home. (The window is the context's whole calendar years, `ctx.years`, the same for every candidate.)
+- [x] Compute the Pareto frontier and expose `rank(frontier, weight)` for the slider (weight 0 = most time, 1 = most pay).
+- [x] Select 3 to 5 labelled plans: most pay, most time, best balance, plus up to two distinct frontier points; drop near-duplicates.
+- [x] Respect user constraints (return-to-work wishes, part-time range, equal-sharing preference) as hard filters.
+- [x] Keep a full run under 500 ms on a mid-range phone: prune dominated branches and run in a Web Worker (`js/app/optimizer.worker.js`).
+- [x] Unit tests: frontier contains no dominated plan; every returned plan passes `validate`; results are deterministic for the same input.
 
 ### Verification Plan
 - `npm test` exits 0 for `tests/engine/optimize.test.mjs`.
 - `node scripts/bench-optimize.mjs` prints a median run time under 500 ms across the fixture households (Node on the CI runner as a proxy).
 - A test asserts that for each fixture household the "most pay" plan has gross at or above every other returned plan and "most time" has days at or above every other.
 
+### Verification Results (2026-12-07)
+- `npm run test:coverage`: 137 tests pass, 0 fail; engine coverage 99.8 % lines, 97.1 % branches (`optimize.js` 99.7 % / 96.2 %).
+- `node scripts/bench-optimize.mjs` (`npm run bench`, also a CI step): slowest household median 177 ms on the development machine (two parents both with part-time options, 414 valid plans); the plain two-parent household 42 ms. Limit 500 ms. No phone was measured; Node is the proxy the plan names.
+- The per-household test "one to five labelled picks, most pay and most time at the ends" passes for all 12 fixture households.
+- `npm run test:e2e`: 6 pass (mobile and desktop), including the worker returning five labelled picks in a real browser under the CSP with no cross-origin request.
+- `npm run validate:data`, `npm run check:sources`, actionlint: pass.
+
 ### Phase Summary
-_(write when phase completes)_
+**What was built.** `js/engine/optimize.js` exports `optimize(ctx, { rankBy: 'gross'|'net', equalSharing })` returning `{ case, rankBy, years, window, stats, frontier, picks, warnings }`; `buildPlan(ctx, recipe)`; `paretoFrontier`; `rank(frontier, weight)`; `selectPlans(frontier)`. Each candidate is `{ recipe, plan, money, time, pay, daysOff, costVersusWorking }`. Pick labels: `mostPay`, `morePay`, `bestBalance`, `moreTime`, `mostTime` (the interface translates them). `js/app/optimizer.worker.js` is a module worker: send `{ id, household, options }`, receive `{ id, ok, result }` or `{ id, ok: false, error }`; it validates the household first and fetches only `data/rules/*.json`.
+
+**What the optimizer varies.** Coverage rate (100/80 %); the mother's share of the shared period (1, 0.75, 0.5, 0.25, 0); each parent's benefit percentage for the flexible part (100, plus 80/60/50/40 inside the part-time range the parent stated); the partner around the birth (nothing, two weeks of quota at the same time as the mother, or two weeks of omsorgspermisjon); holiday after each parent's leave; unpaid leave of 0, 4, 13 or 26 weeks per parent; kontantstøtte months (before the stated barnehage start, or otherwise the months in which a parent is at home at least half the weekdays).
+
+**What it does not vary (limits to know about).** The order is always the mother first and the partner straight after. Each parent's leave is one continuous run: no postponement gaps, no splitting into several blocks, no simultaneous leave other than the two weeks around the birth. Holiday is always the full yearly allowance placed directly after the benefit (public holidays inside it do not use holiday days). Holiday is treated as free time at home, so the no-holiday variant is only tried when a parent has a return-to-work wish. Manual adjustment in Phase 6 is where a user moves away from these shapes; the validator, not the optimizer, is what guarantees a plan is allowed.
+
+**Key decisions.**
+- Every candidate goes through `validatePlan`; the optimizer has no rule knowledge of its own beyond building sensible shapes. Return-to-work wishes are checked before validation; an impossible wish gives an empty result, never a plan that ignores it.
+- Two stages: all combinations without unpaid leave, then unpaid leave added only to (at most 12 evenly spaced) plans on the frontier.
+- Time score = weekdays at home through the plan, summed over the parents (graded days count by share); public holidays on ordinary working days are left out because they are the same for every plan.
+- `costVersusWorking` = what the household gives up compared with both working throughout, excluding kontantstøtte and engangsstønad.
+- Picks are chosen by position along the frontier (0, 0.25, balance, 0.75, 1); picks closer than 0.1 to one another are dropped, so some households get fewer than five.
+
+**Engine change made for speed (affects Phases 3 and 4 code).** The first version took 1.5 s to 13 s. The engine now uses a calendar computed once per household: `createCalendar` in `dates.js`; `createContext` returns `years`, `window`, `cal`, `marks` and a memoised `basisFor(parent, startDate)`. `timeline`, `planSpan` and `awayShare` in `plan.js` were removed and replaced by `layout(plan, cal)`, `segmentWeekdays(seg, cal)` and `benefitDaysUsed(seg, cal)`. `computePay(plan, ctx, years = ctx.years)` and `countDaysOff(plan, ctx, range = ctx.window)` must stay inside the planning window (they throw otherwise). `validatePlan` returns `outsidePlanningWindow` for a segment outside the calendar. `tax.js` gained `taxEstimator(options, rules)` (rates looked up once); `estimateTax` is unchanged for callers.
+
+**For Phase 6.** Start the worker with `new Worker(new URL('./optimizer.worker.js', import.meta.url), { type: 'module' })`. Use `rank(result.frontier, weight)` on the main thread for the slider; no new optimizer run is needed when the slider moves. Fixture households are in `tests/engine/optimize-fixtures.mjs`.
 
 ## Phase 6: Interface
 Status: Not started

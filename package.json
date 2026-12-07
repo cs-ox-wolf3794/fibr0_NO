@@ -14,6 +14,7 @@
     "serve": "node scripts/serve.mjs",
     "check:sources": "node scripts/check-sources.mjs && node scripts/build-sources.mjs --check",
     "check:sources:live": "node scripts/check-sources.mjs --quotes",
+    "bench": "node scripts/bench-optimize.mjs",
     "test:coverage": "node --test --experimental-test-coverage --test-coverage-include=js/engine/** --test-coverage-lines=90 --test-coverage-branches=80 \"tests/**/*.test.mjs\""
   },
   "devDependencies": {
