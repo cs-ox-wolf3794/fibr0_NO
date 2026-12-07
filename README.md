@@ -35,11 +35,25 @@ published to GitHub Pages by Actions. All data is JSON in this repository.
 
 Requires Node 22 or newer (for tooling only).
 
+Install the tooling once:
+
 ```
 npm ci
-npm run serve          # http://localhost:4173/
-npm run validate:data  # check data files against their schemas
-npm test               # engine and script tests
 npx playwright install chromium
-npm run test:e2e       # browser tests
+```
+
+Start the site at http://localhost:4173/ (add a port number to use another one, for
+example `node scripts/serve.mjs 8080`):
+
+```
+npm run serve
+```
+
+Check data files against their schemas, run the engine and script tests, and run the
+browser tests:
+
+```
+npm run validate:data
+npm test
+npm run test:e2e
 ```
