@@ -1,0 +1,30 @@
+import { expect } from '@playwright/test';
+
+// Answers the questions from the first screen to the plans. `choose` maps a step id (optionally
+// prefixed with the parent, e.g. 'p1.partTime') to the index of the option to pick.
+export async function answerQuestions(page, { date = '2027-03-10', income = '600000', choose = {} } = {}) {
+  await page.goto('/#/start');
+  await expect(page.locator('form.step')).toBeVisible();
+  for (let i = 0; i < 60; i += 1) {
+    if (page.url().includes('#/plans')) break;
+    const form = page.locator('form.step');
+    const step = await form.getAttribute('data-step');
+    const parent = await form.getAttribute('data-parent');
+    const pick = choose[`${parent}.${step}`] ?? choose[step];
+    if (pick !== undefined) await form.locator('label.choice').nth(pick).click();
+    for (const input of await form.locator('input[type="date"]').all()) if (!(await input.inputValue())) await input.fill(date);
+    for (const input of await form.locator('input[inputmode="numeric"][type="text"]').all()) if (!(await input.inputValue())) await input.fill(income);
+    await form.locator('button.primary').click();
+    if (i === 59) throw new Error('the questions never ended');
+  }
+  await expect(page.locator('.view[data-view="plans"][data-ready="true"]')).toBeVisible();
+}
+
+export async function noMissingText(page) {
+  const text = await page.locator('body').innerText();
+  expect(text).not.toContain('[missing:');
+  const attributes = await page.evaluate(() => [...document.querySelectorAll('[aria-label], [title]')].map((el) => `${el.getAttribute('aria-label') ?? ''} ${el.getAttribute('title') ?? ''}`).join('\n'));
+  expect(attributes).not.toContain('[missing:');
+}
+
+export const ready = (page, view) => expect(page.locator(`.view[data-view="${view}"][data-ready="true"]`)).toBeVisible();

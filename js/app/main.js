@@ -1,14 +1,128 @@
-import { APP_NAME } from './config.js';
+// App shell: header, navigation, routing between views, language and theme.
+import { APP_NAME, NAV_APPLY_URL } from './config.js';
+import { h, icon, logo } from './dom.js';
+import { t, setLanguage, LANGUAGES } from './i18n.js';
+import { date } from './format.js';
+import { state, save } from './store.js';
+import { isComplete } from './model.js';
+import { loadEngine } from './engine.js';
+import { segmented, button } from './components/controls.js';
+import { renderOnboarding } from './views/onboarding.js';
+import { renderResults } from './views/results.js';
+import { renderPlan } from './views/plan.js';
+import { renderRules } from './views/rules.js';
 
-// Phase 1 shell: proves the module pipeline works. Views arrive in Phase 6.
-const app = document.getElementById('app');
+const root = document.getElementById('app');
+let view;
+let checkedOn = '';
+let renderId = 0;
 
-const title = document.createElement('h1');
-title.textContent = APP_NAME;
+const TABS = [
+  { route: 'start', icon: 'person', label: 'nav.situation' },
+  { route: 'plans', icon: 'plans', label: 'nav.plans' },
+  { route: 'rules', icon: 'rules', label: 'nav.rules' },
+];
+const TITLES = { start: 'nav.situation', plans: 'nav.plans', plan: 'plan.title', rules: 'nav.rules' };
 
-const tagline = document.createElement('p');
-tagline.textContent =
-  'Planlegg foreldrepermisjonen. Under utvikling. Fibr0 er ikke NAV og gir ikke offisielle råd.';
+function applyTheme() {
+  document.documentElement.dataset.theme = state.theme === 'light' ? 'light' : 'dark';
+}
 
-app.replaceChildren(title, tagline);
-document.documentElement.dataset.ready = 'true';
+function parseRoute() {
+  const [name, arg] = location.hash.replace(/^#\/?/, '').split('/');
+  if (name === 'plan' && /^\d+$/.test(arg ?? '')) return { name: 'plan', tab: 'plans', index: Number(arg) };
+  if (TABS.some((tab) => tab.route === name)) return { name, tab: name };
+  return null;
+}
+
+async function route(moveFocus = true) {
+  const current = parseRoute();
+  if (!current) {
+    location.replace(state.done && isComplete(state.answers) ? '#/plans' : '#/start');
+    return;
+  }
+  renderId += 1;
+  const id = renderId;
+  const isCurrent = () => id === renderId;
+  for (const link of document.querySelectorAll('.tab')) {
+    if (link.dataset.route === current.tab) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+  view.dataset.ready = 'false';
+  view.dataset.view = current.name;
+  document.title = `${t(TITLES[current.name])} · ${APP_NAME}`;
+  try {
+    if (current.name === 'start') renderOnboarding(view);
+    else if (current.name === 'plans') await renderResults(view, isCurrent);
+    else if (current.name === 'plan') await renderPlan(view, isCurrent, current.index);
+    else await renderRules(view, isCurrent);
+  } catch (error) {
+    console.error(error);
+    if (isCurrent()) view.replaceChildren(h('h1', { tabindex: -1 }, t('error.title')), h('p', {}, t('error.text')));
+  }
+  if (!isCurrent()) return;
+  view.dataset.ready = 'true';
+  if (moveFocus) {
+    view.querySelector('h1')?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }
+}
+
+function buildShell() {
+  const themeButton = button(icon(state.theme === 'light' ? 'moon' : 'sun'), {
+    variant: 'icon-btn', id: 'theme-toggle', 'aria-label': t(state.theme === 'light' ? 'theme.toDark' : 'theme.toLight'),
+    onClick: () => {
+      state.theme = state.theme === 'light' ? 'dark' : 'light';
+      save();
+      applyTheme();
+      buildShell();
+      route(false).then(() => document.getElementById('theme-toggle')?.focus());
+    },
+  });
+  view = h('div', { class: 'view' });
+  root.replaceChildren(
+    h('a', { class: 'skip-link', href: '#main', onClick: (e) => { e.preventDefault(); document.getElementById('main').focus(); } }, t('nav.skip')),
+    h('div', { class: 'shell' },
+      h('header', { class: 'topbar' },
+        h('a', { class: 'brand', href: '#/start', 'aria-label': t('nav.home', { app: APP_NAME }) }, logo(), h('span', {}, APP_NAME)),
+        h('div', { class: 'topbar-tools' },
+          segmented({
+            label: t('language.label'), name: 'language', value: state.language,
+            options: LANGUAGES.map((l) => ({ value: l, label: l.toUpperCase(), title: t(`language.${l}`) })),
+            onChange: async (l) => {
+              state.language = l;
+              save();
+              await setLanguage(l);
+              buildShell();
+              await route(false);
+              document.querySelector('input[name="language"]:checked')?.focus();
+            },
+          }),
+          themeButton)),
+      h('nav', { class: 'tabs', 'aria-label': t('nav.label') },
+        TABS.map((tab) => h('a', { class: 'tab', href: `#/${tab.route}`, dataset: { route: tab.route } }, icon(tab.icon), h('span', {}, t(tab.label))))),
+      h('main', { id: 'main', tabindex: -1 }, view),
+      h('footer', { class: 'footer' },
+        h('p', {}, t('notice.notNav'), ' ', h('a', { href: NAV_APPLY_URL, target: '_blank', rel: 'noopener noreferrer' }, t('notice.navLink'))),
+        h('p', {}, t('footer.privacy')),
+        h('p', { id: 'rules-verified' }, t('footer.verified', { date: date(checkedOn) }), ' ', h('a', { href: '#/rules' }, t('footer.seeRules'))))),
+    h('div', { id: 'toast', class: 'toast', role: 'status' }));
+}
+
+async function start() {
+  applyTheme();
+  try {
+    await setLanguage(state.language);
+    ({ checkedOn } = await loadEngine());
+  } catch (error) {
+    console.error(error);
+    root.replaceChildren(h('p', {}, `${APP_NAME}: could not load. Check your connection and reload the page.`));
+    return;
+  }
+  buildShell();
+  window.addEventListener('hashchange', () => route());
+  await route(false);
+  document.documentElement.dataset.ready = 'true';
+}
+
+start();

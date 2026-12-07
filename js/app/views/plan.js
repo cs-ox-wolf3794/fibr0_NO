@@ -1,0 +1,143 @@
+// One plan in detail: figures, timeline (with manual adjustment), income per month, the rule
+// behind every line, and what has to be applied for or agreed.
+import { h, icon } from '../dom.js';
+import { t, tCode, sentence } from '../i18n.js';
+import { kr, num, num1, date, month as formatMonth } from '../format.js';
+import { validatePlan } from '../../engine/validate.js';
+import { computePay } from '../../engine/pay.js';
+import { countDaysOff } from '../../engine/daysoff.js';
+import { explainPlan } from '../../engine/explain.js';
+import { segmentWeekdays } from '../../engine/plan.js';
+import { button, linkButton, stat, notice, sourceLinks, toast } from '../components/controls.js';
+import { timeline, timelineLegend } from '../components/timeline.js';
+import { incomeChart } from '../components/chart.js';
+import { currentComputation, ruleLabeller, notNavNotice, needsAnswers, daysAtHome } from './shared.js';
+
+export async function renderPlan(root, isCurrent, index) {
+  const heading = h('h1', { tabindex: -1 }, t('plan.title'));
+  root.replaceChildren(heading, h('div', { class: 'skeleton', role: 'status', 'aria-label': t('plans.calculating') }));
+  const data = await currentComputation();
+  const labelOf = await ruleLabeller();
+  if (!isCurrent()) return;
+  const candidate = data?.result?.frontier[index];
+  if (!candidate) { root.replaceChildren(heading, needsAnswers()); return; }
+
+  const { ctx, result, edits } = data;
+  const roleOf = (parent) => t(`role.${ctx.people[parent].role}`);
+  const pick = result.picks.find((p) => JSON.stringify(p.recipe) === JSON.stringify(candidate.recipe));
+  const baseline = computePay({ rate: 'full', segments: [] }, ctx);
+  const working = baseline.gross - baseline.totals.engangsstonad;
+  const violationText = (v) => tCode('violation', v.code, { ...v, role: v.parent && ctx.people[v.parent] ? roleOf(v.parent) : '' });
+  const segmentWhat = (s) => (s.type === 'benefit' ? t('segment.benefitWithPercent', { percent: s.benefitPercent, bucket: t(`bucket.${s.bucket}`) }) : t(`segment.${s.type}`));
+  let adjust = false;
+
+  const draw = (focusKey) => {
+    const edited = edits.has(index);
+    const plan = edits.get(index) ?? candidate.plan;
+    const check = validatePlan(plan, ctx);
+    const pay = check.ok ? (edited ? computePay(plan, ctx) : candidate.pay) : null;
+    const off = check.ok ? (edited ? countDaysOff(plan, ctx) : candidate.daysOff) : null;
+    const explained = check.ok ? explainPlan(plan, ctx) : null;
+    const scrollLeft = root.querySelector('.timeline-scroll')?.scrollLeft ?? null;
+
+    const status = h('p', { class: 'small', role: 'status', id: 'plan-status' }, check.ok ? t('adjust.valid') : t('adjust.invalid', { count: check.violations.length }));
+
+    // --- figures, or what is wrong ---
+    let figures;
+    if (check.ok) {
+      const time = daysAtHome(off);
+      const cost = Math.round(working - (pay.gross - pay.totals.kontantstotte - pay.totals.engangsstonad));
+      figures = h('section', { class: 'card hero', id: 'figures', 'aria-label': t('plan.figures') },
+        h('div', { class: 'row' }, h('span', { class: 'chip' }, t(pick ? `label.${pick.label}` : 'label.between')), edited && h('span', { class: 'chip' }, t('adjust.edited'))),
+        h('div', { class: 'stats' },
+          stat(t('plan.grossIn', { period: t('plans.period', { from: result.years.fromYear, to: result.years.toYear }) }), num(pay.gross), 'kr'),
+          stat(t('plan.estimatedNet'), num(pay.estimatedNet), 'kr'),
+          stat(t('plan.daysAtHome'), num1(time), t('unit.days')),
+          stat(t('plan.weeksAtHome'), num1(time / 5), t('unit.weeks')),
+          stat(t('plan.costVersusWorking'), num(cost), 'kr')),
+        h('p', { class: 'small muted' }, t('plan.netIsEstimate'), pay.usesEarlierYearTaxRates ? ` ${t('plan.earlierTaxRates')}` : ''));
+    } else {
+      figures = h('section', { class: 'card', id: 'violations', 'aria-labelledby': 'violations-h' },
+        h('h2', { id: 'violations-h' }, t('adjust.notAllowed')),
+        notice('critical', h('ul', {}, check.violations.map((v) => h('li', { class: 'stack-s violation' }, h('span', {}, violationText(v)), v.sourceUrl && sourceLinks([v], labelOf))))),
+        h('p', { class: 'small muted' }, t('adjust.fixOrReset')));
+    }
+
+    // --- timeline ---
+    const adjustButton = button(t(adjust ? 'adjust.done' : 'adjust.start'), { variant: 'small', 'aria-pressed': String(adjust), dataset: { handle: 'adjust' }, onClick: () => { adjust = !adjust; draw('adjust'); } });
+    const resetButton = edited && button(t('adjust.reset'), { variant: 'quiet small', onClick: () => { edits.delete(index); toast(t('adjust.resetDone')); draw('adjust'); } });
+    const arrivalLabel = t(ctx.isBirth ? (ctx.household.event.birthDate ? 'timeline.birth' : 'timeline.due') : 'timeline.takeover');
+    const timelineCard = h('section', { class: 'card', 'aria-labelledby': 'timeline-h' },
+      h('div', { class: 'row spread' }, h('h2', { id: 'timeline-h' }, t('timeline.title')), h('div', { class: 'row' }, resetButton, adjustButton)),
+      timelineLegend(),
+      timeline({
+        plan, ctx, roleOf, adjust, arrivalLabel,
+        onPreview: (next) => {
+          const live = validatePlan(next, ctx);
+          status.textContent = live.ok ? t('adjust.valid') : `${t('adjust.notAllowed')}: ${violationText(live.violations[0])}`;
+        },
+        onCommit: (next, key) => { edits.set(index, next); draw(key); },
+      }),
+      h('p', { class: 'small muted' }, t('timeline.mark', { mark: arrivalLabel, date: date(ctx.arrival) })),
+      adjust && h('p', { class: 'small muted' }, t('adjust.help')),
+      status,
+      h('details', {},
+        h('summary', {}, t('timeline.showTable')),
+        h('div', { class: 'scroll-x', tabindex: 0, role: 'group', 'aria-label': t('timeline.tableLabel') },
+          h('table', {},
+            h('caption', { class: 'visually-hidden' }, t('timeline.tableLabel')),
+            h('thead', {}, h('tr', {}, ['timeline.col.who', 'timeline.col.what', 'timeline.col.from', 'timeline.col.to'].map((k) => h('th', { scope: 'col' }, t(k))), h('th', { scope: 'col', class: 'num' }, t('timeline.col.weekdays')))),
+            h('tbody', {}, [...plan.segments].sort((a, b) => a.from.localeCompare(b.from)).map((s) => h('tr', {},
+              h('td', {}, sentence(roleOf(s.parent))), h('td', {}, sentence(segmentWhat(s))),
+              h('td', {}, date(s.from)), h('td', {}, date(s.to)), h('td', { class: 'num' }, num(segmentWeekdays(s, ctx.cal))))))))));
+
+    const sections = [figures, timelineCard];
+
+    if (check.ok) {
+      const first = plan.segments.map((s) => s.from).sort()[0] ?? ctx.arrival;
+      const last = plan.segments.map((s) => s.to).sort().at(-1) ?? ctx.arrival;
+      const lastKs = [...(plan.kontantstotteMonths ?? [])].sort().at(-1) ?? '';
+      const to = [last.slice(0, 7), lastKs].sort().at(-1);
+      sections.push(h('section', { class: 'card', 'aria-labelledby': 'income-h' },
+        h('h2', { id: 'income-h' }, t('chart.title')),
+        h('p', { class: 'small muted' }, t('chart.subtitle')),
+        incomeChart(pay.monthly, first.slice(0, 7), to)));
+
+      // --- every line with its rule ---
+      const lineText = (line) => {
+        const vars = {
+          ...line,
+          role: line.parent ? roleOf(line.parent) : '', from: line.from && date(line.from), to: line.to && date(line.to),
+          bucket: line.bucket && t(`bucket.${line.bucket}`),
+        };
+        if (line.kind === 'benefit') return t(line.workPercent > 0 ? 'line.benefitGraded' : 'line.benefit', { ...vars, used: num1(line.benefitDaysUsed) });
+        if (line.kind === 'careLeave') return t(line.paidByEmployer ? 'line.careLeavePaid' : 'line.careLeaveUnpaid', vars);
+        if (line.kind === 'kontantstotte') return t('line.kontantstotte', { count: line.months.length, first: formatMonth(line.months[0]), last: formatMonth(line.months.at(-1)), monthly: kr(line.monthlyAmount), total: kr(line.total) });
+        if (line.kind === 'engangsstonad') return t(line.certain ? 'line.engangsstonad' : 'line.engangsstonadUncertain', { total: kr(line.total), role: t(`role.${line.toRole}`) });
+        return t(`line.${line.kind}`, vars);
+      };
+      sections.push(h('section', { class: 'card', 'aria-labelledby': 'lines-h' },
+        h('h2', { id: 'lines-h' }, t('lines.title')),
+        h('p', { class: 'small muted' }, t('lines.help')),
+        h('ul', { class: 'lines' }, explained.lines.map((line) => h('li', { class: 'explain-line' }, h('span', {}, sentence(lineText(line))), sourceLinks(line.rules, labelOf))))));
+
+      sections.push(h('section', { class: 'card', 'aria-labelledby': 'todo-h' },
+        h('h2', { id: 'todo-h' }, t('todo.title')),
+        h('ul', { class: 'lines' }, explained.checklist.map((item) => h('li', { class: 'check-item' }, icon('check'), h('div', { class: 'stack-s' },
+          h('span', {}, sentence(tCode('todo', item.code, {
+            role: item.parent ? roleOf(item.parent) : '',
+            date: item.firstBenefitDay ? date(item.firstBenefitDay) : item.latestNoticeDate ? date(item.latestNoticeDate) : '',
+            weeks: item.noticeWeeks ?? '',
+          }))),
+          sourceLinks(item.rules, labelOf)))))));
+
+      if (pay.notes.length) sections.push(notice('', h('ul', {}, pay.notes.map((n) => h('li', {}, tCode('note', n))))));
+    }
+
+    root.replaceChildren(heading, notNavNotice(), ...sections, linkButton([icon('back'), t('plan.back')], '#/plans', 'quiet'));
+    const scroller = root.querySelector('.timeline-scroll');
+    if (scroller && scrollLeft !== null) scroller.scrollLeft = scrollLeft;
+    if (focusKey) root.querySelector(`[data-handle="${focusKey}"]`)?.focus();
+  };
+  draw();
+}

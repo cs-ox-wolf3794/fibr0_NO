@@ -76,8 +76,19 @@ npm test
 npm run test:e2e
 ```
 
+Check that the Norwegian and English texts match and that nothing the app shows lacks a text:
+
+```
+npm run check:i18n
+```
+
 Time the optimizer on the sample households (fails if the slowest takes more than 500 ms):
 
 ```
 npm run bench
 ```
+
+## Font
+
+The interface uses Inter, self-hosted in `fonts/` under the SIL Open Font License 1.1
+(`fonts/Inter-OFL.txt`). No font or other file is loaded from another site.

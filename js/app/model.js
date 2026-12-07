@@ -1,0 +1,129 @@
+// The questions the app asks, and how the answers become the household the engine works on.
+//
+// Every answer is a number, a date or a fixed choice. There is no free-text field anywhere,
+// so there is no place to enter a name, an ID number, a phone number or an address.
+
+const isIsoDate = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(`${s}T00:00:00Z`));
+const isYearMonth = (s) => typeof s === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(s);
+const isAmount = (n) => typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= 100_000_000;
+
+export const WORK = ['employee', 'selfEmployed', 'employeeAndSelf', 'freelance', 'dagpenger', 'aap', 'none'];
+const hasEmployer = (p) => p.work === 'employee' || p.work === 'employeeAndSelf';
+const hasBusiness = (p) => p.work === 'selfEmployed' || p.work === 'employeeAndSelf';
+
+const defaultParent = (role) => ({
+  role, work: 'employee', employee: null, self0: null, self1: null, self2: null, freelance: null, benefit: null,
+  months: 10, topUp: false, carePaid: false, holidayDays: 25, partTime: 0, returnMode: 'none', returnDate: '', activity: 100,
+});
+
+export const defaultAnswers = () => ({
+  eventType: 'birth', householdType: 'twoParents', date: '', born: false, birthDate: '', children: 1,
+  p0: defaultParent('mother'), p1: defaultParent('father'),
+  barnehageMode: 'unknown', barnehageMonth: '', taxZone: 'standard', equalSharing: false,
+});
+
+export const getPath = (obj, path) => path.split('.').reduce((o, key) => o?.[key], obj);
+export function setPath(obj, path, value) {
+  const keys = path.split('.');
+  const last = keys.pop();
+  keys.reduce((o, key) => o[key], obj)[last] = value;
+}
+
+const isSingle = (a) => a.householdType === 'single';
+const isBirth = (a) => a.eventType === 'birth';
+// The parent who is not the birth mother (or, for one parent alone, a father).
+const isPartner = (a, key) => (isSingle(a) ? a.p0.role !== 'mother' : key === 'p1');
+const asksActivity = (a) => !isSingle(a) && (a.p0.work === 'none' || a.p0.months < 6);
+
+const choice = (path, values) => ({ type: 'choice', path, values });
+const stepper = (path, min, max) => ({ type: 'stepper', path, min, max });
+const amount = (path) => ({ type: 'amount', path });
+
+// The screens to show for these answers, one question each. Later screens depend on earlier answers.
+export function steps(a) {
+  const list = [];
+  const add = (id, fields, valid = () => true, parent) => list.push({ id, fields: fields.filter(Boolean), valid, parent });
+
+  add('event', [choice('eventType', ['birth', 'adoption'])]);
+  add('household', [choice('householdType', ['twoParents', 'single'])]);
+  add(isBirth(a) ? 'dueDate' : 'takeoverDate', [{ type: 'date', path: 'date' }], () => isIsoDate(a.date));
+  if (isBirth(a)) {
+    add('born', [choice('born', [false, true]), a.born && { type: 'date', path: 'birthDate' }],
+      () => !a.born || (isIsoDate(a.birthDate) && isIsoDate(a.date) && Math.abs(Date.parse(a.birthDate) - Date.parse(a.date)) <= 140 * 86_400_000));
+  }
+  add('children', [stepper('children', 1, 6)]);
+
+  for (const key of isSingle(a) ? ['p0'] : ['p0', 'p1']) {
+    const p = a[key];
+    if (isSingle(a)) add('role', [choice('p0.role', ['mother', 'father'])], undefined, key);
+    else if (key === 'p1') add('role', [choice('p1.role', ['father', 'coMother'])], undefined, key);
+    add('work', [choice(`${key}.work`, WORK)], undefined, key);
+    if (p.work !== 'none') {
+      const fields = [];
+      if (hasEmployer(p)) fields.push(amount(`${key}.employee`));
+      if (hasBusiness(p)) fields.push(amount(`${key}.self0`), amount(`${key}.self1`), amount(`${key}.self2`));
+      if (p.work === 'freelance') fields.push(amount(`${key}.freelance`));
+      if (p.work === 'dagpenger' || p.work === 'aap') fields.push(amount(`${key}.benefit`));
+      add('income', fields, () => fields.every((f) => isAmount(getPath(a, f.path))), key);
+      add('months', [stepper(`${key}.months`, 0, 10)], undefined, key);
+    }
+    if (hasEmployer(p)) {
+      add('topUp', [choice(`${key}.topUp`, [false, true])], undefined, key);
+      if (isPartner(a, key) && isBirth(a)) add('carePaid', [choice(`${key}.carePaid`, [false, true])], undefined, key);
+      add('holiday', [stepper(`${key}.holidayDays`, 0, 40)], undefined, key);
+    }
+    if (p.work !== 'none') {
+      add('partTime', [choice(`${key}.partTime`, [0, 20, 40, 50, 60])], undefined, key);
+      add('return', [choice(`${key}.returnMode`, ['none', 'date']), p.returnMode === 'date' && { type: 'date', path: `${key}.returnDate` }],
+        () => p.returnMode === 'none' || isIsoDate(p.returnDate), key);
+    }
+    if (key === 'p0' && asksActivity(a)) add('activity', [choice('p0.activity', [100, 50, 0])], undefined, key);
+  }
+
+  add('barnehage', [choice('barnehageMode', ['unknown', 'month']), a.barnehageMode === 'month' && { type: 'month', path: 'barnehageMonth' }],
+    () => a.barnehageMode === 'unknown' || isYearMonth(a.barnehageMonth));
+  add('taxZone', [choice('taxZone', ['standard', 'finnmarkAndNordTroms'])]);
+  if (!isSingle(a)) add('sharing', [choice('equalSharing', [false, true])]);
+  return list;
+}
+
+export const isComplete = (a) => steps(a).every((s) => s.valid());
+
+function toParent(a, key) {
+  const p = a[key];
+  const role = isSingle(a) ? p.role : (key === 'p0' ? 'mother' : p.role);
+  const out = { role, monthsWithIncomeLast10: p.work === 'none' ? 0 : p.months, income: {} };
+  if (hasEmployer(p)) out.income.employee = p.employee;
+  if (hasBusiness(p)) out.income.selfEmployedLastThreeYears = [p.self0, p.self1, p.self2];
+  if (p.work === 'freelance') out.income.freelance = p.freelance;
+  if (p.work === 'dagpenger') out.income.dagpenger = p.benefit;
+  if (p.work === 'aap') out.income.aap = p.benefit;
+  if (hasEmployer(p)) {
+    out.employerTopUpAbove6G = p.topUp;
+    out.holidayDaysPerYear = p.holidayDays;
+    if (isPartner(a, key) && isBirth(a)) out.employerPaysCareLeave = p.carePaid;
+  } else {
+    out.holidayDaysPerYear = 0; // paid holiday is only planned for employees
+  }
+  if (p.work !== 'none') {
+    if (p.partTime > 0) out.partTime = { minWorkPercent: 0, maxWorkPercent: p.partTime };
+    if (p.returnMode === 'date') out.returnToWork = { latest: p.returnDate };
+  }
+  if (key === 'p0' && asksActivity(a)) out.activityPercent = p.activity;
+  return out;
+}
+
+// The household in the engine's format (see js/engine/household.js).
+export function toHousehold(a) {
+  const event = isBirth(a)
+    ? { type: 'birth', dueDate: a.date, ...(a.born ? { birthDate: a.birthDate } : {}), children: a.children }
+    : { type: 'adoption', takeoverDate: a.date, children: a.children };
+  const household = {
+    event,
+    householdType: a.householdType,
+    parents: (isSingle(a) ? ['p0'] : ['p0', 'p1']).map((key) => toParent(a, key)),
+    taxZone: a.taxZone,
+  };
+  if (a.barnehageMode === 'month') household.barnehageStart = a.barnehageMonth;
+  return household;
+}

@@ -287,21 +287,21 @@ Status: Complete
 **For Phase 6.** Start the worker with `new Worker(new URL('./optimizer.worker.js', import.meta.url), { type: 'module' })`. Use `rank(result.frontier, weight)` on the main thread for the slider; no new optimizer run is needed when the slider moves. Fixture households are in `tests/engine/optimize-fixtures.mjs`.
 
 ## Phase 6: Interface
-Status: Not started
+Status: Complete
 
-- [ ] `css/tokens.css`: Fibr0 design tokens for dark (default) and light: colours, type scale with large tabular numerals, radii, spacing, motion. Open-licensed font, self-hosted in the repo (no font CDN).
-- [ ] Fibr0 logo mark as inline SVG and favicon; app name read from one constant in `js/app/config.js`.
-- [ ] Components in `css/components.css` and `js/app/components/`: card, pill button, segmented control, stepper, slider, bottom tab bar, sheet, toast, amount display.
-- [ ] Onboarding flow, one question per screen: situation, dates, each parent's income and work, employer top-up, holiday, wishes, barnehage. Number and choice inputs only.
-- [ ] Results view: money-versus-time slider, 3 to 5 plan cards with gross, estimated net and days off, and a compare mode for two plans.
-- [ ] Plan detail: week-by-week timeline for both parents (colour plus pattern and label per segment type), monthly income chart, explain lines with source links, and the NAV / employer checklist.
-- [ ] Manual adjust: drag a segment edge on the timeline; live re-validation with the rule shown when a change is not allowed.
-- [ ] Rules view: every rule value with source link and `checkedOn` date; "rules last verified" stamp in the footer.
-- [ ] `js/app/i18n.js` with `data/i18n/nb.json` and `en.json`; language toggle; NAV terms kept in Norwegian with English gloss; amounts formatted with `Intl.NumberFormat('nb-NO')`.
-- [ ] "Not NAV, not official advice" notice on results and plan detail, with a link to the NAV application.
-- [ ] Accessibility: keyboard operation for every control including the timeline, visible focus, WCAG AA contrast in both themes, `prefers-reduced-motion` respected, timeline has a table alternative.
-- [ ] Responsive from 360 px wide; bottom tab bar on mobile, side rail on desktop.
-- [ ] Content Security Policy meta tag: `default-src 'self'`; no inline scripts, no external requests.
+- [x] `css/tokens.css`: Fibr0 design tokens for dark (default) and light: colours, type scale with large tabular numerals, radii, spacing, motion. Open-licensed font, self-hosted in the repo (no font CDN).
+- [x] Fibr0 logo mark as inline SVG and favicon; app name read from one constant in `js/app/config.js`.
+- [x] Components in `css/components.css` and `js/app/components/`: card, pill button, segmented control, stepper, slider, bottom tab bar, sheet, toast, amount display.
+- [x] Onboarding flow, one question per screen: situation, dates, each parent's income and work, employer top-up, holiday, wishes, barnehage. Number and choice inputs only.
+- [x] Results view: money-versus-time slider, 3 to 5 plan cards with gross, estimated net and days off, and a compare mode for two plans.
+- [x] Plan detail: week-by-week timeline for both parents (colour plus pattern and label per segment type), monthly income chart, explain lines with source links, and the NAV / employer checklist.
+- [x] Manual adjust: drag a segment edge on the timeline; live re-validation with the rule shown when a change is not allowed.
+- [x] Rules view: every rule value with source link and `checkedOn` date; "rules last verified" stamp in the footer.
+- [x] `js/app/i18n.js` with `data/i18n/nb.json` and `en.json`; language toggle; NAV terms kept in Norwegian with English gloss; amounts formatted with `Intl.NumberFormat('nb-NO')`.
+- [x] "Not NAV, not official advice" notice on results and plan detail, with a link to the NAV application.
+- [x] Accessibility: keyboard operation for every control including the timeline, visible focus, WCAG AA contrast in both themes, `prefers-reduced-motion` respected, timeline has a table alternative.
+- [x] Responsive from 360 px wide; bottom tab bar on mobile, side rail on desktop.
+- [x] Content Security Policy meta tag: `default-src 'self'`; no inline scripts, no external requests.
 
 ### Verification Plan
 - `npm run test:e2e` exits 0 with Playwright tests that: complete onboarding for three fixture households; move the slider and see the top plan change; open a plan and find a source link on every explain line; switch language and find no untranslated key (`[missing:`) in the DOM; run at 360x740 and 1440x900.
@@ -310,8 +310,41 @@ Status: Not started
 - `node scripts/check-i18n.mjs` prints `nb and en have identical key sets`.
 - A test greps `index.html`, `js/` and `data/i18n/` for input names matching `fnr|fodselsnummer|personnummer|phone|telefon|email|epost|address|adresse|name="name"` and expects no match.
 
+### Verification Results (2026-12-07)
+- `npm run test:e2e`: 36 pass (18 tests at 360x740 and at 1440x900). They complete the questions for three households (two parents at birth; mother alone; adoption with part-time and a self-employed partner), move the slider and see the top plan change, open a plan and find an official link on every explain line and to-do item, switch language and find no `[missing:` in any view or question screen, and check that no view is wider than the screen.
+- `@axe-core/playwright`: 0 serious or critical violations in dark and in light theme on the plans view, the plan view (normal, adjusting, and showing a rule violation), the rules view and the first six question screens.
+- Same-origin: a full session (questions, plan, rules, theme and language switch) makes no request to another origin.
+- `node scripts/check-i18n.mjs` (`npm run check:i18n`, also a CI step): `nb and en have identical key sets (307 keys); every key the app uses has a text`.
+- `npm run test:coverage`: 141 tests pass; engine coverage unchanged (99.8 % lines).
+- Chart and timeline colours were run through a palette validator against both surfaces (colour-blind separation and contrast pass; three light-theme colours are under 3:1 against white, which is why the chart has a legend, a readout and a table).
+- Looked at screenshots of every main view at both sizes and in both themes (`node tests/e2e/with-server.mjs tests/e2e/screens.mjs <dir>`). Not done: testing on a real phone or with a screen reader.
+
 ### Phase Summary
-_(write when phase completes)_
+**What was built.** The whole interface, as plain ES modules with no build step:
+- `css/tokens.css` (dark default, light via `data-theme="light"`), `css/base.css` (shell: top bar, bottom tab bar under 900 px, side rail from 900 px), `css/components.css`.
+- `fonts/`: Inter variable (SIL Open Font License, text in `fonts/Inter-OFL.txt`), self-hosted. `favicon.svg` and the inline logo in `js/app/dom.js`.
+- `js/app/main.js` (shell, hash routes `#/start`, `#/plans`, `#/plan/<frontier index>`, `#/rules`), `dom.js` (`h`, `svg`, icons), `i18n.js`, `format.js`, `store.js` (localStorage key `fibr0.state.v1`: answers, step, language, theme, slider), `model.js` (the questions and `toHousehold`), `engine.js` (loads rules once, runs the optimizer worker, caches the last result and holds manual edits).
+- `js/app/views/`: `onboarding.js`, `results.js`, `plan.js`, `rules.js`, `shared.js`. `js/app/components/`: `controls.js` (button, choice cards, segmented control, stepper, amount and date inputs, amount display, notice, source links, toast, sheet), `timeline.js`, `chart.js`.
+- `data/i18n/nb.json` and `en.json` (307 keys each); `scripts/check-i18n.mjs`.
+- Tests: `tests/e2e/app.spec.mjs`, `tests/e2e/helpers.mjs`, `tests/app/model.test.mjs` (392 answer combinations all give a household the engine accepts).
+
+**Key decisions.**
+- Everything is built with the DOM API and styles go through the CSSOM, so the Content Security Policy stays `default-src 'self'` with no exceptions.
+- The questions are data (`steps(answers)` in `model.js`): one question per screen, later screens depend on earlier answers (about 24 screens for two employed parents). Inputs are radio choices, steppers, digit-only amounts, dates and a month. There is no text field, which a test asserts.
+- In a two-parent household the first parent is always the mother and the second is the father or co-mother. Two fathers are not offered because the engine returns `unsupported` for them.
+- Parents without an employer get no planned holiday (`holidayDaysPerYear: 0`).
+- The slider re-ranks the frontier on the main thread with `rank`; the optimizer does not run again. The slider is weight 0 (most time) to 100 (most pay), default 50.
+- Manual adjustment changes only the edge that is moved (arrow keys one weekday, Page Up/Down one week, or drag). Later periods do not shift, and kontantstøtte months are not recalculated; if the change breaks a rule the figures are replaced by the violations with their official links until the plan is fixed or reset.
+- Messages contain no rule figures of their own (no "six weeks", "three years"); the figure is behind the source link, so a rule change cannot leave a stale number in the text.
+- The income chart groups pay into four fixed series (salary and holiday pay, foreldrepenger from NAV, employer top-up, kontantstøtte), with a legend, a keyboard and pointer readout, and a table.
+
+**Limits to know about.**
+- Manual edits live in memory only and are lost on reload; saving is Phase 7.
+- The theme starts dark regardless of the device setting.
+- The engine's `incomeLast12Months`, `militaryServiceInEarningPeriod`, `holidayPayPercent`, a minimum part-time percentage and an earliest return date are supported by the engine but not asked about.
+- The rules view shows structured values as JSON text.
+
+**For Phase 7.** The answers object in `store.js` (not the engine household) is what should be exported, imported and shared; `toHousehold` rebuilds the household. Committed scenario files must contain only what `toHousehold` produces.
 
 ## Phase 7: Saving and sharing
 Status: Not started

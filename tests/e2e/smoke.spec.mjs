@@ -8,6 +8,7 @@ test('shell loads, shows the app name, and makes only same-origin requests', asy
 
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Fibr0');
+  await expect(page.locator('.brand')).toHaveText('Fibr0');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   expect(foreign).toEqual([]);
 });
