@@ -542,5 +542,11 @@
   "other.barnehage.text": "The maximum fee is {fee} a month. The place is not to cost more than {capPercent} % of the household income, and lower income during the leave can give a right to a reduced price. It is applied for at the municipality.",
   "other.barnehage.sibling": "The second child gets at least {siblingDiscountPercent} % off.",
   "other.skattekort.title": "Tax card",
-  "other.skattekort.text": "NAV fetches the tax card itself. Income is often lower or uneven in a year with leave, so change the tax card at Skatteetaten so that not too much or too little tax is withheld."
+  "other.skattekort.text": "NAV fetches the tax card itself. Income is often lower or uneven in a year with leave, so change the tax card at Skatteetaten so that not too much or too little tax is withheld.",
+  "reset.button": "Start over",
+  "reset.title": "Start over?",
+  "reset.text": "All your answers on this device are deleted, and the questions begin again. Language and colour theme are kept.",
+  "reset.confirm": "Delete the answers",
+  "reset.cancel": "Cancel",
+  "reset.done": "The answers are deleted."
 }

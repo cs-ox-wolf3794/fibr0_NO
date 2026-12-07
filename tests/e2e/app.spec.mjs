@@ -452,3 +452,33 @@ test('the rules can be searched and filtered, and each choice shows how many rul
   await expect(visible).toHaveCount(1);
   await expect(visible.first().locator('code')).toHaveText('foreldrepenger.latestUseYears');
 });
+
+test('the questions can be reset: asks first, then deletes the answers and starts again', async ({ page }) => {
+  await answerQuestions(page);
+  await page.goto('/#/start');
+  await ready(page, 'start');
+  await page.locator('form.step button.primary').click();
+  await page.locator('form.step button.primary').click();
+  await expect(page.locator('form.step input[type="date"]')).toHaveValue('2027-03-10');
+
+  // Cancel keeps everything.
+  await page.locator('#reset-answers').click();
+  await expect(page.locator('dialog.sheet')).toBeVisible();
+  await page.getByRole('button', { name: 'Avbryt' }).click();
+  await expect(page.locator('dialog.sheet')).toHaveCount(0);
+  await expect(page.locator('form.step input[type="date"]')).toHaveValue('2027-03-10');
+
+  await page.locator('#reset-answers').click();
+  await page.locator('#reset-confirm').click();
+  await expect(page.locator('form.step')).toHaveAttribute('data-step', 'event');
+  await expect(page.locator('#toast')).toHaveText('Svarene er slettet.');
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('fibr0.state.v1')));
+  expect(saved.answers.date).toBe('');
+  expect(saved.answers.p0.employee).toBe(null);
+  expect(saved.done).toBe(false);
+  // Without answers there are no plans to show.
+  await page.goto('/#/plans');
+  await ready(page, 'plans');
+  await expect(page.getByRole('link', { name: 'Til spørsmålene' })).toBeVisible();
+  await noMissingText(page);
+});

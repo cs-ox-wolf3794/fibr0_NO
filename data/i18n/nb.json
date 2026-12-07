@@ -542,5 +542,11 @@
   "other.barnehage.text": "Makspris er {fee} i måneden. Plassen skal ikke koste mer enn {capPercent} % av husholdningens inntekt, og lavere inntekt under permisjonen kan gi rett til redusert pris. Det søkes om i kommunen.",
   "other.barnehage.sibling": "Barn nummer to får minst {siblingDiscountPercent} % reduksjon.",
   "other.skattekort.title": "Skattekort",
-  "other.skattekort.text": "NAV henter skattekortet selv. Inntekten blir ofte lavere eller ujevn i et år med permisjon, så endre skattekortet hos Skatteetaten slik at dere ikke blir trukket for mye eller for lite."
+  "other.skattekort.text": "NAV henter skattekortet selv. Inntekten blir ofte lavere eller ujevn i et år med permisjon, så endre skattekortet hos Skatteetaten slik at dere ikke blir trukket for mye eller for lite.",
+  "reset.button": "Start på nytt",
+  "reset.title": "Starte på nytt?",
+  "reset.text": "Alle svarene dine på denne enheten blir slettet, og spørsmålene begynner forfra. Språk og fargetema beholdes.",
+  "reset.confirm": "Slett svarene",
+  "reset.cancel": "Avbryt",
+  "reset.done": "Svarene er slettet."
 }

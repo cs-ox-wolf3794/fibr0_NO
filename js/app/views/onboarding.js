@@ -1,9 +1,9 @@
 // The questions, one per screen.
 import { h, icon } from '../dom.js';
 import { t, hasText } from '../i18n.js';
-import { state, save } from '../store.js';
+import { state, save, reset } from '../store.js';
 import { steps, getPath, setPath } from '../model.js';
-import { button, choiceGroup, stepper, amountInput, dateInput } from '../components/controls.js';
+import { button, choiceGroup, stepper, amountInput, dateInput, openSheet, toast } from '../components/controls.js';
 import { loadEngine } from '../engine.js';
 import { estimateTax } from '../../engine/tax.js';
 import { kr } from '../format.js';
@@ -93,7 +93,21 @@ export function renderOnboarding(root) {
       h('div', { class: 'step-actions' },
         state.step > 0 && button([icon('back'), t('onboarding.back')], { variant: 'quiet', onClick: () => go(-1) }),
         next),
-      h('p', { class: 'small muted' }, t('onboarding.privacy'))));
+      h('p', { class: 'small muted' }, t('onboarding.privacy')),
+      // Start over: asks first, because every answer on this device is deleted.
+      h('div', {}, button(t('reset.button'), { variant: 'quiet small', id: 'reset-answers', onClick: () => {
+        const sheet = openSheet(t('reset.title'), h('div', { class: 'stack' },
+          h('p', {}, t('reset.text')),
+          h('div', { class: 'row' },
+            button(t('reset.confirm'), { variant: 'primary', id: 'reset-confirm', onClick: () => {
+              sheet.close();
+              reset();
+              renderOnboarding(root);
+              root.querySelector('h1')?.focus();
+              toast(t('reset.done'));
+            } }),
+            button(t('reset.cancel'), { variant: 'quiet', onClick: () => sheet.close() }))));
+      } }))));
     const target = focusId && document.getElementById(focusId);
     if (target) target.focus();
     else if (focusId !== null) heading.focus();
