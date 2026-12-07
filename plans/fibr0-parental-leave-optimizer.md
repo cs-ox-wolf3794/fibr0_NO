@@ -1,0 +1,275 @@
+# Fibr0: Norwegian Parental Leave Optimizer
+
+Fibr0 is a public, static web app on GitHub Pages that helps Norwegian residents plan
+parental leave (foreldrepenger) so that household pay and days off are both as high as the
+rules allow. Everything runs on GitHub: Actions test, deploy, save scenarios and refresh
+rule data; all data is JSON in the repository.
+
+## For Future Agents
+As work proceeds: mark checkboxes `- [x]` as items complete; when a phase is done,
+set its status to `Complete` and write its **Phase Summary** (what was done, key
+decisions, anything needed to continue with zero context); run the phase's
+**Verification Plan** and record the result before moving on. When all phases are
+done, fill in **Final Recap** and **Deployment Plan**.
+
+## Decisions Agreed With The User (2026-12-07)
+
+These are settled. Do not reopen them without the user.
+
+| Topic | Decision |
+|---|---|
+| Hosting | Public repo, GitHub Pages, deployed by Actions. No backend, no third-party runtime services. |
+| Stack | Plain HTML, CSS and JavaScript (ES modules). No build step, no runtime dependencies. |
+| Dev tooling | Node allowed in CI only: Node built-in test runner for the engine, Playwright for browser tests. |
+| Rule data | Versioned JSON in the repo. Every value carries its NAV / Lovdata / Skatteetaten source URL and a `checkedOn` date. |
+| User data | Local-first (localStorage), JSON export/import, shareable URL. Optional public save: a prefilled GitHub issue that an Action turns into `data/scenarios/<id>.json`. |
+| Save privacy | Saved scenarios are public and hold figures only. The issue shows the saver's GitHub username (pseudonymous, not anonymous); the committed JSON never contains it. The app must say this before the user saves. |
+| Family situations | All in v1: two entitled parents; only mother / only father or co-mother entitled; single parent; engangsstønad; adoption; multiples; premature birth; self-employed, freelance, mixed income, dagpenger/AAP as basis. |
+| Levers | Holiday and public holidays; graded leave, part-time and simultaneous leave; employer top-up above 6G, unpaid leave and omsorgspermisjon; kontantstøtte and barnehage timing. |
+| Optimizer | Money-versus-time slider over the full trade-off frontier, showing 3 to 5 ranked plans with a week-by-week timeline and the rule behind every line. |
+| Tax | Gross is the verifiable figure and drives ranking by default. Estimated net is shown beside it, labelled as an estimate. |
+| Languages | Bokmål and English with a toggle. NAV terms stay in Norwegian with an English explanation. |
+| Rule updates | Scheduled Action auto-commits a changed value only if it parses, sits inside sanity bounds and the full test suite passes. Otherwise it opens an issue and the site keeps the old value. |
+| Design | Revolut-like design language (dark-first, large numerals, rounded cards, pill buttons, bottom tab bar, smooth transitions) under the name **Fibr0**, with its own logo mark and an open-licensed font. No Revolut name, logo, font or assets. |
+| Repository | https://github.com/cs-ox-wolf3794/fibr0_NO (created by the user). Agents commit and push to `main` after each phase passes its Verification Plan. The user sets Pages source to GitHub Actions. |
+| Licence | None (all rights reserved). Do not add a `LICENSE` file. |
+
+### Hard constraints (ethical and privacy)
+- No sick leave (sykepenger), pregnancy-related sick leave or svangerskapspenger as an
+  optimization lever. The engine has no such lever to switch on.
+- No plan may depend on a false or unverifiable statement. Each plan uses only facts the user
+  entered, and each line of a plan cites the rule id and source URL that permits it.
+- No fields for fødselsnummer / D-number, name, phone, email, address, employer name or bank
+  details. Free-text inputs are not accepted anywhere.
+- Every screen with figures carries a notice: Fibr0 is not NAV and gives no official advice;
+  the application itself is made at nav.no.
+- Rule figures are never written from memory. They come from the official source, with URL.
+
+## Target Repository Layout
+
+```
+index.html                     single-page app shell
+css/                           tokens.css, base.css, components.css
+js/app/                        UI: router, views, timeline, i18n, storage
+js/engine/                     pure ES modules, no DOM: rules, entitlement, basis,
+                               plan, validate, pay, tax, optimize
+data/rules/                    foreldrepenger.json, grunnbelop.json, kontantstotte.json,
+                               barnehage.json, holidays.json, tax.json, sources.json
+data/schema/                   JSON Schemas for rules and scenarios
+data/scenarios/                <id>.json, written only by the save workflow
+data/i18n/                     nb.json, en.json
+scripts/                       Node scripts used by Actions (validate, save, check rules)
+tests/engine/                  Node test runner
+tests/e2e/                     Playwright
+.github/workflows/             ci.yml, deploy.yml, save-scenario.yml, rules-check.yml
+.github/ISSUE_TEMPLATE/        save-scenario.yml
+plans/                         this file
+```
+
+## Phase 1: Repository scaffold and pipelines
+Status: Complete
+
+- [x] Run `git init` in the project root and add `.gitignore` (node_modules, playwright-report, test-results).
+- [x] Create the directory layout above with a minimal `index.html` that loads `js/app/main.js` as an ES module.
+- [x] Add `package.json` with dev dependencies only (`@playwright/test`, `ajv`) and scripts: `test` (`node --test "tests/**/*.test.mjs"`; browser tests are `*.spec.mjs`), `test:e2e`, `validate:data`, `serve` (static server on port 4173).
+- [x] Write `scripts/validate-data.mjs`: validate every file in `data/rules/` and `data/scenarios/` against `data/schema/` with Ajv; exit non-zero on any error.
+- [x] Write `.github/workflows/ci.yml`: on push and pull request, run `npm ci`, `npm run validate:data`, `npm test`, `npm run test:e2e`. Set `permissions: contents: read`.
+- [x] Write `.github/workflows/deploy.yml`: on push to `main` and on `workflow_call`, upload the repo root (excluding `tests/`, `scripts/`, `plans/`, `node_modules/`) with `actions/upload-pages-artifact` and deploy with `actions/deploy-pages`. Permissions: `pages: write`, `id-token: write`.
+- [x] Add `README.md` covering purpose, the "not NAV" notice, local run, and how rule data is sourced.
+- [x] Licence decided by the user (2026-12-07): no licence, all rights reserved. No `LICENSE` file is added.
+
+### Verification Plan
+- `npm ci && npm run validate:data && npm test` exits 0.
+- `npm run serve` then `curl -s -o NUL -w "%{http_code}" http://localhost:4173/` prints `200`.
+- `actionlint` (binary from the rhysd/actionlint release) reports no errors for the workflow files.
+
+### Phase Summary
+Scaffold done 2026-12-07.
+- Remote: `origin` = https://github.com/cs-ox-wolf3794/fibr0_NO.git (empty when added), branch `main`. The user authorised (2026-12-07) committing and pushing to `main` after each phase passes its checks.
+- Unit tests are `tests/**/*.test.mjs` (Node runner); browser tests are `tests/e2e/*.spec.mjs` (Playwright, projects `mobile` 360x740 and `desktop` 1440x900, server started by `playwright.config.mjs`).
+- `scripts/validate-data.mjs` uses Ajv 2020 in strict mode; a data directory with files but no schema is an error, an empty one passes.
+- `deploy.yml` validates data and runs unit tests, then copies only `index.html`, `css/`, `js/`, `data/` into `_site`. It always checks out `main` so it can be called from other workflows after they commit.
+- Action versions are tags for now (`checkout@v4`, `setup-node@v4`, `configure-pages@v5`, `upload-pages-artifact@v3`, `deploy-pages@v4`); pinning to SHAs is a Phase 9 item.
+- `index.html` ships a CSP of `default-src 'self'` from the start; the smoke test fails on any cross-origin request.
+- actionlint is not an npm package: download the binary from the rhysd/actionlint GitHub release.
+
+Verification (2026-12-07, Windows, Node 26): `npm run validate:data` -> "0 data file(s) valid"; `npm test` -> 2 pass; `npm run test:e2e` -> 2 passed; server returned 200 for `/`, 404 for a traversal path; actionlint 1.7.12 -> exit 0. Workflows have not run on GitHub yet.
+
+## Phase 2: Rule data sourced from official pages
+Status: Not started
+
+Every value below is fetched from the official page at implementation time and stored with
+`{ value, unit, validFrom, validTo, sourceUrl, sourceQuote, checkedOn }`. Where rules differ
+by birth or takeover date, store each version with its validity range.
+
+- [ ] Write `data/schema/rules.schema.json` enforcing the value shape above (`sourceUrl` must be on `nav.no`, `lovdata.no`, `skatteetaten.no`, `regjeringen.no` or `udir.no`).
+- [ ] `grunnbelop.json`: G per year with effective date (1 May), from nav.no.
+- [ ] `foreldrepenger.json`: total weeks at 100% and 80% for birth and for adoption; mødrekvote, fedrekvote/medmorkvote, fellesperiode; weeks before due date; mandatory weeks after birth for the mother; extra weeks for twins and for three or more; premature-birth extension rule; latest date leave can be used (child's age limit); 6G cap; opptjening requirement (months worked, minimum income in G); calculation basis rules for employees, self-employed, freelancers, combined income, and dagpenger/AAP.
+- [ ] Same file: aktivitetskrav rules when only the father/co-mother is entitled, weeks available without activity requirement, single-parent (aleneomsorg) rules, and the father's/co-mother's two weeks around birth.
+- [ ] Same file: gradert uttak rules (allowed percentages, employer agreement needed), samtidig uttak limits, utsettelse rules, holiday interaction with foreldrepenger, and feriepenger from NAV (percentage and number of weeks covered at 100% and 80%).
+- [ ] Same file: engangsstønad amount per child.
+- [ ] `kontantstotte.json`: child age window, monthly amounts by barnehage hours, effective dates.
+- [ ] `barnehage.json`: entitlement cut-off rules by birth month (barnehageloven § 16).
+- [ ] `holidays.json`: Norwegian public holidays generated by rule (fixed dates plus Easter-based) for the current year and five years ahead; ferieloven statutory holiday days and the common fifth week as a user toggle.
+- [ ] `tax.json`: trinnskatt brackets, trygdeavgift rates, minstefradrag, personfradrag and the general income tax rate for the current income year, from skatteetaten.no.
+- [ ] `sources.json`: one entry per source page with URL, title and the rule ids that depend on it.
+- [ ] Unpaid leave (arbeidsmiljøloven § 12-5) and omsorgspermisjon (§ 12-3) durations, from lovdata.no.
+- [ ] Record in the Phase Summary any rule that could not be confirmed from an official page; such rules are left out of the engine, not guessed.
+
+### Verification Plan
+- `npm run validate:data` exits 0.
+- `node scripts/check-sources.mjs --offline` confirms every rule has a `sourceUrl` on the allowed domains, a non-empty `sourceQuote` and a `checkedOn` date; prints `0 rules without source`.
+- `node scripts/check-sources.mjs --links` requests every `sourceUrl` and prints `0 dead links`.
+- `node -e` check that quota weeks in `foreldrepenger.json` sum to the stated total for each of: birth 100%, birth 80%, adoption 100%, adoption 80%.
+
+### Phase Summary
+_(write when phase completes)_
+
+## Phase 3: Engine: entitlement and calculation basis
+Status: Not started
+
+- [ ] `js/engine/rules.js`: load rule JSON and resolve the version valid for a given birth/takeover date.
+- [ ] `js/engine/household.js`: define and validate the input model. Fields: due or birth date (or takeover date), birth or adoption, number of children, premature (weeks early), household type (two parents / single), and per parent: role (mother, father, co-mother, adoptive parent), income type, annual income by source, months worked in the last ten, employer covers pay above 6G (yes/no, weeks), holiday days per year, part-time preference range, earliest/latest return-to-work wishes, barnehage start month. No identifying fields.
+- [ ] `js/engine/entitlement.js`: decide per parent whether foreldrepenger is earned; derive the case (both entitled, only mother, only father/co-mother, single parent, none: engangsstønad) and return the reasons with rule ids.
+- [ ] `js/engine/basis.js`: calculation basis per parent for each income type, capped at 6G, with employer top-up handled as a separate employer-paid amount.
+- [ ] `js/engine/quota.js`: weeks available per case, coverage level, multiples, adoption and premature extension, including the with/without activity requirement split.
+- [ ] Unit tests in `tests/engine/` for every case above, with at least one fixture per family situation taken from an example on nav.no where one exists (store the example URL in the fixture).
+
+### Verification Plan
+- `npm test` exits 0 with tests named for each case: `both-entitled`, `only-mother`, `only-father`, `single-parent`, `engangsstonad`, `adoption`, `twins`, `triplets`, `premature`, `self-employed`, `freelance`, `mixed-income`, `dagpenger-basis`, `above-6g-with-topup`, `above-6g-without-topup`.
+- `node --test --experimental-test-coverage tests/engine` reports line coverage of at least 90% for `js/engine/`.
+
+### Phase Summary
+_(write when phase completes)_
+
+## Phase 4: Engine: plan model, validator, pay and tax
+Status: Not started
+
+- [ ] `js/engine/plan.js`: a plan is a list of dated segments per parent; segment types: foreldrepenger (quota type, percentage), work (percentage), holiday, unpaid leave, omsorgspermisjon, kontantstøtte period. No segment type exists for sick leave.
+- [ ] `js/engine/validate.js`: reject any plan that breaks a rule: mandatory weeks, quota ownership, activity requirement, grading limits, simultaneous-leave limits, latest-use date, holiday entitlement, unpaid-leave limits, kontantstøtte age window and barnehage conflict. Each violation returns the rule id and source URL.
+- [ ] `js/engine/pay.js`: per-month and total household gross: NAV foreldrepenger, employer top-up, salary for worked share, feriepenger effects (including the reduced feriepenger from NAV in the following year), kontantstøtte, engangsstønad.
+- [ ] `js/engine/tax.js`: estimated net per parent per income year from `tax.json`; output flagged `estimate: true`.
+- [ ] `js/engine/daysoff.js`: count days at home per parent and for the household, split into paid by NAV, paid holiday, public holidays and unpaid; count days with both parents home.
+- [ ] `js/engine/explain.js`: turn a plan into ordered lines "what, when, how much, which rule, source URL" plus a checklist of what to apply for at NAV and what to agree with the employer.
+- [ ] Unit tests: one valid and one invalid plan per validator rule; pay tests cross-checked against worked examples from nav.no where available.
+
+### Verification Plan
+- `npm test` exits 0, including a test asserting `Object.keys(SEGMENT_TYPES)` contains no sick-leave type.
+- A property test (`tests/engine/validate.property.test.mjs`, 1 000 random plans from a seeded generator) asserts: every plan the validator accepts uses no more weeks than the quota and every explain line has a rule id and a source URL.
+- Coverage for `js/engine/` stays at or above 90%.
+
+### Phase Summary
+_(write when phase completes)_
+
+## Phase 5: Optimizer
+Status: Not started
+
+- [ ] `js/engine/optimize.js`: generate candidate plans from the decision variables: 100% or 80%; split of fellesperiode; order and timing of each parent's blocks; grading percentage; simultaneous weeks; holiday placement (including around public holidays); unpaid leave weeks; kontantstøtte months until barnehage start.
+- [ ] Score each valid candidate on two axes: total household gross over a fixed comparison window (from leave start to barnehage start or the child's latest-use date) and total days at home.
+- [ ] Compute the Pareto frontier and expose `rank(frontier, weight)` for the slider (weight 0 = most time, 1 = most pay).
+- [ ] Select 3 to 5 labelled plans: most pay, most time, best balance, plus up to two distinct frontier points; drop near-duplicates.
+- [ ] Respect user constraints (return-to-work wishes, part-time range, equal-sharing preference) as hard filters.
+- [ ] Keep a full run under 500 ms on a mid-range phone: prune dominated branches and run in a Web Worker (`js/app/optimizer.worker.js`).
+- [ ] Unit tests: frontier contains no dominated plan; every returned plan passes `validate`; results are deterministic for the same input.
+
+### Verification Plan
+- `npm test` exits 0 for `tests/engine/optimize.test.mjs`.
+- `node scripts/bench-optimize.mjs` prints a median run time under 500 ms across the fixture households (Node on the CI runner as a proxy).
+- A test asserts that for each fixture household the "most pay" plan has gross at or above every other returned plan and "most time" has days at or above every other.
+
+### Phase Summary
+_(write when phase completes)_
+
+## Phase 6: Interface
+Status: Not started
+
+- [ ] `css/tokens.css`: Fibr0 design tokens for dark (default) and light: colours, type scale with large tabular numerals, radii, spacing, motion. Open-licensed font, self-hosted in the repo (no font CDN).
+- [ ] Fibr0 logo mark as inline SVG and favicon; app name read from one constant in `js/app/config.js`.
+- [ ] Components in `css/components.css` and `js/app/components/`: card, pill button, segmented control, stepper, slider, bottom tab bar, sheet, toast, amount display.
+- [ ] Onboarding flow, one question per screen: situation, dates, each parent's income and work, employer top-up, holiday, wishes, barnehage. Number and choice inputs only.
+- [ ] Results view: money-versus-time slider, 3 to 5 plan cards with gross, estimated net and days off, and a compare mode for two plans.
+- [ ] Plan detail: week-by-week timeline for both parents (colour plus pattern and label per segment type), monthly income chart, explain lines with source links, and the NAV / employer checklist.
+- [ ] Manual adjust: drag a segment edge on the timeline; live re-validation with the rule shown when a change is not allowed.
+- [ ] Rules view: every rule value with source link and `checkedOn` date; "rules last verified" stamp in the footer.
+- [ ] `js/app/i18n.js` with `data/i18n/nb.json` and `en.json`; language toggle; NAV terms kept in Norwegian with English gloss; amounts formatted with `Intl.NumberFormat('nb-NO')`.
+- [ ] "Not NAV, not official advice" notice on results and plan detail, with a link to the NAV application.
+- [ ] Accessibility: keyboard operation for every control including the timeline, visible focus, WCAG AA contrast in both themes, `prefers-reduced-motion` respected, timeline has a table alternative.
+- [ ] Responsive from 360 px wide; bottom tab bar on mobile, side rail on desktop.
+- [ ] Content Security Policy meta tag: `default-src 'self'`; no inline scripts, no external requests.
+
+### Verification Plan
+- `npm run test:e2e` exits 0 with Playwright tests that: complete onboarding for three fixture households; move the slider and see the top plan change; open a plan and find a source link on every explain line; switch language and find no untranslated key (`[missing:`) in the DOM; run at 360x740 and 1440x900.
+- `@axe-core/playwright` scan of each view reports 0 serious or critical violations in both themes.
+- A Playwright test records all network requests during a full session and asserts every request is same-origin.
+- `node scripts/check-i18n.mjs` prints `nb and en have identical key sets`.
+- A test greps `index.html`, `js/` and `data/i18n/` for input names matching `fnr|fodselsnummer|personnummer|phone|telefon|email|epost|address|adresse|name="name"` and expects no match.
+
+### Phase Summary
+_(write when phase completes)_
+
+## Phase 7: Saving and sharing
+Status: Not started
+
+- [ ] `js/app/storage.js`: autosave the household and chosen plan to localStorage; "clear my data" button.
+- [ ] Export and import a scenario as a JSON file validated against `data/schema/scenario.schema.json` (numbers, dates and enums only; no string fields other than enums).
+- [ ] Share link: scenario compressed into the URL fragment (never sent to a server).
+- [ ] `.github/ISSUE_TEMPLATE/save-scenario.yml` and a "Save publicly" button that opens a prefilled issue. Before opening it, show a confirmation stating that the figures become public and the issue shows the user's GitHub username.
+- [ ] `.github/workflows/save-scenario.yml`, triggered on `issues: opened` with the `save-scenario` label. Permissions: `contents: write`, `issues: write` only. Pass the issue body through an environment variable, never interpolated into a shell command.
+- [ ] `scripts/save-scenario.mjs`: parse the body, enforce a 20 kB size limit, validate against the scenario schema, strip everything not in the schema, generate a random id, write `data/scenarios/<id>.json` without the username, commit, comment the load link on the issue, then close and lock it. On invalid input: comment the reason, close, commit nothing.
+- [ ] Rate limit: reject when the same account has saved more than 5 scenarios in 24 hours (check via the issues API).
+- [ ] After a successful commit, call `deploy.yml` through `workflow_call` (commits made with `GITHUB_TOKEN` do not trigger push workflows).
+- [ ] Load by id: `?s=<id>` fetches `data/scenarios/<id>.json` from the same origin and validates it before use.
+- [ ] Document in `README.md` how a saver can ask for a saved scenario to be deleted.
+
+### Verification Plan
+- `npm test` exits 0 for `tests/scripts/save-scenario.test.mjs`, covering: valid body writes one file; oversized body rejected; extra fields stripped; a body containing `$(...)`, backticks and `<script>` is rejected and writes nothing; output file never contains the username passed in.
+- Playwright: export then import reproduces identical results; a share link opened in a fresh context reproduces the plan; `?s=<fixture-id>` loads a fixture scenario.
+- `actionlint` (binary from the rhysd/actionlint release) passes, and a test asserts `save-scenario.yml` contains no `${{ github.event.issue.body }}` or `${{ github.event.issue.title }}` inside a `run:` block.
+
+### Phase Summary
+_(write when phase completes)_
+
+## Phase 8: Scheduled rule check with guarded auto-commit
+Status: Not started
+
+- [ ] `scripts/check-rules.mjs`: for each source in `sources.json`, fetch the page, extract the value with a per-rule extractor (selector or pattern plus expected unit), and compare with the stored value.
+- [ ] `data/rules/bounds.json`: sanity bounds per rule (for example yearly G change between 0% and 10%; week counts must be integers within 1 week of the stored value; tax rates within 3 percentage points).
+- [ ] Decision logic: unchanged: update `checkedOn` only. Changed, parsed and within bounds: write the new value with a new validity range, run `npm run validate:data` and `npm test`; commit only if both pass. Anything else (parse failure, out of bounds, failing tests, dead link): open or update a single tracking issue with the details and change nothing.
+- [ ] `.github/workflows/rules-check.yml`: weekly schedule plus daily from 20 April to 20 May (G changes on 1 May) and through December and January (new tax year), plus `workflow_dispatch`. Permissions: `contents: write`, `issues: write`. On commit, call `deploy.yml`.
+- [ ] Commit message lists each changed rule: old value, new value, source URL.
+- [ ] The site shows a banner when any rule's `checkedOn` is older than 45 days.
+- [ ] Tests with recorded HTML fixtures in `tests/fixtures/sources/`: unchanged, changed within bounds, changed out of bounds, layout changed (extractor fails).
+
+### Verification Plan
+- `npm test` exits 0 for `tests/scripts/check-rules.test.mjs` with the four fixture cases above, asserting the files written and the issue payload in each case.
+- `node scripts/check-rules.mjs --dry-run` against the live sources prints a table of every rule with status `unchanged`, `would-update` or `would-open-issue` and exits 0.
+- `actionlint` (binary from the rhysd/actionlint release) passes.
+
+### Phase Summary
+_(write when phase completes)_
+
+## Phase 9: Hardening and release readiness
+Status: Not started
+
+- [ ] Full review of every rule against its source page by reading the page again; record the review date in `sources.json`.
+- [ ] Add a regression suite of at least 20 household fixtures spanning all family situations, with expected quotas and gross totals.
+- [ ] Ethics test suite: no plan output contains a sick-leave segment; every plan line has a rule id; changing an input the user did not provide never appears as a recommendation.
+- [ ] Lighthouse CI in `ci.yml` with budgets: performance, accessibility and best practices each at least 90 on mobile.
+- [ ] Add Dependabot config for GitHub Actions and npm dev dependencies; pin actions to commit SHAs.
+- [ ] Add `SECURITY.md` and a privacy section in the README stating exactly what is stored where.
+- [ ] Write the Final Recap and the Deployment Plan in this file (including the user's steps to create the public repo, push, and set Pages source to GitHub Actions).
+
+### Verification Plan
+- `npm run validate:data && npm test && npm run test:e2e` exits 0.
+- `npx --yes @lhci/cli autorun` meets the three budgets.
+- `node scripts/check-sources.mjs --links` prints `0 dead links`.
+- `git grep -n -i -E "sykepenger|sick leave|sykmeld"` returns matches only in the ethics tests, the README and this plan.
+
+### Phase Summary
+_(write when phase completes)_
+
+## Final Recap
+_(write when all phases complete: summary of the entire piece of work)_
+
+## Deployment Plan
+_(write when all phases complete: step-by-step deployment instructions)_

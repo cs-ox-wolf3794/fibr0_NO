@@ -1,0 +1,67 @@
+// Validates every JSON file in data/rules and data/scenarios against its schema in data/schema.
+// Exits non-zero on any invalid file, unparseable JSON, or data without a schema.
+import { readdir, readFile } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import Ajv2020 from 'ajv/dist/2020.js';
+import addFormats from 'ajv-formats';
+
+const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
+
+// data directory -> schema file used for every *.json in it
+const TARGETS = [
+  { dir: 'data/rules', schema: 'data/schema/rules.schema.json' },
+  { dir: 'data/scenarios', schema: 'data/schema/scenario.schema.json' },
+];
+
+async function readJson(path) {
+  return JSON.parse(await readFile(path, 'utf8'));
+}
+
+async function listJson(dir) {
+  try {
+    return (await readdir(join(root, dir))).filter((f) => f.endsWith('.json')).sort();
+  } catch (err) {
+    if (err.code === 'ENOENT') return [];
+    throw err;
+  }
+}
+
+const ajv = new Ajv2020({ allErrors: true, strict: true });
+addFormats(ajv);
+
+let checked = 0;
+const problems = [];
+
+for (const { dir, schema } of TARGETS) {
+  const files = await listJson(dir);
+  if (files.length === 0) continue;
+
+  let validate;
+  try {
+    validate = ajv.compile(await readJson(join(root, schema)));
+  } catch (err) {
+    problems.push(`${dir}: ${files.length} file(s) but schema ${schema} is missing or invalid (${err.message})`);
+    continue;
+  }
+
+  for (const file of files) {
+    const rel = `${dir}/${file}`;
+    checked += 1;
+    try {
+      const data = await readJson(join(root, rel));
+      if (!validate(data)) {
+        for (const e of validate.errors) problems.push(`${rel}: ${e.instancePath || '/'} ${e.message}`);
+      }
+    } catch (err) {
+      problems.push(`${rel}: ${err.message}`);
+    }
+  }
+}
+
+if (problems.length > 0) {
+  console.error(problems.join('\n'));
+  console.error(`\n${problems.length} problem(s) in ${checked} file(s)`);
+  process.exit(1);
+}
+console.log(`${checked} data file(s) valid`);
