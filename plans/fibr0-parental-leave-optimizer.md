@@ -342,7 +342,7 @@ Status: Complete
 - Manual edits live in memory only and are lost on reload; saving is Phase 7.
 - The theme starts dark regardless of the device setting.
 - The engine's `incomeLast12Months`, `militaryServiceInEarningPeriod`, `holidayPayPercent`, a minimum part-time percentage and an earliest return date are supported by the engine but not asked about.
-- The rules view shows structured values as JSON text.
+- (Fixed 2026-12-07) The rules view showed structured values as JSON text. `js/app/views/rules.js` now renders figures with units, yes/no, lists, name-and-value lists and tables, with texts under `rv.*` in `data/i18n/`; `scripts/check-i18n.mjs` fails if a name, fixed value or unit in the rule data has no text.
 
 **For Phase 7.** The answers object in `store.js` (not the engine household) is what should be exported, imported and shared; `toHousehold` rebuilds the household. Committed scenario files must contain only what `toHousehold` produces.
 

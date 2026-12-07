@@ -79,6 +79,23 @@ for (const a of variants) {
   }
 }
 
+// The rules view: every name, fixed value and unit in the rule data has a text.
+for (const entry of await readdir(new URL('data/rules/', root))) {
+  if (!entry.endsWith('.json')) continue;
+  const data = JSON.parse(await read(`data/rules/${entry}`));
+  const walk = (value) => {
+    if (Array.isArray(value)) value.forEach(walk);
+    else if (value && typeof value === 'object') for (const [key, part] of Object.entries(value)) { need(`rv.${key}`, entry); walk(part); }
+    else if (typeof value === 'string' && !/^\d{2}-\d{2}$/.test(value)) need(`rv.${value}`, entry);
+  };
+  for (const rule of data.rules ?? []) {
+    for (const version of rule.versions) {
+      walk(version.value);
+      if (!['table', 'list', 'boolean', 'code'].includes(version.unit)) need(`rv.unit.${version.unit}`, entry);
+    }
+  }
+}
+
 if (problems.length) {
   console.error([...new Set(problems)].join('\n'));
   process.exit(1);

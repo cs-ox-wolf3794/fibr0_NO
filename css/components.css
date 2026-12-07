@@ -170,7 +170,17 @@ details > summary { cursor: pointer; font-weight: 650; padding: var(--s-2) 0; }
 /* --- rules view ----------------------------------------------------------------------------- */
 .rule { display: grid; gap: var(--s-2); padding: var(--s-4) 0; border-top: 1px solid var(--line); }
 .rule code { font-size: var(--fs-xs); color: var(--text-2); overflow-wrap: anywhere; }
-.rule pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-weight: 650; }
+.rule-value-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-2); justify-items: start; }
+.rule-value-row > .scroll-x, .rule-parts { justify-self: stretch; }
+.rule-value { margin: 0; font-weight: 650; overflow-wrap: anywhere; }
+.rule-list { margin: 0; padding-left: var(--s-5); display: grid; gap: var(--s-1); font-weight: 550; }
+.rule-parts { margin: 0; display: grid; }
+.rule-parts > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s-1) var(--s-4); padding: var(--s-2) 0; border-bottom: 1px solid var(--line); }
+.rule-parts > div:last-child { border-bottom: 0; }
+.rule-parts dt { color: var(--text-2); font-size: var(--fs-s); }
+.rule-parts dd { margin: 0; font-weight: 650; text-align: right; overflow-wrap: anywhere; }
+.rule-table td { font-weight: 550; }
+.rule-table th[scope="row"] { color: var(--text); }
 .rule blockquote { margin: 0; padding-left: var(--s-3); border-left: 3px solid var(--line); color: var(--text-2); font-size: var(--fs-s); }
 
 .skeleton { height: 120px; border-radius: var(--r-card); background: var(--surface); animation: pulse 1.2s ease-in-out infinite alternate; }

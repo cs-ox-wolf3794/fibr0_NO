@@ -184,6 +184,20 @@ test('the rules view lists every rule value with its source and check date', asy
   expect(await page.locator('.rule-version a[href^="https://"]').count()).toBe(expected);
   expect(await page.locator('.rule-version blockquote').count()).toBe(expected);
   await expect(page.locator('#rules-verified')).toContainText(/\d{4}/);
+
+  // Structured values are shown as tables and lists in words, never as raw data.
+  for (const [language, title] of [['en', 'The rules the app uses'], ['nb', 'Reglene appen bruker']]) {
+    await page.locator(`input[name="language"][value="${language}"]`).check({ force: true });
+    await expect(page.locator('h1')).toHaveText(title);
+    await ready(page, 'rules');
+    const text = (await page.locator('.rule-value-row').allInnerTexts()).join(' | ');
+    expect(text).not.toMatch(/[{}[\]]|"\s*:|\b(true|false|null|undefined)\b|\[object/);
+    await noMissingText(page);
+  }
+  const quotas = page.locator('.rule').filter({ has: page.locator('code', { hasText: /^foreldrepenger\.quota/ }) }).first();
+  await expect(quotas.locator('table thead th')).toHaveText(['', '100 % dekning', '80 % dekning']);
+  await expect(quotas.locator('tbody tr').first()).toContainText(/Mor\s*75 dager\s*95 dager/);
+  expect(await page.evaluate(() => document.scrollingElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
 test('a whole session makes only same-origin requests', async ({ page, baseURL }) => {
