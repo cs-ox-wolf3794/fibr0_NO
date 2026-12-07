@@ -132,7 +132,8 @@ test('manual adjustment re-checks the plan and names the rule when a change is n
   const before = await page.locator('#figures').innerText();
   const handles = page.locator('.tl-handle[data-handle$="-to"]');
   const last = handles.nth((await handles.count()) - 1);
-  await last.scrollIntoViewIfNeeded();
+  // In the middle of the screen, clear of the top bar and the tab bar.
+  await last.evaluate((el) => el.scrollIntoView({ block: 'center', inline: 'center' }));
   const box = await last.boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
@@ -171,7 +172,7 @@ test('both languages show every view without a missing text', async ({ page }) =
 });
 
 test('the rules view lists every rule value with its source and check date', async ({ page }) => {
-  const names = ['foreldrepenger', 'uttak', 'beregning', 'permisjon', 'grunnbelop', 'kontantstotte', 'barnehage', 'holidays', 'tax'];
+  const names = ['foreldrepenger', 'uttak', 'beregning', 'permisjon', 'grunnbelop', 'kontantstotte', 'barnehage', 'holidays', 'tax', 'stotte'];
   let expected = 0;
   for (const name of names) {
     const file = JSON.parse(await readFile(new URL(`../../data/rules/${name}.json`, import.meta.url), 'utf8'));
@@ -276,7 +277,50 @@ test('the entitlement is shown in weeks for both coverage rates, with the date i
   await expect(table.locator('tbody tr').filter({ hasText: 'Fellesperioden' })).toContainText('20 uker og 1 dag');
   await expect(table.locator('tbody tr').last()).toContainText('49 uker');
   await expect(table.locator('tbody tr').last()).toContainText('61 uker og 1 dag');
-  await expect(page.locator('#situation-h + p + div + p')).toContainText('9. mars 2030');
+  await expect(page.locator('#entitle-deadline')).toContainText('9. mars 2030');
+  // The weeks are a fixed amount; the deadline is only the window they must be placed in.
+  await expect(page.locator('#entitle-fixed')).toContainText('49 uker med 100 % dekning eller 61 uker og 1 dag med 80 % dekning');
+  await expect(page.locator('#entitle-fixed')).toContainText('Fristen 9. mars 2030 gir ikke flere uker');
+  await expect(page.locator('#window-bars .window-bar')).toHaveCount(2);
+  await expect(page.locator('#window-bars')).toContainText('157 ukene fram til fristen');
+});
+
+test('salary and plan totals are shown before and after tax, with income year by year', async ({ page }) => {
+  await page.goto('/#/start');
+  // The income question shows what the yearly salary is after estimated tax.
+  for (let i = 0; i < 20; i += 1) {
+    if ((await page.locator('form.step').getAttribute('data-step')) === 'income') break;
+    const date = page.locator('form.step input[type="date"]');
+    if (await date.count()) await date.fill('2027-03-10');
+    await page.locator('form.step button.primary').click();
+  }
+  await page.locator('form.step input[type="text"]').fill('600000');
+  await expect(page.locator('#net-hint')).toContainText(/600\s000 kr før skatt i året er omtrent 4\d\d\s\d{3} kr etter skatt/);
+
+  await answerQuestions(page);
+  const salary = page.locator('#salary tbody tr');
+  await expect(salary).toHaveCount(2);
+  await expect(salary.first().locator('td').first()).toHaveText(/^600\s000 kr$/);
+  await expect(salary.first().locator('td').nth(1)).toHaveText(/^4\d\d\s\d{3} kr$/);
+  await expect(page.locator('#total-explained')).toContainText('fra januar 2027 til desember 2029 (36 måneder)');
+  await expect(page.locator('#top-plan .money-pair .label')).toHaveText(['Før skatt', 'Etter skatt (anslag)']);
+
+  await page.locator('#top-plan a.btn').click();
+  await ready(page, 'plan');
+  const rows = page.locator('#income-years tbody tr');
+  await expect(rows).toHaveCount(4);
+  await expect(page.locator('#income-years thead th')).toHaveText(['År', 'Før skatt', 'Etter skatt (anslag)', 'Full jobb, etter skatt', 'Forskjell']);
+  // The yearly figures add up to the totals at the top.
+  const digits = (text) => Number(text.replace(/[^\d]/g, ''));
+  const cells = await rows.evaluateAll((trs) => trs.map((tr) => [...tr.querySelectorAll('td')].map((td) => td.textContent)));
+  const heroes = await page.locator('#figures .money-pair .amount').allInnerTexts();
+  for (const column of [0, 1]) {
+    const sum = cells.slice(0, 3).reduce((n, row) => n + digits(row[column]), 0);
+    expect(Math.abs(sum - digits(cells[3][column]))).toBeLessThanOrEqual(3);
+    expect(Math.abs(digits(heroes[column]) - digits(cells[3][column]))).toBeLessThanOrEqual(3);
+  }
+  await noMissingText(page);
+  expect(await page.evaluate(() => document.scrollingElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
 test('choosing 100 % gives only plans at the full rate', async ({ page }) => {
@@ -333,4 +377,78 @@ test('reconciliation: weeks, public holidays and paid holiday with carry-over ad
   await expect(page.locator('#recon-quota tbody tr').last().locator('td').nth(3)).toHaveText('1 dag');
   await noMissingText(page);
   expect(await page.evaluate(() => document.scrollingElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test('other benefits are listed with amounts from the rule data and official links', async ({ page }) => {
+  await answerQuestions(page, { income: '400000' });
+  const items = page.locator('#other-benefits li');
+  await expect(items).toHaveCount(5);
+  await expect(page.locator('#other-benefits [data-benefit="barnetrygd"]')).toContainText(/2\s012 kr i måneden, 24\s144 kr i året, skattefritt/);
+  await expect(page.locator('#other-benefits [data-benefit="foreldrefradrag"]')).toContainText(/inntil 15\s000 kr i året/);
+  await expect(page.locator('#other-benefits [data-benefit="omsorgsopptjening"]')).toContainText('hos dere mor og far');
+  for (const item of await items.all()) await expect(item.locator('a[href^="https://"]').first()).toBeVisible();
+  // A parent alone gets the items for single parents as well.
+  await answerQuestions(page, { choose: { household: 1 } });
+  await expect(page.locator('#other-benefits [data-benefit="utvidetBarnetrygd"]')).toContainText(/2\s572 kr i måneden/);
+  await expect(page.locator('#other-benefits [data-benefit="overgangsstonad"]')).toBeVisible();
+  await noMissingText(page);
+});
+
+test('the rules can be searched and filtered, and each choice shows how many rules it gives', async ({ page }) => {
+  await page.goto('/#/rules');
+  await ready(page, 'rules');
+  const visible = page.locator('details.rule:not([hidden])');
+  const total = await page.locator('details.rule').count();
+  await expect(page.locator('#rules-count')).toHaveText(`Viser ${total} av ${total} regler`);
+  await expect(page.locator('#rules-mine')).toBeDisabled();
+
+  // Search: every word must match; a short list opens by itself.
+  await page.locator('#rules-search').fill('fedrekvote mødrekvote');
+  await expect(visible).not.toHaveCount(total);
+  await page.locator('#rules-search').fill('makspris barnehageplass per måned');
+  await expect(visible).toHaveCount(1);
+  await expect(visible.first()).toHaveAttribute('open', '');
+  await expect(visible.first().locator('blockquote')).toBeVisible();
+  await expect(visible.first().locator('a[href^="https://www.udir.no/"]')).toBeVisible();
+
+  await page.locator('#rules-search').fill('finnes-ikke-xyz');
+  await expect(page.locator('#rules-empty')).toBeVisible();
+  await page.locator('#rules-reset').click();
+  await expect(visible).toHaveCount(total);
+  await expect(page.locator('#rules-search')).toBeFocused();
+
+  // Filters combine, and the numbers on the choices follow the other filters.
+  const chip = (filter, value) => page.locator(`.filter-chip[data-filter="${filter}"][data-value="${value}"]`);
+  await chip('topic', 'tax').click();
+  await expect(chip('topic', 'tax')).toHaveAttribute('aria-pressed', 'true');
+  const inTax = await visible.count();
+  expect(inTax).toBeGreaterThan(5);
+  await expect(page.locator('section.card:not([hidden]) h2')).toHaveText(['Skatt']);
+  await chip('kind', 'percent').click();
+  const percentInTax = await visible.count();
+  expect(percentInTax).toBeLessThan(inTax);
+  await expect(chip('kind', 'percent').locator('.chip-count')).toHaveText(String(percentInTax));
+  await expect(chip('topic', 'all').locator('.chip-count')).not.toHaveText(String(percentInTax));
+  // Pressing a chosen filter again takes it away.
+  await chip('kind', 'percent').click();
+  await expect(visible).toHaveCount(inTax);
+  await page.locator('#rules-expand').click();
+  await expect(visible.first()).toHaveAttribute('open', '');
+  await noMissingText(page);
+  expect(await page.evaluate(() => document.scrollingElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+  // With answers, the rules behind the person's own plans can be picked out, and a rule can be linked to.
+  await answerQuestions(page);
+  await page.goto('/#/rules');
+  await ready(page, 'rules');
+  await page.locator('#rules-reset').click();
+  await page.locator('#rules-mine').check();
+  const mine = await visible.count();
+  expect(mine).toBeGreaterThan(10);
+  expect(mine).toBeLessThan(total);
+  await expect(visible.first().locator('summary .chip')).toHaveText('Brukt i planene dine');
+  await page.goto('/#/rules/foreldrepenger.latestUseYears');
+  await ready(page, 'rules');
+  await expect(visible).toHaveCount(1);
+  await expect(visible.first().locator('code')).toHaveText('foreldrepenger.latestUseYears');
 });

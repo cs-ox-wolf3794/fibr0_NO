@@ -1,0 +1,363 @@
+{
+  "file": "stotte",
+  "description": "Other benefits, deductions and entitlements for parents of small children, from NAV, Skatteetaten and Utdanningsdirektoratet. Shown for information; none of them is part of the plan totals.",
+  "rules": [
+    {
+      "id": "stotte.barnetrygd.monthlyAmount",
+      "label": {
+        "nb": "Barnetrygd per barn per måned",
+        "en": "Barnetrygd (child benefit) per child per month"
+      },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "validFrom": "2026-02-01",
+          "validTo": null,
+          "value": 2012,
+          "unit": "NOK",
+          "sourceUrl": "https://www.nav.no/barnetrygd",
+          "sourceQuote": "Fra 1. februar 2026 er det disse satsene som gjelder: [...] 2 012 kroner",
+          "note": "Ordinary barnetrygd for children aged 0 to 18. No rate for 2027 was published when checked.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "stotte.barnetrygd.fromMonthAfterBirth",
+      "label": {
+        "nb": "Barnetrygd utbetales fra måneden etter fødselen",
+        "en": "Barnetrygd is paid from the month after the birth"
+      },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "validFrom": null,
+          "validTo": null,
+          "value": true,
+          "unit": "boolean",
+          "sourceUrl": "https://www.nav.no/barnetrygd",
+          "sourceQuote": "Du kan få barnetrygd fra måneden etter at barnet er født, eller fra måneden etter at vilkårene er oppfylt hvis retten til barnetrygd oppstår på et senere tidspunkt.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "stotte.barnetrygd.automatic",
+      "label": {
+        "nb": "Barnetrygd kommer uten søknad når barnet er født i Norge",
+        "en": "Barnetrygd comes without an application when the child is born in Norway"
+      },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "validFrom": null,
+          "validTo": null,
+          "value": true,
+          "unit": "boolean",
+          "sourceUrl": "https://www.nav.no/barnetrygd",
+          "sourceQuote": "Du trenger som hovedregel ikke å søke om barnetrygd. Hvis barnet blir født i Norge, vil mor automatisk få barnetrygd.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "stotte.barnetrygd.taxFree",
+      "label": {
+        "nb": "Barnetrygd er skattefri",
+        "en": "Barnetrygd is tax-free"
+      },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "validFrom": null,
+          "validTo": null,
+          "value": true,
+          "unit": "boolean",
+          "sourceUrl": "https://www.nav.no/utvidet-barnetrygd",
+          "sourceQuote": "Du må ikke betale skatt av barnetrygd.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "stotte.barnetrygd.northSupplement",
+      "label": {
+        "nb": "Finnmark- og Svalbardtillegg per barn per måned",
+        "en": "Finnmark and Svalbard supplement per child per month"
+      },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "validFrom": "2026-02-01",
+          "validTo": null,
+          "value": 512,
+          "unit": "NOK",
+          "sourceUrl": "https://www.nav.no/barnetrygd",
+          "sourceQuote": "Fra 1. februar 2026 kan du få et Finnmark- og Svalbardtillegg på 512 kroner ekstra per barn.",
+          "note": "For Svalbard, Finnmark and some municipalities in Nord-Troms.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "stotte.utvidetBarnetrygd.monthlyAmount",
+      "label": {
+        "nb": "Utvidet barnetrygd per måned for den som bor alene med barn",
+        "en": "Extended barnetrygd per month for a parent living alone with children"
+      },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "validFrom": "2026-02-01",
+          "validTo": null,
+          "value": 2572,
+          "unit": "NOK",
+          "sourceUrl": "https://www.nav.no/utvidet-barnetrygd",
+          "sourceQuote": "Du får 2 572 kroner i måneden. Dette får du i tillegg til den ordinære barnetrygden.",
+          "note": "One amount per recipient, whatever the number of children. Must be applied for.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "stotte.foreldrefradrag.maxDeduction",
+      "label": {
+        "nb": "Foreldrefradrag: øvre grense for fradrag for barnepass",
+        "en": "Foreldrefradrag: upper limit of the deduction for childcare costs"
+      },
+      "appliesBy": "incomeYear",
+      "versions": [
+        {
+          "validFrom": "2026-01-01",
+          "validTo": "2026-12-31",
+          "value": {
+            "firstChild": 15000,
+            "eachAdditionalChild": 10000
+          },
+          "unit": "table",
+          "sourceUrl": "https://www.skatteetaten.no/person/skatt/hjelp-til-riktig-skatt/familie-og-helse/barn/foreldrefradrag/",
+          "sourceQuote": "Fradraget gis i alminnelig inntekt med inntil 15 000 kroner for ett barn og med inntil 10 000 kroner for hvert ytterligere barn.",
+          "note": "Deduction in general income for documented costs of care for children under 12 (skatteloven section 6-48). The government has proposed the same limits for 2027; not adopted when checked.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "stotte.foreldrefradrag.kontantstotteDoesNotReduce",
+      "label": {
+        "nb": "Kontantstøtte reduserer ikke foreldrefradraget",
+        "en": "Kontantstøtte does not reduce foreldrefradrag"
+      },
+      "appliesBy": "incomeYear",
+      "versions": [
+        {
+          "validFrom": null,
+          "validTo": null,
+          "value": true,
+          "unit": "boolean",
+          "sourceUrl": "https://www.skatteetaten.no/person/skatt/hjelp-til-riktig-skatt/familie-og-helse/barn/foreldrefradrag/",
+          "sourceQuote": "Kontantstøtte reduserer ikke fradraget.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "stotte.omsorgsopptjening.basisG",
+      "label": {
+        "nb": "Omsorgsopptjening: pensjonsopptjening som om inntekten var",
+        "en": "Omsorgsopptjening: pension earning as if the income were"
+      },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "validFrom": null,
+          "validTo": null,
+          "value": 4.5,
+          "unit": "G",
+          "sourceUrl": "https://www.nav.no/omsorgsopptjening-barn",
+          "sourceQuote": "Omsorgsopptjening garanterer at du får pensjonsopptjening som tilsvarer inntekt inntil 4,5 G (grunnbeløpet i folketrygden) i årene du har ekstra omsorgsansvar.",
+          "note": "For years with care of a child under six. Gives nothing extra to a parent whose own income is higher.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "stotte.omsorgsopptjening.toBarnetrygdRecipient",
+      "label": {
+        "nb": "Omsorgsopptjeningen går automatisk til den som mottar barnetrygden",
+        "en": "Omsorgsopptjening goes automatically to the parent who receives barnetrygd"
+      },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "validFrom": null,
+          "validTo": null,
+          "value": true,
+          "unit": "boolean",
+          "sourceUrl": "https://www.nav.no/omsorgsopptjening-barn",
+          "sourceQuote": "Den forelderen som mottar barnetrygden får automatisk pensjonsopptjening for omsorgsarbeidet. Dere kan velge å overføre opptjeningen til den andre forelderen.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "stotte.omsorgsopptjening.transferable",
+      "label": {
+        "nb": "Omsorgsopptjeningen kan overføres til den andre forelderen",
+        "en": "Omsorgsopptjening can be transferred to the other parent"
+      },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "validFrom": null,
+          "validTo": null,
+          "value": true,
+          "unit": "boolean",
+          "sourceUrl": "https://www.nav.no/omsorgsopptjening-barn",
+          "sourceQuote": "det er mulig å overføre omsorgsopptjeningen for ett eller flere år til den andre hvis det er gunstig for begges fremtidige pensjon.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "stotte.barnehage.maxMonthlyFee",
+      "label": {
+        "nb": "Makspris for barnehageplass per måned",
+        "en": "Maximum fee for a barnehage place per month"
+      },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "validFrom": "2025-08-01",
+          "validTo": null,
+          "value": 1200,
+          "unit": "NOK",
+          "sourceUrl": "https://www.udir.no/regelverk-og-tilsyn/barnehage/foreldrebetaling/",
+          "sourceQuote": "Fra 1. august 2025 er maksprisen til 1 200 kroner per måned.",
+          "note": "Lower in some sparsely populated municipalities and free in the Finnmark and Nord-Troms action zone. Food money can come in addition. The government has proposed the same maximum for 2027; not adopted when checked.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "stotte.barnehage.incomeCapPercent",
+      "label": {
+        "nb": "Barnehage skal høyst koste denne andelen av husholdningens inntekt",
+        "en": "Barnehage is to cost at most this share of the household income"
+      },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "validFrom": null,
+          "validTo": null,
+          "value": 6,
+          "unit": "percent",
+          "sourceUrl": "https://www.udir.no/regelverk-og-tilsyn/barnehage/foreldrebetaling/",
+          "sourceQuote": "Hvis maksprisen er høyere enn 6 prosent av den samlede inntekten til husholdningen, skal du ha en redusert pris.",
+          "note": "Applied for at the municipality. A lasting fall in income during the year also counts.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "stotte.barnehage.siblingDiscount",
+      "label": {
+        "nb": "Søskenmoderasjon i barnehage",
+        "en": "Sibling discount in barnehage"
+      },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "validFrom": null,
+          "validTo": null,
+          "value": {
+            "secondChildPercent": 30,
+            "thirdChildPercent": 100
+          },
+          "unit": "table",
+          "sourceUrl": "https://www.udir.no/regelverk-og-tilsyn/barnehage/foreldrebetaling/",
+          "sourceQuote": "Reduksjonen for det andre barnet er minimum 30 prosent. For det tredje barnet og eventuelt flere barn, er det gratis barnehageplass.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "stotte.skattekort.navGetsItAutomatically",
+      "label": {
+        "nb": "NAV henter skattekortet selv",
+        "en": "NAV fetches the tax card itself"
+      },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "validFrom": null,
+          "validTo": null,
+          "value": true,
+          "unit": "boolean",
+          "sourceUrl": "https://www.nav.no/skattetrekk",
+          "sourceQuote": "Nav får skattekortet automatisk fra Skatteetaten. Du skal derfor ikke levere det til Nav.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "stotte.skattekort.changeWhenIncomeChanges",
+      "label": {
+        "nb": "Skattekortet bør endres når inntekten endrer seg",
+        "en": "The tax card should be changed when the income changes"
+      },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "validFrom": null,
+          "validTo": null,
+          "value": true,
+          "unit": "boolean",
+          "sourceUrl": "https://www.skatteetaten.no/person/skatt/skattekort/bestille-endre/",
+          "sourceQuote": "Hvis du tror du kommer til å tjene mer eller mindre i løpet av det neste året enn det vi tror, bør du endre det.",
+          "note": "General guidance from Skatteetaten on income changes; the page lists foreldrepenger among the income to enter.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "stotte.overgangsstonad.youngestChildUnderMonths",
+      "label": {
+        "nb": "Overgangsstønad til enslig mor eller far: yngste barn må være under",
+        "en": "Overgangsstønad for a single mother or father: the youngest child must be under"
+      },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "validFrom": "2026-07-01",
+          "validTo": null,
+          "value": 14,
+          "unit": "months",
+          "sourceUrl": "https://www.nav.no/overgangsstonad-enslig",
+          "sourceQuote": "Det yngste barnet ditt må være under 14 måneder.",
+          "note": "Rules for new cases from 1 July 2026. Income-tested; applied for at NAV.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "stotte.foreldrepenger.earnsOtherBenefits",
+      "label": {
+        "nb": "Foreldrepenger gir opptjening til andre ytelser",
+        "en": "Foreldrepenger earns the right to other benefits"
+      },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "validFrom": null,
+          "validTo": null,
+          "value": true,
+          "unit": "boolean",
+          "sourceUrl": "https://www.nav.no/foreldrepenger",
+          "sourceQuote": "vil utbetalte foreldrepenger gi deg opptjening av rett til andre pengestøtter, som for eksempel sykepenger, dagpenger og arbeidsavklaringspenger",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    }
+  ]
+}

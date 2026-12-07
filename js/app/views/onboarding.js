@@ -4,6 +4,9 @@ import { t, hasText } from '../i18n.js';
 import { state, save } from '../store.js';
 import { steps, getPath, setPath } from '../model.js';
 import { button, choiceGroup, stepper, amountInput, dateInput } from '../components/controls.js';
+import { loadEngine } from '../engine.js';
+import { estimateTax } from '../../engine/tax.js';
+import { kr } from '../format.js';
 
 const fieldKey = (path) => path.replace(/^p[01]\./, '');
 
@@ -19,11 +22,30 @@ export function renderOnboarding(root) {
     const title = t(`step.${step.id}.title`, vars);
     const next = button(state.step === list.length - 1 ? t('onboarding.finish') : t('onboarding.next'), { variant: 'primary', type: 'submit', disabled: !step.valid() });
 
+    // On the income question: the yearly income entered, and what is left after estimated tax.
+    const netHint = step.id === 'income' ? h('p', { class: 'net-hint', id: 'net-hint', role: 'status' }) : null;
+    const showNet = async () => {
+      if (!netHint) return;
+      const p = a[step.parent];
+      const isBusiness = (f) => /self\d$/.test(f.path);
+      const business = [p.self0, p.self1, p.self2].filter((n) => typeof n === 'number');
+      const gross = step.fields.reduce((sum, f) => (isBusiness(f) ? sum : sum + (getPath(a, f.path) ?? 0)), 0)
+        + (step.fields.some(isBusiness) && business.length ? business.reduce((x, y) => x + y, 0) / business.length : 0);
+      let text = '';
+      try {
+        const { rules } = await loadEngine();
+        const tax = estimateTax(gross, { year: new Date().getFullYear(), selfEmployedOnly: p.work === 'selfEmployed', taxZone: a.taxZone }, rules);
+        if (gross > 0) text = t('income.netHint', { gross: kr(gross), net: kr(tax.net), month: kr(tax.net / 12) });
+      } catch { /* no estimate without tax rates */ }
+      netHint.textContent = text;
+    };
+    showNet();
+
     const change = (field, value) => {
       setPath(a, field.path, value);
       save();
       if (field.type === 'choice') draw(document.activeElement?.id);
-      else next.disabled = !step.valid();
+      else { next.disabled = !step.valid(); showNet(); }
     };
 
     const fields = step.fields.map((field) => {
@@ -67,6 +89,7 @@ export function renderOnboarding(root) {
       heading,
       hasText(`step.${step.id}.help`) && h('p', { class: 'muted' }, t(`step.${step.id}.help`, vars)),
       fields,
+      netHint,
       h('div', { class: 'step-actions' },
         state.step > 0 && button([icon('back'), t('onboarding.back')], { variant: 'quiet', onClick: () => go(-1) }),
         next),

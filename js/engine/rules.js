@@ -6,7 +6,7 @@
 // Every lookup returns the value together with its source, so results can cite it.
 
 export const RULE_FILES = [
-  'foreldrepenger', 'uttak', 'beregning', 'permisjon', 'grunnbelop', 'kontantstotte', 'barnehage', 'holidays', 'tax',
+  'foreldrepenger', 'uttak', 'beregning', 'permisjon', 'grunnbelop', 'kontantstotte', 'barnehage', 'holidays', 'tax', 'stotte',
 ];
 
 export class RuleError extends Error {

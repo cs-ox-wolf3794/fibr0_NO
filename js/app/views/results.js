@@ -1,28 +1,40 @@
 // The plans: a slider between pay and time, the suggested plans, and a comparison of two.
 import { h } from '../dom.js';
 import { t, tCode, sentence } from '../i18n.js';
-import { kr, num, num1, weeks, date } from '../format.js';
+import { kr, num, weeks, date } from '../format.js';
 import { state, save } from '../store.js';
 import { rank } from '../../engine/optimize.js';
 import { button, linkButton, amount, stat, notice, sourceLinks, openSheet } from '../components/controls.js';
-import { currentComputation, ruleLabeller, notNavNotice, needsAnswers, ownerLabel, parentDaysAtHome } from './shared.js';
+import { currentComputation, ruleLabeller, notNavNotice, needsAnswers, ownerLabel, parentDaysAtHome, ordinarySalary, monthsIn, netCost, windowWeeks, yearsCovering, payOver } from './shared.js';
+
+// The pay of a plan over the years that are shown; set when the plans are drawn.
+let payOf = (c) => c.pay;
 import { optionsFor } from '../model.js';
+import { otherBenefits } from '../../engine/benefits.js';
 
 
-function planStats(c) {
-  return h('div', { class: 'stats' },
-    stat(t('plan.weeksAtHome'), num1(c.time / 5), t('unit.weeks')),
-    stat(t('plan.daysAtHome'), num1(c.time), t('unit.days')),
-    stat(t('plan.estimatedNet'), num(c.pay.estimatedNet), 'kr'),
-    stat(t('plan.costVersusWorking'), num(c.costVersusWorking), 'kr'));
+// The money of a plan: the whole period before and after tax, then what that means per month
+// and against ordinary work.
+function planMoney(c, ctx, size) {
+  const pay = payOf(c);
+  return [
+    h('div', { class: 'money-pair' },
+      h('div', { class: 'stat' }, h('span', { class: 'label' }, t('plan.beforeTax')), amount(num(pay.gross), 'kr', size)),
+      h('div', { class: 'stat' }, h('span', { class: 'label' }, t('plan.afterTax')), amount(num(pay.estimatedNet), 'kr', size))),
+    h('div', { class: 'stats' },
+      h('div', { class: 'stat' }, h('span', { class: 'label' }, t('plan.timeAtHome')), h('strong', {}, weeks(c.time))),
+      stat(t('plan.netPerMonth'), num(pay.estimatedNet / monthsIn(pay)), 'kr'),
+      stat(t('plan.netCostVersusWorking'), num(netCost(pay, ctx)), 'kr')),
+  ];
 }
 
 function compareTable(a, b, ctx) {
   const roleOf = (parent) => t(`role.${ctx.people[parent].role}`);
   const rows = [
-    [t('plan.gross'), (c) => kr(c.pay.gross)],
-    [t('plan.estimatedNet'), (c) => kr(c.pay.estimatedNet)],
-    [t('plan.costVersusWorking'), (c) => kr(c.costVersusWorking)],
+    [t('plan.beforeTax'), (c) => kr(payOf(c).gross)],
+    [t('plan.afterTax'), (c) => kr(payOf(c).estimatedNet)],
+    [t('plan.netPerMonth'), (c) => kr(payOf(c).estimatedNet / monthsIn(payOf(c)))],
+    [t('plan.netCostVersusWorking'), (c) => kr(netCost(payOf(c), ctx))],
     [t('plan.timeAtHome'), (c) => weeks(c.time)],
     ...Object.keys(a.daysOff.parents).map((parent) => [t('compare.daysFor', { role: roleOf(parent) }), (c) => weeks(parentDaysAtHome(c.daysOff.parents[parent]))]),
     [t('compare.coverage'), (c) => `${ctx.quota[c.plan.rate].coveragePercent} %`],
@@ -46,9 +58,41 @@ export async function renderResults(root, isCurrent) {
   const situation = h('section', { class: 'card', 'aria-labelledby': 'situation-h' },
     h('h2', { id: 'situation-h' }, t('plans.situation')),
     h('p', {}, t(`case.${ctx.case}`)));
+  // Ordinary salary for a year, before tax and estimated after tax.
+  const salary = ordinarySalary(ctx);
+  situation.append(
+    h('h3', {}, t('salary.title')),
+    h('div', { class: 'scroll-x', tabindex: 0, role: 'group', 'aria-label': t('salary.title') }, h('table', { id: 'salary' },
+      h('caption', { class: 'visually-hidden' }, t('salary.title')),
+      h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, t('recon.col.who')), ['salary.gross', 'salary.net', 'salary.netMonth'].map((k) => h('th', { scope: 'col', class: 'num' }, t(k))))),
+      h('tbody', {}, salary.map((p) => h('tr', {}, h('th', { scope: 'row' }, sentence(t(`role.${p.role}`))),
+        h('td', { class: 'num' }, kr(p.gross)), h('td', { class: 'num' }, kr(p.net)), h('td', { class: 'num' }, kr(p.net / 12))))))),
+    h('p', { class: 'small muted' }, t('plan.netIsEstimate')));
+  // Other benefits and deductions: the same whichever plan is chosen, so outside the plan totals.
+  const benefits = otherBenefits(ctx);
+  const other = benefits.length ? h('section', { class: 'card', id: 'other-benefits', 'aria-labelledby': 'other-h' },
+    h('h2', { id: 'other-h' }, t('other.title')),
+    h('p', { class: 'small muted' }, t('other.help')),
+    h('ul', { class: 'lines' }, benefits.map((item) => {
+      const roles = (item.parentsBelow ?? []).map((p) => t(`role.${p.role}`)).join(` ${t('dur.and')} `);
+      const vars = {
+        ...item, monthly: kr(item.monthly ?? 0), yearly: kr(item.yearly ?? 0), supplement: kr(item.possibleSupplementMonthly ?? 0),
+        limit: kr(item.limit ?? 0), taxValue: kr(item.taxValue ?? 0), amount: kr(item.amount ?? 0), fee: kr(item.monthlyFee ?? 0), roles,
+      };
+      const extra = [
+        item.code === 'barnetrygd' && item.possibleSupplementMonthly > 0 && t('other.barnetrygd.supplement', vars),
+        item.code === 'omsorgsopptjening' && t(item.parentsBelow.length === 0 ? 'other.omsorgsopptjening.none' : item.twoParents ? 'other.omsorgsopptjening.transfer' : 'other.omsorgsopptjening.single', vars),
+        item.code === 'barnehage' && item.siblingDiscountPercent !== null && t('other.barnehage.sibling', vars),
+        item.usesEarlierYear && t('other.earlierYear'),
+      ].filter(Boolean);
+      return h('li', { class: 'explain-line', dataset: { benefit: item.code } },
+        h('strong', {}, t(`other.${item.code}.title`)),
+        h('span', {}, [t(`other.${item.code}.text`, vars), ...extra].join(' ')),
+        sourceLinks(item.rules, labelOf));
+    }))) : null;
   if (!result) {
     situation.append(notice('warning', h('p', {}, t(`unsupported.${ctx.entitlement.reason}`))));
-    root.replaceChildren(heading, situation, notNavNotice());
+    root.replaceChildren(heading, situation, other, notNavNotice());
     return;
   }
   // What the household is entitled to, in NAV's weeks, at the rate or rates being considered.
@@ -58,14 +102,26 @@ export async function renderResults(root, isCurrent) {
     const cell = (r, id) => { const b = ctx.quota[r].buckets.find((x) => x.id === id); return b ? weeks(b.days) : '–'; };
     const owner = (id) => ownerLabel(ctx.quota[rates.find((r) => ctx.quota[r].buckets.some((b) => b.id === id))].buckets.find((b) => b.id === id).owner, ctx);
     const deadline = ctx.rules.get('foreldrepenger.latestUseYears', ctx.when);
+    const latest = ctx.quota[rates[0]].latestUseDate;
+    const amounts = rates.map((r) => t('entitle.atRate', { weeks: weeks(ctx.quota[r].totalDays), percent: ctx.quota[r].coveragePercent })).join(` ${t('dur.or')} `);
     situation.append(
+      h('h3', {}, t('entitle.caption')),
+      h('p', { id: 'entitle-fixed' }, t('entitle.fixed', { amounts }), latest ? ` ${t('entitle.window', { date: date(latest) })}` : ''),
+      latest && h('div', { class: 'window-bars', id: 'window-bars' }, rates.map((r) => {
+        const total = windowWeeks(ctx, latest);
+        const paid = ctx.quota[r].totalDays / 5;
+        const text = t('entitle.windowBar', { weeks: weeks(ctx.quota[r].totalDays), percent: ctx.quota[r].coveragePercent, window: num(total) });
+        return h('div', { class: 'window-bar' },
+          h('div', { class: 'window-track', role: 'img', 'aria-label': text }, h('div', { class: 'window-fill', style: { width: `${Math.min(100, paid / total * 100)}%` } })),
+          h('p', { class: 'small muted' }, text));
+      })),
       h('div', { class: 'scroll-x', tabindex: 0, role: 'group', 'aria-label': t('entitle.caption') }, h('table', { id: 'entitlement' },
         h('caption', { class: 'visually-hidden' }, t('entitle.caption')),
         h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, t('recon.col.part')), h('th', { scope: 'col' }, t('recon.col.who')), rates.map((r) => h('th', { scope: 'col', class: 'num' }, t('entitle.rate', { percent: ctx.quota[r].coveragePercent }))))),
         h('tbody', {},
           ids.map((id) => h('tr', {}, h('th', { scope: 'row' }, sentence(t(`bucket.${id}`))), h('td', {}, sentence(owner(id))), rates.map((r) => h('td', { class: 'num' }, cell(r, id))))),
           h('tr', {}, h('th', { scope: 'row' }, t('recon.total')), h('td', {}, ''), rates.map((r) => h('td', { class: 'num' }, h('strong', {}, weeks(ctx.quota[r].totalDays)))))))),
-      ctx.quota[rates[0]].latestUseDate && h('p', { class: 'small' }, t('entitle.deadline', { date: date(ctx.quota[rates[0]].latestUseDate) }), ' ',
+      latest && h('p', { class: 'small', id: 'entitle-deadline' }, t('entitle.deadline', { date: date(latest) }), ' ',
         sourceLinks([{ ruleId: deadline.id, sourceUrl: deadline.sourceUrl }, ...ctx.quota[rates[0]].refs.slice(0, 2)], labelOf)));
   }
   if (result.warnings.length) {
@@ -74,12 +130,14 @@ export async function renderResults(root, isCurrent) {
       w.sourceUrl && [' ', sourceLinks([{ ruleId: w.ruleId ?? 'engangsstonad.amount', sourceUrl: w.sourceUrl }], labelOf)])))));
   }
   if (result.frontier.length === 0) {
-    root.replaceChildren(heading, situation, notice('critical', h('p', {}, t('plans.none'))), notNavNotice());
+    root.replaceChildren(heading, situation, other, notice('critical', h('p', {}, t('plans.none'))), notNavNotice());
     return;
   }
 
   const { frontier } = result;
-  const period = t('plans.period', { from: result.years.fromYear, to: result.years.toYear });
+  const years = yearsCovering(frontier.map((c) => c.plan), ctx);
+  payOf = (c) => payOver(c.plan, ctx, years);
+  const totalText = t('plan.totalExplained', { months: (years.toYear - years.fromYear + 1) * 12, from: years.fromYear, to: years.toYear });
   const indexOf = (c) => frontier.findIndex((f) => JSON.stringify(f.recipe) === JSON.stringify(c.recipe));
   const pickLabel = (index) => {
     const pick = result.picks.find((p) => indexOf(p) === index);
@@ -94,8 +152,7 @@ export async function renderResults(root, isCurrent) {
     top.dataset.plan = String(index);
     top.replaceChildren(
       h('span', { class: 'chip' }, pickLabel(index)),
-      h('div', { class: 'stat' }, h('span', { class: 'label' }, t('plan.grossIn', { period })), amount(num(best.pay.gross), 'kr', 'hero')),
-      planStats(best),
+      ...planMoney(best, ctx, 'hero'),
       linkButton(t('plans.open'), `#/plan/${index}`, 'primary'));
   };
   const range = h('input', { type: 'range', id: 'weight', min: 0, max: 100, step: 5, value: state.weight, 'aria-describedby': 'weight-help' });
@@ -108,6 +165,7 @@ export async function renderResults(root, isCurrent) {
       range,
       h('div', { class: 'slider-ends', 'aria-hidden': 'true' }, h('span', {}, t('plans.moreTime')), h('span', {}, t('plans.morePay'))),
       h('p', { id: 'weight-help', class: 'small muted' }, t('plans.sliderHelp', { count: frontier.length }))),
+    h('p', { class: 'small muted', id: 'total-explained' }, totalText),
     h('div', { 'aria-live': 'polite' }, top));
 
   // --- the suggested plans, with compare ---
@@ -128,8 +186,7 @@ export async function renderResults(root, isCurrent) {
     });
     return h('li', { class: 'card plan-card', dataset: { plan: String(index), label: pick.label } },
       h('span', { class: 'chip' }, t(`label.${pick.label}`)),
-      h('div', { class: 'stat' }, h('span', { class: 'label' }, t('plan.grossIn', { period })), amount(num(pick.pay.gross), 'kr', 'large')),
-      planStats(pick),
+      planMoney(pick, ctx, 'large'),
       h('div', { class: 'actions' }, linkButton(t('plans.open'), `#/plan/${index}`, 'small'), toggle));
   });
 
@@ -139,5 +196,6 @@ export async function renderResults(root, isCurrent) {
       h('p', { class: 'small muted' }, t('compare.help')),
       h('ul', { class: 'plan-list' }, cards)),
     situation,
+    other,
     h('p', { class: 'small muted' }, t('plans.footnote')));
 }

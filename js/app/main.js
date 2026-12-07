@@ -31,6 +31,7 @@ function applyTheme() {
 function parseRoute() {
   const [name, arg] = location.hash.replace(/^#\/?/, '').split('/');
   if (name === 'plan' && /^\d+$/.test(arg ?? '')) return { name: 'plan', tab: 'plans', index: Number(arg) };
+  if (name === 'rules' && arg) return { name, tab: name, arg: decodeURIComponent(arg) };
   if (TABS.some((tab) => tab.route === name)) return { name, tab: name };
   return null;
 }
@@ -55,7 +56,7 @@ async function route(moveFocus = true) {
     if (current.name === 'start') renderOnboarding(view);
     else if (current.name === 'plans') await renderResults(view, isCurrent);
     else if (current.name === 'plan') await renderPlan(view, isCurrent, current.index);
-    else await renderRules(view, isCurrent);
+    else await renderRules(view, isCurrent, current.arg);
   } catch (error) {
     console.error(error);
     if (isCurrent()) view.replaceChildren(h('h1', { tabindex: -1 }, t('error.title')), h('p', {}, t('error.text')));

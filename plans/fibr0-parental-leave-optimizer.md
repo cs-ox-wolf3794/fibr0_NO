@@ -394,6 +394,50 @@ Six points from the user after seeing Phase 6.
 - Carried-over days are not tied to a year: the validator checks the total over the plan, not year by year.
 - The pauses assume fixed monthly salary on public holidays; the app asks, but cannot check it.
 
+## Phase 6c: Second round of improvements after review (2026-12-07)
+Status: Complete
+
+Five points from the user.
+
+- [x] Net yearly salary next to gross salary
+- [x] The total amount made clear (it "did not make sense")
+- [x] Make clear that the weeks are a fixed amount and the three years are only the window
+- [x] Other benefits from the tax authorities and others, from official pages
+- [x] Rules page with search, filters and navigation that follows the choices
+
+### Verification Plan
+- `npm run check:sources:live`: 0 dead links, 0 quotes not found
+- `npm run validate:data`, `npm run check:i18n`, `npm run bench`, `npm run test:coverage`, `npm run test:e2e`: all pass
+
+### Verification Results (2026-12-07)
+- `npm run check:sources:live`: 133 rule values checked, 30 source pages requested, 0 dead links, 0 quotes not found.
+- `npm run validate:data`: 11 data files valid. `npm run check:i18n`: 544 keys in each language.
+- `npm run test:coverage`: 152 tests pass; engine coverage 98.9 % lines, 97.2 % branches. `npm run bench`: slowest median 151 ms.
+- `npm run test:e2e`: 48 pass (24 tests at phone and desktop size).
+- Looked at screenshots of the plans page, the plan figures and the rules page at 360 px and 1280 px.
+
+### Phase Summary
+**Net salary (point 1).** The income question shows the yearly income after estimated tax, per year and per month, as the amount is typed (`#net-hint` in `js/app/views/onboarding.js`). The plans page has a table `#salary` per parent: before tax per year, after tax per year, after tax per month (`ordinarySalary` in `js/app/views/shared.js`). Every plan shows before tax and after tax side by side.
+
+**The total (point 2).** The cause: amounts were summed over the optimizer's whole window, five calendar years for a typical household, so most of the total was ordinary salary in years without leave. Now:
+- Amounts are shown only for the calendar years in which any suggested plan has leave (`yearsCovering` and `payOver` in `shared.js`); the optimizer's ranking is unchanged, since the other years are the same in every plan.
+- A sentence says exactly what the amount is and for which months (`#total-explained`).
+- Each plan shows the average per month after tax and the cost against full work after tax.
+- The plan page has a table `#income-years`: each year before tax, after tax, the same year in full work, and the difference.
+
+**Fixed weeks, three-year window (point 3).** The plans page states the weeks as a fixed amount at each coverage rate and says that the deadline gives no more weeks, only the latest date. A bar per rate shows the benefit weeks against the weeks until the deadline (`#entitle-fixed`, `#window-bars`).
+
+**Other benefits (point 4).** New rule file `data/rules/stotte.json` (18 values from nav.no, skatteetaten.no and udir.no, all quotes checked live) and `js/engine/benefits.js` (`otherBenefits(ctx)`). The plans page lists what applies to the household (`#other-benefits`): barnetrygd, utvidet barnetrygd and overgangsstønad for a parent alone, foreldrefradrag with its highest tax value, omsorgsopptjening (and which parent it matters for), the barnehage price rules, and the tax card. They are the same in every plan and are not part of the plan totals.
+- Found during the research: særfradrag for enslige forsørgere no longer exists; overgangsstønad for new cases is limited to a youngest child under 14 months; no barnetrygd rate for 2027 was published, so the current one is shown.
+- The quote checker (`scripts/lib/rule-files.mjs`) now decodes named letters such as `&aring;`, which udir.no uses.
+
+**Rules page (point 5).** `js/app/views/rules.js`: a search field (all words must match; searches names in both languages, ids, values and quotes), filter chips for topic, kind of value and source, each with the number of rules it would give with the other filters as they are, and a switch for "only rules used in my plans". Rules are collapsed to name and value and open on press; a short result list opens by itself. `#/rules/<rule id>` goes straight to one rule. The filters are kept in memory while moving between views.
+
+**Limits to know about.**
+- The other benefits are information only: eligibility is not checked beyond household type, number of children, tax zone and income.
+- Foreldrefradrag is shown with the latest adopted limits when the year's limits are not adopted.
+- The net figures are estimates with the standard deductions, as before.
+
 ## Phase 7: Saving and sharing
 Status: Not started
 

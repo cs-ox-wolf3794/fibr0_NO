@@ -49,6 +49,8 @@ export async function loadAllVersions() {
 }
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', laquo: '«', raquo: '»', ndash: '–', mdash: '—', shy: '' };
+// Named letters that Norwegian pages use; these are case-sensitive (&aring; and &Aring;).
+const LETTERS = { aring: 'å', Aring: 'Å', oslash: 'ø', Oslash: 'Ø', aelig: 'æ', AElig: 'Æ', eacute: 'é', Eacute: 'É', egrave: 'è', ouml: 'ö', Ouml: 'Ö', auml: 'ä', Auml: 'Ä', uuml: 'ü', oacute: 'ó', ograve: 'ò', ocirc: 'ô', sect: '§' };
 
 // Reduce an HTML page to comparable plain text.
 export function htmlToText(html) {
@@ -58,7 +60,7 @@ export function htmlToText(html) {
       .replace(/<[^>]+>/g, ' ')
       .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
       .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d)))
-      .replace(/&([a-z]+);/gi, (m, n) => ENTITIES[n.toLowerCase()] ?? m),
+      .replace(/&([a-z]+);/gi, (m, n) => LETTERS[n] ?? ENTITIES[n.toLowerCase()] ?? m),
   );
 }
 

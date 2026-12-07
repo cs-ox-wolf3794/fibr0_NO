@@ -193,6 +193,17 @@
       "lastCheckedOn": "2026-12-07"
     },
     {
+      "url": "https://www.nav.no/barnetrygd",
+      "publisher": "NAV",
+      "ruleIds": [
+        "stotte.barnetrygd.automatic",
+        "stotte.barnetrygd.fromMonthAfterBirth",
+        "stotte.barnetrygd.monthlyAmount",
+        "stotte.barnetrygd.northSupplement"
+      ],
+      "lastCheckedOn": "2026-12-07"
+    },
+    {
       "url": "https://www.nav.no/engangsstonad",
       "publisher": "NAV",
       "ruleIds": [
@@ -214,6 +225,7 @@
         "foreldrepenger.earlyStartReducesSharedPeriod",
         "foreldrepenger.sharedPeriodDays",
         "permisjon.careLeavePay",
+        "stotte.foreldrepenger.earnsOtherBenefits",
         "uttak.activityRequirement.activities",
         "uttak.activityRequirement.appliesToSharedPeriod",
         "uttak.activityRequirement.motherFullTimeThresholdPercent",
@@ -251,6 +263,41 @@
       "lastCheckedOn": "2026-12-07"
     },
     {
+      "url": "https://www.nav.no/omsorgsopptjening-barn",
+      "publisher": "NAV",
+      "ruleIds": [
+        "stotte.omsorgsopptjening.basisG",
+        "stotte.omsorgsopptjening.toBarnetrygdRecipient",
+        "stotte.omsorgsopptjening.transferable"
+      ],
+      "lastCheckedOn": "2026-12-07"
+    },
+    {
+      "url": "https://www.nav.no/overgangsstonad-enslig",
+      "publisher": "NAV",
+      "ruleIds": [
+        "stotte.overgangsstonad.youngestChildUnderMonths"
+      ],
+      "lastCheckedOn": "2026-12-07"
+    },
+    {
+      "url": "https://www.nav.no/skattetrekk",
+      "publisher": "NAV",
+      "ruleIds": [
+        "stotte.skattekort.navGetsItAutomatically"
+      ],
+      "lastCheckedOn": "2026-12-07"
+    },
+    {
+      "url": "https://www.nav.no/utvidet-barnetrygd",
+      "publisher": "NAV",
+      "ruleIds": [
+        "stotte.barnetrygd.taxFree",
+        "stotte.utvidetBarnetrygd.monthlyAmount"
+      ],
+      "lastCheckedOn": "2026-12-07"
+    },
+    {
       "url": "https://www.regjeringen.no/no/dokumenter/prop.-1-s-20262027/id3175738/?ch=2",
       "publisher": "Regjeringen",
       "ruleIds": [
@@ -259,10 +306,37 @@
       "lastCheckedOn": "2026-12-07"
     },
     {
+      "url": "https://www.skatteetaten.no/person/skatt/hjelp-til-riktig-skatt/familie-og-helse/barn/foreldrefradrag/",
+      "publisher": "Skatteetaten",
+      "ruleIds": [
+        "stotte.foreldrefradrag.kontantstotteDoesNotReduce",
+        "stotte.foreldrefradrag.maxDeduction"
+      ],
+      "lastCheckedOn": "2026-12-07"
+    },
+    {
+      "url": "https://www.skatteetaten.no/person/skatt/skattekort/bestille-endre/",
+      "publisher": "Skatteetaten",
+      "ruleIds": [
+        "stotte.skattekort.changeWhenIncomeChanges"
+      ],
+      "lastCheckedOn": "2026-12-07"
+    },
+    {
       "url": "https://www.skatteetaten.no/satser/alminnelig-inntekt/",
       "publisher": "Skatteetaten",
       "ruleIds": [
         "tax.generalIncomeRatePercent"
+      ],
+      "lastCheckedOn": "2026-12-07"
+    },
+    {
+      "url": "https://www.udir.no/regelverk-og-tilsyn/barnehage/foreldrebetaling/",
+      "publisher": "Udir",
+      "ruleIds": [
+        "stotte.barnehage.incomeCapPercent",
+        "stotte.barnehage.maxMonthlyFee",
+        "stotte.barnehage.siblingDiscount"
       ],
       "lastCheckedOn": "2026-12-07"
     }

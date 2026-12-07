@@ -45,7 +45,7 @@ const groups = {
   unsupported: all(engine['entitlement.js'], /reason: '([A-Za-z]+)'/g),
   label: all(engine['optimize.js'], /add\('([A-Za-z]+)'/g),
   bucket: all(engine['quota.js'], /\sadd\('([A-Za-z]+)'/g),
-  rulefile: all(engine['rules.js'], /'(foreldrepenger|uttak|beregning|permisjon|grunnbelop|kontantstotte|barnehage|holidays|tax)'/g),
+  rulefile: all(engine['rules.js'], /'(foreldrepenger|uttak|beregning|permisjon|grunnbelop|kontantstotte|barnehage|holidays|tax|stotte)'/g),
   role: all(engine['household.js'], /'(mother|father|coMother)'/g),
 };
 for (const [prefix, codes] of Object.entries(groups)) {

@@ -5,14 +5,14 @@ import { t, tCode, sentence } from '../i18n.js';
 import { kr, num, num1, date, weeks, month as formatMonth } from '../format.js';
 import { reconcilePlan } from '../../engine/reconcile.js';
 import { validatePlan } from '../../engine/validate.js';
-import { computePay } from '../../engine/pay.js';
 import { countDaysOff } from '../../engine/daysoff.js';
 import { explainPlan } from '../../engine/explain.js';
 import { segmentWeekdays } from '../../engine/plan.js';
 import { button, linkButton, stat, notice, sourceLinks, toast } from '../components/controls.js';
 import { timeline, timelineLegend } from '../components/timeline.js';
 import { incomeChart } from '../components/chart.js';
-import { currentComputation, ruleLabeller, notNavNotice, needsAnswers, daysAtHome, parentDaysAtHome, ownerLabel } from './shared.js';
+import { currentComputation, ruleLabeller, notNavNotice, needsAnswers, daysAtHome, parentDaysAtHome, ownerLabel, incomeByYear, monthsIn, netCost, yearsCovering, payOver } from './shared.js';
+import { amount } from '../components/controls.js';
 
 export async function renderPlan(root, isCurrent, index) {
   const heading = h('h1', { tabindex: -1 }, t('plan.title'));
@@ -26,8 +26,6 @@ export async function renderPlan(root, isCurrent, index) {
   const { ctx, result, edits } = data;
   const roleOf = (parent) => t(`role.${ctx.people[parent].role}`);
   const pick = result.picks.find((p) => JSON.stringify(p.recipe) === JSON.stringify(candidate.recipe));
-  const baseline = computePay({ rate: 'full', segments: [] }, ctx);
-  const working = baseline.gross - baseline.totals.engangsstonad;
   const violationText = (v) => tCode('violation', v.code, { ...v, role: v.parent && ctx.people[v.parent] ? roleOf(v.parent) : '' });
   const segmentWhat = (s) => (s.type === 'benefit' ? t('segment.benefitWithPercent', { percent: s.benefitPercent, bucket: t(`bucket.${s.bucket}`) }) : t(`segment.${s.type}`));
   let adjust = false;
@@ -91,7 +89,8 @@ export async function renderPlan(root, isCurrent, index) {
     const edited = edits.has(index);
     const plan = edits.get(index) ?? candidate.plan;
     const check = validatePlan(plan, ctx);
-    const pay = check.ok ? (edited ? computePay(plan, ctx) : candidate.pay) : null;
+    // Amounts are shown for the years the plans have leave in (and this plan, if it was moved further).
+    const pay = check.ok ? payOver(plan, ctx, yearsCovering([...result.frontier.map((c) => c.plan), plan], ctx)) : null;
     const off = check.ok ? (edited ? countDaysOff(plan, ctx) : candidate.daysOff) : null;
     const explained = check.ok ? explainPlan(plan, ctx) : null;
     const scrollLeft = root.querySelector('.timeline-scroll')?.scrollLeft ?? null;
@@ -102,16 +101,26 @@ export async function renderPlan(root, isCurrent, index) {
     let figures;
     if (check.ok) {
       const time = daysAtHome(off);
-      const cost = Math.round(working - (pay.gross - pay.totals.kontantstotte - pay.totals.engangsstonad));
+      const years = incomeByYear(pay, ctx);
+      const total = (key) => years.reduce((n, y) => n + y[key], 0);
+      const signed = (n) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${kr(Math.abs(n))}`;
       figures = h('section', { class: 'card hero', id: 'figures', 'aria-label': t('plan.figures') },
         h('div', { class: 'row' }, h('span', { class: 'chip' }, t(pick ? `label.${pick.label}` : 'label.between')), edited && h('span', { class: 'chip' }, t('adjust.edited'))),
+        h('p', { class: 'small muted' }, t('plan.totalExplained', { months: monthsIn(pay), from: pay.years.fromYear, to: pay.years.toYear })),
+        h('div', { class: 'money-pair' },
+          h('div', { class: 'stat' }, h('span', { class: 'label' }, t('plan.beforeTax')), amount(num(pay.gross), 'kr', 'hero')),
+          h('div', { class: 'stat' }, h('span', { class: 'label' }, t('plan.afterTax')), amount(num(pay.estimatedNet), 'kr', 'hero'))),
         h('div', { class: 'stats' },
-          stat(t('plan.grossIn', { period: t('plans.period', { from: result.years.fromYear, to: result.years.toYear }) }), num(pay.gross), 'kr'),
-          stat(t('plan.estimatedNet'), num(pay.estimatedNet), 'kr'),
-          stat(t('plan.weeksAtHome'), num1(time / 5), t('unit.weeks')),
+          h('div', { class: 'stat' }, h('span', { class: 'label' }, t('plan.timeAtHome')), h('strong', {}, weeks(time))),
           stat(t('plan.daysAtHome'), num1(time), t('unit.days')),
-          stat(t('plan.costVersusWorking'), num(cost), 'kr')),
-        h('p', { class: 'small muted' }, t('plan.netIsEstimate'), pay.usesEarlierYearTaxRates ? ` ${t('plan.earlierTaxRates')}` : ''));
+          stat(t('plan.netPerMonth'), num(pay.estimatedNet / monthsIn(pay)), 'kr'),
+          stat(t('plan.netCostVersusWorking'), num(netCost(pay, ctx)), 'kr')),
+        h('h3', {}, t('years.title')),
+        table('income-years', t('years.title'),
+          [t('recon.col.year'), t('plan.beforeTax'), t('plan.afterTax'), t('years.workingNet'), t('years.difference')],
+          [...years.map((y) => [String(y.year), kr(y.gross), kr(y.net), kr(y.workingNet), signed(Math.round(y.net - y.workingNet))]),
+            [t('recon.total'), kr(total('gross')), kr(total('net')), kr(total('workingNet')), signed(Math.round(total('net') - total('workingNet')))]]),
+        h('p', { class: 'small muted' }, t('years.help'), ' ', t('plan.netIsEstimate'), pay.usesEarlierYearTaxRates ? ` ${t('plan.earlierTaxRates')}` : ''));
     } else {
       figures = h('section', { class: 'card', id: 'violations', 'aria-labelledby': 'violations-h' },
         h('h2', { id: 'violations-h' }, t('adjust.notAllowed')),
