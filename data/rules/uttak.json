@@ -1,0 +1,608 @@
+{
+  "file": "uttak",
+  "description": "How the parental benefit period can be used: who may take which days, the activity requirement, simultaneous and part-time use, postponement, holiday, holiday pay from NAV and the application deadline.",
+  "rules": [
+    {
+      "id": "uttak.motherOnly.getsWholePeriod",
+      "label": {
+        "nb": "Bare mor har rett: hele perioden",
+        "en": "Only the mother is entitled: the whole period"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": true,
+          "unit": "boolean",
+          "validFrom": "2024-07-01",
+          "validTo": null,
+          "sourceUrl": "https://www.nav.no/foreldrepenger",
+          "sourceQuote": "Når bare du har rett til foreldrepenger, men ikke aleneomsorg for barnet, får du hele foreldrepengeperioden, inkludert kvoten til den andre forelderen.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "uttak.soleCare.getsRemainingPeriod",
+      "label": {
+        "nb": "Aleneomsorg: resten av stønadsperioden",
+        "en": "Sole care: the rest of the benefit period"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": true,
+          "unit": "boolean",
+          "validFrom": "2024-07-01",
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/1997-02-28-19/kap14",
+          "sourceQuote": "Hvis en av foreldrene er eller blir alene om omsorgen for barnet, kan han eller hun ta ut foreldrepenger i den gjenværende delen av stønadsperioden.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "uttak.soleCare.fatherGetsPeriodAfterBirth",
+      "label": {
+        "nb": "Far eller medmor med aleneomsorg: perioden etter fødselen",
+        "en": "Father or co-mother with sole care: the period after the birth"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": true,
+          "unit": "boolean",
+          "validFrom": "2024-07-01",
+          "validTo": null,
+          "sourceUrl": "https://www.nav.no/foreldrepenger",
+          "sourceQuote": "Når du er alene om omsorgen for barnet får du hele perioden med foreldrepenger etter fødselen eller omsorgsovertakelsen.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "uttak.fatherOnly.totalDays",
+      "label": {
+        "nb": "Bare far eller medmor har rett: stønadsperiode",
+        "en": "Only the father or co-mother is entitled: benefit period"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": {
+            "full": 200,
+            "reduced": 261
+          },
+          "unit": "days",
+          "validFrom": "2024-08-02",
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/nav/rundskriv/r14-00",
+          "sourceQuote": "Når bare far har rett til foreldrepenger er stønadsperioden 40 eller 52 uker og 1 dag avhengig av valgt sats.",
+          "checkedOn": "2026-12-07",
+          "note": "40 weeks and 52 weeks + 1 day, for one child."
+        }
+      ]
+    },
+    {
+      "id": "uttak.fatherOnly.daysWithoutActivityRequirement",
+      "label": {
+        "nb": "Bare far eller medmor har rett: dager uten aktivitetskrav",
+        "en": "Only the father or co-mother is entitled: days without activity requirement"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": 50,
+          "unit": "days",
+          "validFrom": "2024-08-02",
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/1997-02-28-19/kap14",
+          "sourceQuote": "Faren kan uten hinder av vilkårene i § 14-13 ta ut foreldrepenger i 50 stønadsdager (10 uker).",
+          "checkedOn": "2026-12-07",
+          "note": "The same at 100 and 80 percent. NAV: applies when the child is born 2 August 2024 or later."
+        }
+      ]
+    },
+    {
+      "id": "uttak.fatherOnly.motherOnDisabilityBenefit",
+      "label": {
+        "nb": "Mor mottar uføretrygd: dager uten aktivitetskrav tilsvarer fedrekvoten",
+        "en": "Mother receives disability benefit: days without activity requirement equal the father's quota"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": "sameAsFatherQuota",
+          "unit": "code",
+          "validFrom": "2024-08-02",
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/1997-02-28-19/kap14",
+          "sourceQuote": "Faren kan uten hinder av vilkårene i § 14-13 ta ut foreldrepenger i samme antall stønadsdager som fedrekvoten, se § 14-12 første ledd, hvis moren mottar uføretrygd fra folketrygden.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "uttak.activityRequirement.activities",
+      "label": {
+        "nb": "Godkjente aktiviteter for mor",
+        "en": "Accepted activities for the mother"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": [
+            "work",
+            "fullTimeEducation",
+            "educationCombinedWithWorkFullTime",
+            "dependentOnHelpDueToIllness",
+            "admittedToHealthInstitution",
+            "qualificationProgramme",
+            "introductionProgrammeFullTime"
+          ],
+          "unit": "list",
+          "validFrom": "2024-07-01",
+          "validTo": null,
+          "sourceUrl": "https://www.nav.no/foreldrepenger",
+          "sourceQuote": "være i arbeid [...] ta offentlig godkjent utdanning på heltid [...] kombinere offentlig godkjent utdanning med arbeid som til sammen blir heltid [...] være helt avhengig av hjelp til å ta seg av barnet på grunn av sykdom [...] være innlagt på helseinstitusjon [...] delta i kvalifiseringsprogrammet [...] delta på heltid i introduksjonsprogrammet etter kapittel 4 for nyankomne innvandrere",
+          "checkedOn": "2026-12-07",
+          "note": "Legal basis: folketrygdloven § 14-13. Fibr0 only plans around work and education the user states as true; illness-based grounds are never suggested."
+        }
+      ]
+    },
+    {
+      "id": "uttak.activityRequirement.startsWeeksAfterBirth",
+      "label": {
+        "nb": "Når aktivitetskravet starter",
+        "en": "When the activity requirement starts"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": 7,
+          "unit": "weeks",
+          "validFrom": "2024-07-01",
+          "validTo": null,
+          "sourceUrl": "https://www.nav.no/foreldrepenger",
+          "sourceQuote": "Aktivitetskrav betyr at mor må være i godkjent aktivitet når du skal ha foreldrepenger. Kravet om aktivitet starter 7 uker etter fødsel.",
+          "checkedOn": "2026-12-07",
+          "note": "NAV elsewhere writes \"fra uke 7 etter fødselen\". Fibr0 applies the requirement from the start of week 7, the stricter reading."
+        }
+      ]
+    },
+    {
+      "id": "uttak.activityRequirement.daysLostWhenNotMet",
+      "label": {
+        "nb": "Dager med aktivitetskrav faller bort når kravet ikke er oppfylt",
+        "en": "Days with activity requirement lapse while the requirement is not met"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": true,
+          "unit": "boolean",
+          "validFrom": "2024-07-01",
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/1997-02-28-19/kap14",
+          "sourceQuote": "Farens stønadsperiode reduseres løpende når vilkårene i § 14-13 ikke er oppfylt.",
+          "checkedOn": "2026-12-07",
+          "note": "Applies when only the father or co-mother is entitled."
+        }
+      ]
+    },
+    {
+      "id": "uttak.activityRequirement.motherFullTimeThresholdPercent",
+      "label": {
+        "nb": "Mors stillingsandel som regnes som full stilling",
+        "en": "Mother's work percentage that counts as full time"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": 75,
+          "unit": "percent",
+          "validFrom": "2024-07-01",
+          "validTo": null,
+          "sourceUrl": "https://www.nav.no/foreldrepenger",
+          "sourceQuote": "Hvis mors stillingsandel er på 75 prosent eller mer, regnes mor for å ha full stilling.",
+          "checkedOn": "2026-12-07",
+          "note": "Below this, the father's or co-mother's benefit is reduced in line with the mother's work percentage."
+        }
+      ]
+    },
+    {
+      "id": "uttak.activityRequirement.appliesToSharedPeriod",
+      "label": {
+        "nb": "Aktivitetskrav når far eller medmor tar fellesperioden",
+        "en": "Activity requirement when the father or co-mother uses the shared period"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": true,
+          "unit": "boolean",
+          "validFrom": "2024-07-01",
+          "validTo": null,
+          "sourceUrl": "https://www.nav.no/foreldrepenger",
+          "sourceQuote": "Når far/medmor tar ut foreldrepenger fra fellesperioden, må mor være i godkjent aktivitet.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "uttak.activityRequirement.notForQuotaOrMultiplesDays",
+      "label": {
+        "nb": "Ikke aktivitetskrav for fedrekvoten eller flerbarnsdager",
+        "en": "No activity requirement for the father's quota or the extra days for multiples"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": true,
+          "unit": "boolean",
+          "validFrom": "2024-07-01",
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/1997-02-28-19/kap14",
+          "sourceQuote": "Fedrekvoten, se § 14-12, og utvidelsen ved flerbarnsfødsler eller ved adopsjon av flere barn samtidig, se § 14-9 fjerde ledd, kan tas ut uten hinder av vilkårene i denne bestemmelsen.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "uttak.fatherAroundBirth",
+      "label": {
+        "nb": "Far eller medmor: to uker i forbindelse med fødselen",
+        "en": "Father or co-mother: two weeks around the birth"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": {
+            "days": 10,
+            "fromWeeksBeforeDueDate": 2,
+            "toWeeksAfterBirth": 6,
+            "countsAgainstOwnPeriod": true,
+            "simultaneousWithMother": true
+          },
+          "unit": "table",
+          "validFrom": "2022-08-02",
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/1997-02-28-19/kap14",
+          "sourceQuote": "Faren kan likevel ta ut inntil 10 stønadsdager (2 uker) i forbindelse med fødselen. Disse 10 dagene inngår i perioden som faren ellers har rett til, se paragrafen her og § 14-14.",
+          "checkedOn": "2026-12-07",
+          "note": "NAV: the weeks must be taken between two weeks before the due date and six weeks after the birth. If the employer pays care leave for these weeks, the quota days can be kept for later."
+        }
+      ]
+    },
+    {
+      "id": "uttak.simultaneous.maxPercent",
+      "label": {
+        "nb": "Samtidig uttak: hovedregel",
+        "en": "Simultaneous use: main rule"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": 100,
+          "unit": "percent",
+          "validFrom": "2024-07-01",
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/1997-02-28-19/kap14",
+          "sourceQuote": "Foreldrenes samtidige uttak av foreldrepenger kan ikke overstige 100 % av valgt sats, se § 14-9 tredje ledd.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "uttak.simultaneous.quotaWithGradedSharedPeriod",
+      "label": {
+        "nb": "Samtidig uttak: kvote sammen med gradert fellesperiode",
+        "en": "Simultaneous use: quota together with graded shared period"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": {
+            "maxCombinedPercent": 150,
+            "otherParentMaxPercent": 50,
+            "fromWeekAfterBirth": 7,
+            "quotaWithQuotaAllowed": false
+          },
+          "unit": "table",
+          "validFrom": "2024-07-01",
+          "validTo": null,
+          "sourceUrl": "https://www.nav.no/foreldrepenger",
+          "sourceQuote": "Hvis den ene forelderen har inntil 100 prosent av sin kvote og den andre inntil 50 prosent av fellesperioden, kan dere være hjemme samtidig inntil 150 prosent fra uke 7 etter fødselen.",
+          "checkedOn": "2026-12-07",
+          "note": "Legal basis: folketrygdloven § 14-12. The mother's quota and the father's quota cannot be taken at the same time under this rule."
+        }
+      ]
+    },
+    {
+      "id": "uttak.simultaneous.multiplesMaxPercent",
+      "label": {
+        "nb": "Samtidig uttak ved flere barn",
+        "en": "Simultaneous use with multiples"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": 200,
+          "unit": "percent",
+          "validFrom": "2024-07-01",
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/nav/rundskriv/r14-00",
+          "sourceQuote": "Det kan etter § 14-10 sjette ledd være samtidig uttak av foreldrepenger ved fødsel eller adopsjon av flere barn. I slike tilfeller kan uttaket til sammen være opptil 200 prosent.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "uttak.graded.percentRange",
+      "label": {
+        "nb": "Gradert uttak: tillatt uttaksgrad",
+        "en": "Graded use: allowed benefit percentage"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": {
+            "min": 1,
+            "max": 99
+          },
+          "unit": "percent",
+          "validFrom": "2024-07-01",
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/nav/rundskriv/r14-00",
+          "sourceQuote": "Det er imidlertid ingen nedre grenser for uttak av graderte foreldrepenger. Det er dermed anledning til å ta ut eksempelvis 1 prosent eller 99 prosent foreldrepenger.",
+          "checkedOn": "2026-12-07",
+          "note": "The benefit percentage is 100 minus the work percentage."
+        }
+      ]
+    },
+    {
+      "id": "uttak.graded.extendsPeriod",
+      "label": {
+        "nb": "Gradert uttak forlenger perioden tilsvarende",
+        "en": "Graded use extends the period correspondingly"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": true,
+          "unit": "boolean",
+          "validFrom": "2024-07-01",
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/1997-02-28-19/kap14",
+          "sourceQuote": "Dersom uttaket er mindre enn 100 pst. av valgt sats, se § 14-9 tredje ledd, forlenges uttaket tilsvarende.",
+          "checkedOn": "2026-12-07",
+          "note": "Everything must still be used within the three-year deadline."
+        }
+      ]
+    },
+    {
+      "id": "uttak.graded.requiresWrittenAgreement",
+      "label": {
+        "nb": "Gradert uttak krever skriftlig avtale",
+        "en": "Graded use requires a written agreement"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": true,
+          "unit": "boolean",
+          "validFrom": "2024-07-01",
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/1997-02-28-19/kap14",
+          "sourceQuote": "Det er et vilkår for gradert uttak at det foreligger en skriftlig avtale med arbeidsgiver om delvis arbeid. Hver av foreldrene kan bare ta gradert uttak ut fra avtale med én arbeidsgiver av gangen. For selvstendig næringsdrivende og frilansere er det et vilkår for gradert uttak at det foreligger en skriftlig utbetalingsavtale med Arbeids- og velferdsetaten.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "uttak.graded.notInMotherReservedPart",
+      "label": {
+        "nb": "Ikke gradert uttak i den delen som er forbeholdt mor",
+        "en": "No graded use in the part reserved for the mother"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": true,
+          "unit": "boolean",
+          "validFrom": "2024-07-01",
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/1997-02-28-19/kap14",
+          "sourceQuote": "Unntatt fra gradert uttak er den delen av stønadsperioden som er forbeholdt moren, se § 14-9 sjette ledd.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "uttak.postponement.free",
+      "label": {
+        "nb": "Fri utsettelse",
+        "en": "Free postponement"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": true,
+          "unit": "boolean",
+          "validFrom": "2021-10-01",
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/nav/rundskriv/r14-00",
+          "sourceQuote": "Fra og med 1. oktober 2021 er foreldrene gitt rett til å utsette foreldrepengene sine som de selv ønsker.",
+          "checkedOn": "2026-12-07",
+          "note": "The first six weeks after the birth, reserved for the mother, cannot be postponed except on the medical grounds in folketrygdloven § 14-11."
+        }
+      ]
+    },
+    {
+      "id": "uttak.postponement.earliestWeekAfterBirth",
+      "label": {
+        "nb": "Tidligste pause i foreldrepengene",
+        "en": "Earliest pause in the benefit"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": 7,
+          "unit": "weeks",
+          "validFrom": "2021-10-01",
+          "validTo": null,
+          "sourceUrl": "https://www.nav.no/foreldrepenger",
+          "sourceQuote": "Du kan tidligst legge inn en pause i foreldrepengene fra og med uke 7 etter fødselen.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "uttak.postponement.fatherOnlyNeedsMotherActivity",
+      "label": {
+        "nb": "Bare far eller medmor har rett: utsettelse krever at mor er i aktivitet",
+        "en": "Only the father or co-mother is entitled: postponement requires the mother to be in activity"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": true,
+          "unit": "boolean",
+          "validFrom": "2024-08-02",
+          "validTo": null,
+          "sourceUrl": "https://www.nav.no/foreldrepenger",
+          "sourceQuote": "Mor må være i godkjent aktivitet både når du tar ut foreldrepenger og når du utsetter foreldrepengene.",
+          "checkedOn": "2026-12-07",
+          "note": "Applies beyond the days without activity requirement."
+        }
+      ]
+    },
+    {
+      "id": "uttak.holiday.options",
+      "label": {
+        "nb": "Ferie i foreldrepengeperioden",
+        "en": "Holiday during the benefit period"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": [
+            "pauseBenefitDuringHoliday",
+            "holidayWhileReceivingBenefit"
+          ],
+          "unit": "list",
+          "validFrom": "2021-10-01",
+          "validTo": null,
+          "sourceUrl": "https://www.nav.no/foreldrepenger",
+          "sourceQuote": "å ha opphold i foreldrepengeperioden din mens du har ferie. [...] å ha ferie samtidig som du får foreldrepenger. Da trenger du ikke informere Nav om dette.",
+          "checkedOn": "2026-12-07",
+          "note": "Holiday does not pause the benefit automatically; the parent chooses."
+        }
+      ]
+    },
+    {
+      "id": "uttak.holiday.notInFirstSixWeeks",
+      "label": {
+        "nb": "De første seks ukene kan ikke kombineres med arbeid eller ferie",
+        "en": "The first six weeks cannot be combined with work or holiday"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": true,
+          "unit": "boolean",
+          "validFrom": "2024-07-01",
+          "validTo": null,
+          "sourceUrl": "https://www.nav.no/foreldrepenger",
+          "sourceQuote": "De første 6 ukene med foreldrepenger må mor ta ut rett etter fødselen. Disse ukene kan ikke kombineres med arbeid eller ferie.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "uttak.holidayPayFromNav",
+      "label": {
+        "nb": "Feriepenger fra NAV av foreldrepenger",
+        "en": "Holiday pay from NAV on the benefit"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": {
+            "percent": 10.2,
+            "firstWeeksAtFullRate": 12,
+            "firstWeeksAtReducedRate": 15
+          },
+          "unit": "table",
+          "validFrom": "2024-07-01",
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/1997-02-28-19/kap14",
+          "sourceQuote": "Trygden yter feriepenger til arbeidstakere med 10,2 pst. av utbetalte foreldrepenger for de første 12 ukene av hver stønadsperiode. Dersom foreldrepenger er utbetalt med redusert sats, jf. § 14-9 tredje ledd, ytes det feriepenger for de første 15 ukene.",
+          "checkedOn": "2026-12-07",
+          "note": "The weeks are counted over the parents' total period, so they are shared between the parents."
+        }
+      ]
+    },
+    {
+      "id": "uttak.holidayPayFromNav.excluded",
+      "label": {
+        "nb": "Hvem som ikke får feriepenger av foreldrepengene",
+        "en": "Who gets no holiday pay on the benefit"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": [
+            "selfEmployed",
+            "freelancer",
+            "basisFromAap",
+            "basisFromDagpenger"
+          ],
+          "unit": "list",
+          "validFrom": "2024-07-01",
+          "validTo": null,
+          "sourceUrl": "https://www.nav.no/foreldrepenger",
+          "sourceQuote": "Selvstendig næringsdrivende og frilansere har ikke rett til feriepenger av foreldrepengene. Det samme gjelder hvis foreldrepengene dine er beregnet på bakgrunn av arbeidsavklaringspenger eller dagpenger.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "uttak.holidayPayFromNav.paidBy",
+      "label": {
+        "nb": "Når feriepengene fra NAV utbetales",
+        "en": "When holiday pay from NAV is paid"
+      },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": "endOfMayYearAfterEarned",
+          "unit": "code",
+          "validFrom": null,
+          "validTo": null,
+          "sourceUrl": "https://www.nav.no/foreldrepenger",
+          "sourceQuote": "Feriepenger utbetales innen utgangen av mai året etter at feriepengene er opptjent.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "uttak.applicationDeadlineMonths",
+      "label": {
+        "nb": "Søknadsfrist",
+        "en": "Application deadline"
+      },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": 3,
+          "unit": "months",
+          "validFrom": null,
+          "validTo": null,
+          "sourceUrl": "https://www.nav.no/foreldrepenger",
+          "sourceQuote": "Du må søke senest 3 måneder etter måneden du skal ha foreldrepenger for å være hjemme med barnet. Søker du på et senere tidspunkt får du tilsvarende færre dager med foreldrepenger.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    }
+  ]
+}

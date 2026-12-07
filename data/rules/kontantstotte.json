@@ -1,0 +1,86 @@
+{
+  "file": "kontantstotte",
+  "description": "Kontantstøtte (cash-for-care benefit) for children who do not have a full-time barnehage place.",
+  "rules": [
+    {
+      "id": "kontantstotte.ageWindow",
+      "label": { "nb": "Barnets alder for kontantstøtte", "en": "Child's age window for kontantstøtte" },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": { "fromMonth": 13, "toMonth": 19 },
+          "unit": "months",
+          "validFrom": null,
+          "validTo": null,
+          "sourceUrl": "https://www.nav.no/kontantstotte",
+          "sourceQuote": "Du kan få kontantstøtte for barn mellom 13 og 19 måneder, det vil si fra og med den måneden barnet fyller 13 måneder til og med den måneden barnet fyller 19 måneder.",
+          "checkedOn": "2026-12-07",
+          "note": "Both ends inclusive, counted in calendar months of the child's age. The date this window took effect is not stated on the page."
+        }
+      ]
+    },
+    {
+      "id": "kontantstotte.maxMonths",
+      "label": { "nb": "Maksimalt antall måneder med kontantstøtte", "en": "Maximum months of kontantstøtte" },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": 7,
+          "unit": "months",
+          "validFrom": null,
+          "validTo": null,
+          "sourceUrl": "https://www.nav.no/kontantstotte",
+          "sourceQuote": "Du kan maksimalt få kontantstøtte i 7 måneder.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "kontantstotte.monthlyAmountByHours",
+      "label": {
+        "nb": "Kontantstøtte per måned etter avtalt oppholdstid i barnehage",
+        "en": "Monthly kontantstøtte by agreed weekly barnehage hours"
+      },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": [
+            { "maxHoursPerWeek": 0, "percent": 100, "amount": 7500 },
+            { "maxHoursPerWeek": 8, "percent": 80, "amount": 6000 },
+            { "maxHoursPerWeek": 16, "percent": 60, "amount": 4500 },
+            { "maxHoursPerWeek": 24, "percent": 40, "amount": 3000 },
+            { "maxHoursPerWeek": 32, "percent": 20, "amount": 1500 },
+            { "maxHoursPerWeek": null, "percent": 0, "amount": 0 }
+          ],
+          "unit": "table",
+          "validFrom": "2018-08-01",
+          "validTo": null,
+          "sourceUrl": "https://www.nav.no/kontantstotte",
+          "sourceQuote": "Satser for kontantstøtte fra og med 1. august 2018: [...] Ikke fått barnehageplass (100 prosent kontantstøtte) [...] 7 500 kroner [...] Til og med 8 timer (80 prosent kontantstøtte) [...] 6 000 kroner [...] Fra 9 til og med 16 timer (60 prosent kontantstøtte) [...] 4 500 kroner [...] Fra 17 til og med 24 timer (40 prosent kontantstøtte) [...] 3 000 kroner [...] Fra 25 til og med 32 timer (20 prosent kontantstøtte) [...] 1 500 kroner [...] 33 timer eller mer (ikke rett til kontantstøtte)",
+          "checkedOn": "2026-12-07",
+          "note": "NOK per month per child. Rows are upper bounds on agreed weekly hours; the last row (null) is 33 hours or more. Rates are set yearly by the Storting. The government's 2027 budget proposal keeps these rates; the final 2027 decision was not confirmed when this was checked."
+        }
+      ]
+    },
+    {
+      "id": "kontantstotte.membershipYears",
+      "label": {
+        "nb": "Krav om medlemskap i folketrygden",
+        "en": "Required years of membership in the National Insurance Scheme"
+      },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": 5,
+          "unit": "years",
+          "validFrom": null,
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/1998-06-26-41",
+          "sourceQuote": "Støttemottakeren må være bosatt i riket, og ha vært medlem i folketrygden i minst fem år. Dersom barnet bor sammen med begge foreldrene, må begge foreldrene ha vært medlem i folketrygden i fem år.",
+          "checkedOn": "2026-12-07",
+          "note": "NAV also counts membership periods from other EEA countries."
+        }
+      ]
+    }
+  ]
+}

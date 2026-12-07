@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "rules.schema.json",
+  "title": "Fibr0 rule file",
+  "description": "One file of rules. Every value is versioned by validity date and carries the official page it was read from.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["file", "description", "rules"],
+  "properties": {
+    "file": { "type": "string", "pattern": "^[a-z]+$" },
+    "description": { "type": "string", "minLength": 1 },
+    "rules": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/rule" }
+    }
+  },
+  "$defs": {
+    "rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label", "appliesBy", "versions"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*(\\.[a-z0-9][a-zA-Z0-9]*)+$" },
+        "label": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["nb", "en"],
+          "properties": {
+            "nb": { "type": "string", "minLength": 1 },
+            "en": { "type": "string", "minLength": 1 }
+          }
+        },
+        "appliesBy": {
+          "description": "Which date decides the version: the child's birth or takeover date, the calendar date of the day in question, or the income year.",
+          "enum": ["birthOrTakeover", "calendarDate", "incomeYear"]
+        },
+        "versions": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/version" }
+        }
+      }
+    },
+    "version": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "unit", "validFrom", "validTo", "sourceUrl", "sourceQuote", "checkedOn"],
+      "properties": {
+        "value": {
+          "description": "A number, a yes/no, a code, or a table (object or array) for values such as tax brackets.",
+          "type": ["number", "boolean", "string", "object", "array"]
+        },
+        "unit": {
+          "enum": [
+            "NOK", "NOK/month", "NOK/year", "G", "weeks", "days", "weeks+days", "months", "years",
+            "percent", "fraction", "boolean", "code", "table", "list"
+          ]
+        },
+        "validFrom": { "type": ["string", "null"], "format": "date" },
+        "validTo": { "type": ["string", "null"], "format": "date" },
+        "status": { "enum": ["inForce", "adopted", "proposed"] },
+        "sourceUrl": {
+          "type": "string",
+          "pattern": "^https://(www\\.)?(nav\\.no|lovdata\\.no|skatteetaten\\.no|regjeringen\\.no|udir\\.no|stortinget\\.no)/"
+        },
+        "sourceQuote": { "type": "string", "minLength": 10 },
+        "checkedOn": { "type": "string", "format": "date" },
+        "note": { "type": "string" }
+      }
+    }
+  }
+}

@@ -1,0 +1,197 @@
+{
+  "file": "holidays",
+  "description": "Public holidays and the statutory holiday (ferie) rules that interact with parental leave. Holiday dates are computed from these definitions by js/engine/holidays.js, not stored per year.",
+  "rules": [
+    {
+      "id": "holidays.publicHolidays",
+      "label": { "nb": "Helligdager", "en": "Public holidays" },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": [
+            { "id": "newYearsDay", "fixed": "01-01" },
+            { "id": "maundyThursday", "easterOffsetDays": -3 },
+            { "id": "goodFriday", "easterOffsetDays": -2 },
+            { "id": "easterSunday", "easterOffsetDays": 0 },
+            { "id": "easterMonday", "easterOffsetDays": 1 },
+            { "id": "ascensionDay", "easterOffsetDays": 39 },
+            { "id": "whitSunday", "easterOffsetDays": 49 },
+            { "id": "whitMonday", "easterOffsetDays": 50 },
+            { "id": "christmasDay", "fixed": "12-25" },
+            { "id": "boxingDay", "fixed": "12-26" }
+          ],
+          "unit": "list",
+          "validFrom": null,
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/1995-02-24-12",
+          "sourceQuote": "Følgende dager er helligdag: [...] nyttårsdag (1. januar), [...] skjærtorsdag (siste torsdag før første påskedag), [...] langfredag (siste fredag før første påskedag), [...] første påskedag (første søndag etter første fullmåne som inntreffer på eller etter 21. mars), [...] annen påskedag (første mandag etter første påskedag), [...] Kristi Himmelfartsdag (sjette torsdag etter første påskedag), [...] første pinsedag (sjuende søndag etter første påskedag), [...] annen pinsedag (første mandag etter første pinsedag), [...] første juledag (25. desember), [...] annen juledag (26. desember).",
+          "checkedOn": "2026-12-07",
+          "note": "Ordinary Sundays are also helligdager under the law and are left out here. Offsets are days from Easter Sunday, derived from the law's wording (for example the sixth Thursday after Easter Sunday is 39 days after it)."
+        }
+      ]
+    },
+    {
+      "id": "holidays.nationalDays",
+      "label": { "nb": "Høytidsdager 1. og 17. mai", "en": "National days 1 and 17 May" },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": [
+            { "id": "labourDay", "fixed": "05-01" },
+            { "id": "constitutionDay", "fixed": "05-17" }
+          ],
+          "unit": "list",
+          "validFrom": null,
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/1947-04-26-1",
+          "sourceQuote": "1. og 17. mai er høgtidsdager og skal være jamstelt med søndager, men ikke når det gjelder føresegner om kirkelige handlinger eller helligdagsfreden.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "holidays.statutoryHolidayDays",
+      "label": { "nb": "Lovbestemt ferie per ferieår", "en": "Statutory holiday per holiday year" },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": 25,
+          "unit": "days",
+          "validFrom": null,
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/1988-04-29-21",
+          "sourceQuote": "Arbeidsgiver plikter å sørge for at arbeidstaker gis feriefritid på 25 virkedager hvert ferieår. [...] Som virkedager regnes alle dager som ikke er søndager eller lovbestemte helge- eller høytidsdager.",
+          "checkedOn": "2026-12-07",
+          "note": "Counted in virkedager, which include Saturdays: six per week. For a Monday-to-Friday job 25 virkedager is four weeks and one day, which is 21 working days. Many employees have a fifth week by agreement; Fibr0 asks for the user's own number."
+        }
+      ]
+    },
+    {
+      "id": "holidays.extraHolidayDaysFromAge60",
+      "label": { "nb": "Ekstraferie fra fylte 60 år", "en": "Extra holiday from age 60" },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": 6,
+          "unit": "days",
+          "validFrom": null,
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/1988-04-29-21",
+          "sourceQuote": "Arbeidstaker som fyller 60 år i løpet av ferieåret, skal gis ekstraferie på 6 virkedager.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "holidays.holidayPayRate",
+      "label": { "nb": "Feriepenger fra arbeidsgiver", "en": "Holiday pay from the employer" },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": 10.2,
+          "unit": "percent",
+          "validFrom": null,
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/1988-04-29-21",
+          "sourceQuote": "Arbeidstaker har rett til feriepenger fra arbeidsgiver med 10,2 prosent av feriepengegrunnlaget (jf nr. 1).",
+          "checkedOn": "2026-12-07",
+          "note": "The statutory minimum. Employees with a fifth holiday week by agreement usually have a higher agreed rate; Fibr0 asks for it."
+        }
+      ]
+    },
+    {
+      "id": "holidays.carryOverDays",
+      "label": { "nb": "Overføring av ferie til neste år", "en": "Holiday carried over to the next year" },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": 12,
+          "unit": "days",
+          "validFrom": null,
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/1988-04-29-21",
+          "sourceQuote": "Det kan inngås skriftlig avtale om avvikling av forskuddsferie på inntil 12 virkedager og overføring av inntil 12 virkedager ferie til det påfølgende ferieår.",
+          "checkedOn": "2026-12-07",
+          "note": "By written agreement. Holiday that could not be taken because of paid parental leave is carried over to the next holiday year regardless of this limit."
+        }
+      ]
+    },
+    {
+      "id": "holidays.carryOverAfterParentalLeave",
+      "label": {
+        "nb": "Ferie som ikke er avviklet på grunn av foreldrepermisjon overføres",
+        "en": "Holiday not taken because of parental leave is carried over"
+      },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": true,
+          "unit": "boolean",
+          "validFrom": null,
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/1988-04-29-21",
+          "sourceQuote": "Ferie som i strid med lovens bestemmelser eller på grunn av forhold som nevnt i § 9 nr. 1 og 2, ikke er avviklet ved ferieårets utløp, skal overføres til det påfølgende ferieår.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "holidays.employerNeedsConsentForHolidayDuringPaidLeave",
+      "label": {
+        "nb": "Arbeidsgiver kan ikke legge ferie til permisjon med foreldrepenger uten samtykke",
+        "en": "The employer cannot place holiday in paid parental leave without consent"
+      },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": true,
+          "unit": "boolean",
+          "validFrom": null,
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/1988-04-29-21",
+          "sourceQuote": "Arbeidsgiver kan ikke uten arbeidstakers samtykke legge ferie til permisjonstid hvor det ytes foreldrepenger etter folketrygdloven §§ 14-1 til 14-15.",
+          "checkedOn": "2026-12-07",
+          "note": "The employer may place holiday during the additional leave under arbeidsmiljøloven § 12-5."
+        }
+      ]
+    },
+    {
+      "id": "holidays.employeeMayTakeHolidayDuringPaidLeave",
+      "label": {
+        "nb": "Arbeidstaker kan kreve å ta ferie i løpet av permisjonstiden",
+        "en": "The employee may require holiday to be taken during the leave period"
+      },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": true,
+          "unit": "boolean",
+          "validFrom": null,
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/1988-04-29-21",
+          "sourceQuote": "Arbeidstaker kan kreve å avvikle lovbestemt ferie i løpet av permisjonstid hvor det ytes foreldrepenger etter folketrygdloven §§ 14-9 og 14-16.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "holidays.employeeMayPostponeHolidayCoveredByLeave",
+      "label": {
+        "nb": "Arbeidstaker kan kreve utsatt ferie som faller sammen med permisjon",
+        "en": "The employee may postpone holiday that coincides with leave"
+      },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": true,
+          "unit": "boolean",
+          "validFrom": null,
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/1988-04-29-21",
+          "sourceQuote": "Faller permisjonstid som nevnt i første ledd sammen med allerede fastsatt ferie, kan arbeidstaker kreve utsettelse av de virkedager ferie som er blitt omfattet av permisjonstiden.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    }
+  ]
+}

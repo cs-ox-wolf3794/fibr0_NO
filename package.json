@@ -11,7 +11,9 @@
     "test": "node --test \"tests/**/*.test.mjs\"",
     "test:e2e": "playwright test",
     "validate:data": "node scripts/validate-data.mjs",
-    "serve": "node scripts/serve.mjs"
+    "serve": "node scripts/serve.mjs",
+    "check:sources": "node scripts/check-sources.mjs && node scripts/build-sources.mjs --check",
+    "check:sources:live": "node scripts/check-sources.mjs --quotes"
   },
   "devDependencies": {
     "@playwright/test": "^1.49.0",

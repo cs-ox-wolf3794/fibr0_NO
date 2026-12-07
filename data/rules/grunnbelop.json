@@ -1,0 +1,75 @@
+{
+  "file": "grunnbelop",
+  "description": "Grunnbeløpet (G), the National Insurance basic amount that caps and thresholds in the parental benefit rules are expressed in.",
+  "rules": [
+    {
+      "id": "grunnbelop.amount",
+      "label": { "nb": "Grunnbeløpet (G)", "en": "Basic amount (G)" },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": 111477,
+          "unit": "NOK",
+          "validFrom": "2022-05-01",
+          "validTo": "2023-04-30",
+          "sourceUrl": "https://www.nav.no/grunnbelopet",
+          "sourceQuote": "1.5.2022 [...] 111 477 kr",
+          "checkedOn": "2026-12-07"
+        },
+        {
+          "value": 118620,
+          "unit": "NOK",
+          "validFrom": "2023-05-01",
+          "validTo": "2024-04-30",
+          "sourceUrl": "https://www.nav.no/grunnbelopet",
+          "sourceQuote": "1. mai 2023 [...] 118 620 kroner",
+          "checkedOn": "2026-12-07"
+        },
+        {
+          "value": 124028,
+          "unit": "NOK",
+          "validFrom": "2024-05-01",
+          "validTo": "2025-04-30",
+          "sourceUrl": "https://www.nav.no/grunnbelopet",
+          "sourceQuote": "1. mai 2024 [...] 124 028 kroner",
+          "checkedOn": "2026-12-07"
+        },
+        {
+          "value": 130160,
+          "unit": "NOK",
+          "validFrom": "2025-05-01",
+          "validTo": "2026-04-30",
+          "sourceUrl": "https://www.nav.no/grunnbelopet",
+          "sourceQuote": "1. mai 2025 [...] 130 160",
+          "checkedOn": "2026-12-07"
+        },
+        {
+          "value": 136549,
+          "unit": "NOK",
+          "validFrom": "2026-05-01",
+          "validTo": null,
+          "sourceUrl": "https://www.nav.no/grunnbelopet",
+          "sourceQuote": "Grunnbeløpet (G) per 1. mai 2026 er 136 549 kroner.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "grunnbelop.changeDate",
+      "label": { "nb": "Dato G oppdateres hvert år", "en": "Date G is updated each year" },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": "05-01",
+          "unit": "code",
+          "validFrom": null,
+          "validTo": null,
+          "sourceUrl": "https://www.nav.no/grunnbelopet",
+          "sourceQuote": "Beløpet blir oppdatert 1. mai hvert år og blir bestemt av Stortinget etter trygdeoppgjøret.",
+          "checkedOn": "2026-12-07",
+          "note": "Month-day. The new amount is usually set in late May with effect back to 1 May."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,269 @@
+{
+  "generatedFrom": "scripts/build-sources.mjs",
+  "sources": [
+    {
+      "url": "https://lovdata.no/dokument/NL/lov/1997-02-28-19/KAPITTEL_8-1",
+      "publisher": "Lovdata",
+      "ruleIds": [
+        "tax.nationalInsurance.benefitFollowsReplacedIncome",
+        "tax.nationalInsurance.lowerLimit"
+      ],
+      "lastCheckedOn": "2026-12-07"
+    },
+    {
+      "url": "https://lovdata.no/dokument/NL/lov/1999-03-26-14/KAPITTEL_5-2",
+      "publisher": "Lovdata",
+      "ruleIds": [
+        "tax.foreldrepengerTaxedAsWageIncome"
+      ],
+      "lastCheckedOn": "2026-12-07"
+    },
+    {
+      "url": "https://lovdata.no/dokument/NL/lov/1999-03-26-14/KAPITTEL_5-5",
+      "publisher": "Lovdata",
+      "ruleIds": [
+        "tax.engangsstonadTaxFree",
+        "tax.kontantstotteTaxFree"
+      ],
+      "lastCheckedOn": "2026-12-07"
+    },
+    {
+      "url": "https://lovdata.no/dokument/NL/lov/1999-03-26-14/KAPITTEL_6-3",
+      "publisher": "Lovdata",
+      "ruleIds": [
+        "tax.minimumDeduction.ratePercent"
+      ],
+      "lastCheckedOn": "2026-12-07"
+    },
+    {
+      "url": "https://lovdata.no/dokument/STV/forskrift/2025-12-18-2747",
+      "publisher": "Lovdata",
+      "ruleIds": [
+        "tax.bracketTax",
+        "tax.minimumDeduction.upperLimit",
+        "tax.personalAllowance"
+      ],
+      "lastCheckedOn": "2026-12-07"
+    },
+    {
+      "url": "https://lovdata.no/dokument/STV/forskrift/2025-12-18-2748",
+      "publisher": "Lovdata",
+      "ruleIds": [
+        "tax.nationalInsurance.businessRatePercent",
+        "tax.nationalInsurance.wageRatePercent"
+      ],
+      "lastCheckedOn": "2026-12-07"
+    },
+    {
+      "url": "https://lovdata.no/lov/1947-04-26-1",
+      "publisher": "Lovdata",
+      "ruleIds": [
+        "holidays.nationalDays"
+      ],
+      "lastCheckedOn": "2026-12-07"
+    },
+    {
+      "url": "https://lovdata.no/lov/1988-04-29-21",
+      "publisher": "Lovdata",
+      "ruleIds": [
+        "holidays.carryOverAfterParentalLeave",
+        "holidays.carryOverDays",
+        "holidays.employeeMayPostponeHolidayCoveredByLeave",
+        "holidays.employeeMayTakeHolidayDuringPaidLeave",
+        "holidays.employerNeedsConsentForHolidayDuringPaidLeave",
+        "holidays.extraHolidayDaysFromAge60",
+        "holidays.holidayPayRate",
+        "holidays.statutoryHolidayDays"
+      ],
+      "lastCheckedOn": "2026-12-07"
+    },
+    {
+      "url": "https://lovdata.no/lov/1995-02-24-12",
+      "publisher": "Lovdata",
+      "ruleIds": [
+        "holidays.publicHolidays"
+      ],
+      "lastCheckedOn": "2026-12-07"
+    },
+    {
+      "url": "https://lovdata.no/lov/1997-02-28-19/kap14",
+      "publisher": "Lovdata",
+      "ruleIds": [
+        "beregning.basisFixedDuringPeriod",
+        "beregning.basisFromAap",
+        "beregning.capG",
+        "beregning.earning.equivalentBenefits",
+        "beregning.militaryServiceMinimumG",
+        "beregning.minBasisG",
+        "beregning.motherOnDagpengerBestSixOfTen",
+        "beregning.selfEmployed.coveragePercent",
+        "foreldrepenger.adoptionEarliestStart",
+        "foreldrepenger.coverageRate",
+        "foreldrepenger.daysAfterBirth",
+        "foreldrepenger.daysPerWeek",
+        "foreldrepenger.latestUseYears",
+        "foreldrepenger.motherReservedDays",
+        "foreldrepenger.multiples.threeOrMoreExtraDays",
+        "foreldrepenger.multiples.twinsExtraDays",
+        "foreldrepenger.premature",
+        "foreldrepenger.publicHolidaysUseBenefitDays",
+        "foreldrepenger.quotaDays",
+        "foreldrepenger.startBeforeBirthDays",
+        "foreldrepenger.totalDays.adoption",
+        "foreldrepenger.totalDays.birth",
+        "uttak.activityRequirement.daysLostWhenNotMet",
+        "uttak.activityRequirement.notForQuotaOrMultiplesDays",
+        "uttak.fatherAroundBirth",
+        "uttak.fatherOnly.daysWithoutActivityRequirement",
+        "uttak.fatherOnly.motherOnDisabilityBenefit",
+        "uttak.graded.extendsPeriod",
+        "uttak.graded.notInMotherReservedPart",
+        "uttak.graded.requiresWrittenAgreement",
+        "uttak.holidayPayFromNav",
+        "uttak.simultaneous.maxPercent",
+        "uttak.soleCare.getsRemainingPeriod"
+      ],
+      "lastCheckedOn": "2026-12-07"
+    },
+    {
+      "url": "https://lovdata.no/lov/1997-02-28-19/kap8",
+      "publisher": "Lovdata",
+      "ruleIds": [
+        "beregning.dailyDivisor",
+        "beregning.employee.excludedIncome",
+        "beregning.selfEmployed.basisYears",
+        "beregning.selfEmployed.incomeAbove6G"
+      ],
+      "lastCheckedOn": "2026-12-07"
+    },
+    {
+      "url": "https://lovdata.no/lov/1998-06-26-41",
+      "publisher": "Lovdata",
+      "ruleIds": [
+        "kontantstotte.membershipYears"
+      ],
+      "lastCheckedOn": "2026-12-07"
+    },
+    {
+      "url": "https://lovdata.no/lov/2005-06-17-62/kap12",
+      "publisher": "Lovdata",
+      "ruleIds": [
+        "permisjon.additionalLeaveMonthsPerParent",
+        "permisjon.additionalLeaveSoleCarerYears",
+        "permisjon.careLeaveWeeks",
+        "permisjon.motherMandatoryWeeksAfterBirth",
+        "permisjon.noticeToEmployer",
+        "permisjon.nursingBreakPaidHoursPerDay",
+        "permisjon.parentalLeaveTotalMonths",
+        "permisjon.partialLeaveWindowYears",
+        "permisjon.pregnancyLeaveWeeks"
+      ],
+      "lastCheckedOn": "2026-12-07"
+    },
+    {
+      "url": "https://lovdata.no/lov/2005-06-17-64/§16",
+      "publisher": "Lovdata",
+      "ruleIds": [
+        "barnehage.applicationDeadline",
+        "barnehage.rightFromAugust",
+        "barnehage.rightSeptemberToNovember"
+      ],
+      "lastCheckedOn": "2026-12-07"
+    },
+    {
+      "url": "https://lovdata.no/nav/rundskriv/r14-00",
+      "publisher": "Lovdata",
+      "ruleIds": [
+        "beregning.gAtStartApplies",
+        "foreldrepenger.preBirthDaysLostIfBornEarly",
+        "uttak.fatherOnly.totalDays",
+        "uttak.graded.percentRange",
+        "uttak.postponement.free",
+        "uttak.simultaneous.multiplesMaxPercent"
+      ],
+      "lastCheckedOn": "2026-12-07"
+    },
+    {
+      "url": "https://www.nav.no/arbeidsgiver/foreldrepenger",
+      "publisher": "NAV",
+      "ruleIds": [
+        "beregning.employerRefundCapG"
+      ],
+      "lastCheckedOn": "2026-12-07"
+    },
+    {
+      "url": "https://www.nav.no/engangsstonad",
+      "publisher": "NAV",
+      "ruleIds": [
+        "engangsstonad.amount"
+      ],
+      "lastCheckedOn": "2026-12-07"
+    },
+    {
+      "url": "https://www.nav.no/foreldrepenger",
+      "publisher": "NAV",
+      "ruleIds": [
+        "beregning.basisFromDagpenger",
+        "beregning.combined.employeeAndFreelancer",
+        "beregning.combined.employeeAndSelfEmployed",
+        "beregning.earning.months",
+        "beregning.employee.basisMonths",
+        "beregning.employee.deviationThresholdPercent",
+        "beregning.freelancer.basisMonths",
+        "foreldrepenger.earlyStartReducesSharedPeriod",
+        "foreldrepenger.sharedPeriodDays",
+        "permisjon.careLeavePay",
+        "uttak.activityRequirement.activities",
+        "uttak.activityRequirement.appliesToSharedPeriod",
+        "uttak.activityRequirement.motherFullTimeThresholdPercent",
+        "uttak.activityRequirement.startsWeeksAfterBirth",
+        "uttak.applicationDeadlineMonths",
+        "uttak.holiday.notInFirstSixWeeks",
+        "uttak.holiday.options",
+        "uttak.holidayPayFromNav.excluded",
+        "uttak.holidayPayFromNav.paidBy",
+        "uttak.motherOnly.getsWholePeriod",
+        "uttak.postponement.earliestWeekAfterBirth",
+        "uttak.postponement.fatherOnlyNeedsMotherActivity",
+        "uttak.simultaneous.quotaWithGradedSharedPeriod",
+        "uttak.soleCare.fatherGetsPeriodAfterBirth"
+      ],
+      "lastCheckedOn": "2026-12-07"
+    },
+    {
+      "url": "https://www.nav.no/grunnbelopet",
+      "publisher": "NAV",
+      "ruleIds": [
+        "grunnbelop.amount",
+        "grunnbelop.changeDate"
+      ],
+      "lastCheckedOn": "2026-12-07"
+    },
+    {
+      "url": "https://www.nav.no/kontantstotte",
+      "publisher": "NAV",
+      "ruleIds": [
+        "kontantstotte.ageWindow",
+        "kontantstotte.maxMonths",
+        "kontantstotte.monthlyAmountByHours"
+      ],
+      "lastCheckedOn": "2026-12-07"
+    },
+    {
+      "url": "https://www.regjeringen.no/no/dokumenter/prop.-1-s-20262027/id3175738/?ch=2",
+      "publisher": "Regjeringen",
+      "ruleIds": [
+        "engangsstonad.amount"
+      ],
+      "lastCheckedOn": "2026-12-07"
+    },
+    {
+      "url": "https://www.skatteetaten.no/satser/alminnelig-inntekt/",
+      "publisher": "Skatteetaten",
+      "ruleIds": [
+        "tax.generalIncomeRatePercent"
+      ],
+      "lastCheckedOn": "2026-12-07"
+    }
+  ]
+}

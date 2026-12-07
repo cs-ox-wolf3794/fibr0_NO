@@ -1,0 +1,405 @@
+{
+  "file": "foreldrepenger",
+  "description": "Length and structure of the parental benefit period (folketrygdloven chapter 14). Periods are stored in stønadsdager (benefit days), five per week. Supported for children born or taken over from 2 August 2024.",
+  "rules": [
+    {
+      "id": "foreldrepenger.daysPerWeek",
+      "label": {
+        "nb": "Stønadsdager per uke",
+        "en": "Benefit days per week"
+      },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": 5,
+          "unit": "days",
+          "validFrom": null,
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/1997-02-28-19/kap14",
+          "sourceQuote": "Foreldrepenger ytes for alle dagene i uken unntatt lørdag og søndag.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "foreldrepenger.publicHolidaysUseBenefitDays",
+      "label": {
+        "nb": "Helligdager på hverdager teller som stønadsdager",
+        "en": "Public holidays on weekdays count as benefit days"
+      },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": true,
+          "unit": "boolean",
+          "validFrom": null,
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/1997-02-28-19/kap14",
+          "sourceQuote": "Foreldrepenger ytes for alle dagene i uken unntatt lørdag og søndag.",
+          "checkedOn": "2026-12-07",
+          "note": "Follows from the law excluding only Saturdays and Sundays. A parent may pause the benefit on a public holiday, but the employer is not obliged to pay salary for that day."
+        }
+      ]
+    },
+    {
+      "id": "foreldrepenger.coverageRate",
+      "label": {
+        "nb": "Dekningsgrad",
+        "en": "Coverage rate"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": {
+            "full": 100,
+            "reduced": 80
+          },
+          "unit": "percent",
+          "validFrom": "2024-07-01",
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/1997-02-28-19/kap14",
+          "sourceQuote": "Full sats betyr at foreldrepenger utbetales med 100 pst. av beregningsgrunnlaget. Redusert sats betyr at foreldrepenger utbetales med 80 pst. av beregningsgrunnlaget.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "foreldrepenger.totalDays.birth",
+      "label": {
+        "nb": "Stønadsperiode ved fødsel",
+        "en": "Benefit period for birth"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": {
+            "full": 245,
+            "reduced": 306
+          },
+          "unit": "days",
+          "validFrom": "2024-07-01",
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/1997-02-28-19/kap14",
+          "sourceQuote": "Ved fødsel er stønadsperioden 245 stønadsdager (49 uker) med full sats eller 306 stønadsdager (61 uker og 1 dag) med redusert sats.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "foreldrepenger.daysAfterBirth",
+      "label": {
+        "nb": "Stønadsperiode etter fødselen",
+        "en": "Benefit period after the birth"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": {
+            "full": 230,
+            "reduced": 291
+          },
+          "unit": "days",
+          "validFrom": "2024-07-01",
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/1997-02-28-19/kap14",
+          "sourceQuote": "Stønadsperioden etter fødselen er 230 stønadsdager (46 uker) med full sats eller 291 stønadsdager (58 uker og 1 dag) med redusert sats.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "foreldrepenger.totalDays.adoption",
+      "label": {
+        "nb": "Stønadsperiode ved adopsjon",
+        "en": "Benefit period for adoption"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": {
+            "full": 230,
+            "reduced": 291
+          },
+          "unit": "days",
+          "validFrom": "2024-07-01",
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/1997-02-28-19/kap14",
+          "sourceQuote": "Ved adopsjon er stønadsperioden 230 stønadsdager (46 uker) med full sats eller 291 (58 uker og 1 dag) med redusert sats.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "foreldrepenger.quotaDays",
+      "label": {
+        "nb": "Mødrekvote og fedrekvote/medmorkvote",
+        "en": "Mother's quota and father's/co-mother's quota"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": {
+            "mother": {
+              "full": 75,
+              "reduced": 95
+            },
+            "father": {
+              "full": 75,
+              "reduced": 95
+            }
+          },
+          "unit": "days",
+          "validFrom": "2024-07-01",
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/1997-02-28-19/kap14",
+          "sourceQuote": "Dersom begge foreldrene fyller vilkårene for rett til foreldrepenger, er 75 stønadsdager (15 uker) av stønadsperioden forbeholdt faren (fedrekvote) og 75 stønadsdager (15 uker) av stønadsperioden forbeholdt moren (mødrekvote) når foreldrene velger full sats. Ved redusert sats er 95 stønadsdager (19 uker) tilsvarende forbeholdt hver av foreldrene.",
+          "checkedOn": "2026-12-07",
+          "note": "The law says \"faren\"; NAV applies the same quota to a co-mother (medmorkvote). Same for birth and adoption."
+        }
+      ]
+    },
+    {
+      "id": "foreldrepenger.sharedPeriodDays",
+      "label": {
+        "nb": "Fellesperiode",
+        "en": "Shared period"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": {
+            "full": 80,
+            "reduced": 101
+          },
+          "unit": "days",
+          "validFrom": "2024-07-01",
+          "validTo": null,
+          "sourceUrl": "https://www.nav.no/foreldrepenger",
+          "sourceQuote": "16 uker - Aktivitetskrav til mor [...] 20 uker og 1 dag - Aktivitetskrav til mor",
+          "checkedOn": "2026-12-07",
+          "note": "The law does not state this number; it is what remains of the period after the birth once both quotas are taken (230 - 150 = 80 and 291 - 190 = 101 days), which matches NAV's table."
+        }
+      ]
+    },
+    {
+      "id": "foreldrepenger.motherReservedDays",
+      "label": {
+        "nb": "Del av perioden som er forbeholdt mor ved fødsel",
+        "en": "Part of the period reserved for the mother at birth"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": {
+            "beforeBirth": 15,
+            "afterBirth": 30
+          },
+          "unit": "days",
+          "validFrom": "2024-07-01",
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/1997-02-28-19/kap14",
+          "sourceQuote": "Unntatt fra deling er de siste 15 stønadsdagene (3 ukene) før og de første 30 stønadsdagene (6 ukene) etter fødselen, som er den delen av stønadsperioden som er forbeholdt moren ved fødsel. De første 6 ukene etter fødsel som er forbeholdt moren, inngår i mødrekvoten.",
+          "checkedOn": "2026-12-07",
+          "note": "The 15 days before birth are outside the mother's quota; the 30 days after birth are part of it."
+        }
+      ]
+    },
+    {
+      "id": "foreldrepenger.startBeforeBirthDays",
+      "label": {
+        "nb": "Tidligste og seneste start før fødsel",
+        "en": "Earliest and latest start before the birth"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": {
+            "earliest": 60,
+            "latest": 15
+          },
+          "unit": "days",
+          "validFrom": "2024-07-01",
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/1997-02-28-19/kap14",
+          "sourceQuote": "Ved fødsel kan foreldrepenger tidligst tas ut fra 60 stønadsdager (12 uker) før fødselen. Moren kan senest påbegynne uttaket 15 stønadsdager (3 uker) før fødselen.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "foreldrepenger.earlyStartReducesSharedPeriod",
+      "label": {
+        "nb": "Tidlig start gir færre uker av fellesperioden",
+        "en": "Starting early leaves fewer weeks of the shared period"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": true,
+          "unit": "boolean",
+          "validFrom": "2024-07-01",
+          "validTo": null,
+          "sourceUrl": "https://www.nav.no/foreldrepenger",
+          "sourceQuote": "Mor kan ta ut foreldrepenger inntil 12 uker før termin, men da blir det færre uker av fellesperioden etter fødsel.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "foreldrepenger.preBirthDaysLostIfBornEarly",
+      "label": {
+        "nb": "Ukene før fødsel faller bort ved tidlig fødsel",
+        "en": "The weeks before birth lapse if the child is born early"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": true,
+          "unit": "boolean",
+          "validFrom": "2024-07-01",
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/nav/rundskriv/r14-00",
+          "sourceQuote": "Hvis fødselen skjer tidligere enn tre uker før termin, begynner stønadsperioden med uttak av mødrekvote fra fødselsdatoen. De tre ukene som må tas ut før fødsel, faller i slike tilfeller bort.",
+          "checkedOn": "2026-12-07",
+          "note": "Stated in NAV's circular to chapter 14, not in the law text itself."
+        }
+      ]
+    },
+    {
+      "id": "foreldrepenger.multiples.twinsExtraDays",
+      "label": {
+        "nb": "Utvidelse ved tvillinger eller adopsjon av to barn",
+        "en": "Extension for twins or adoption of two children"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": {
+            "full": 85,
+            "reduced": 106
+          },
+          "unit": "days",
+          "validFrom": "2024-07-01",
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/1997-02-28-19/kap14",
+          "sourceQuote": "Ved tvillingfødsler, eller hvis to barn blir adoptert samtidig, blir stønadsperioden utvidet med 85 stønadsdager (17 uker) dersom full sats er valgt. Dersom redusert sats er valgt, blir utvidelsen 106 stønadsdager (21 uker og 1 dag).",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "foreldrepenger.multiples.threeOrMoreExtraDays",
+      "label": {
+        "nb": "Utvidelse ved tre eller flere barn",
+        "en": "Extension for three or more children"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": {
+            "full": 230,
+            "reduced": 288
+          },
+          "unit": "days",
+          "validFrom": "2024-07-01",
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/1997-02-28-19/kap14",
+          "sourceQuote": "Ved fødsler av tre eller flere barn, eller hvis tre eller flere barn blir adoptert samtidig, blir stønadsperioden utvidet med 230 stønadsdager (46 uker) dersom full sats er valgt. Dersom redusert sats er valgt, blir utvidelsen 288 stønadsdager (57 uker og 3 dager).",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "foreldrepenger.premature",
+      "label": {
+        "nb": "Forlengelse ved fødsel før svangerskapsuke 33",
+        "en": "Extension for birth before pregnancy week 33"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": {
+            "bornBeforePregnancyWeek": 33,
+            "extension": "daysFromBirthThroughDayBeforeDueDate"
+          },
+          "unit": "table",
+          "validFrom": "2019-07-01",
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/1997-02-28-19/kap14",
+          "sourceQuote": "Ved fødsel før svangerskapsuke 33 forlenges stønadsperioden tilsvarende antallet dager fra fødselsdatoen til og med dagen før termindatoen.",
+          "checkedOn": "2026-12-07",
+          "note": "Days with pleiepenger are deducted from the extension."
+        }
+      ]
+    },
+    {
+      "id": "foreldrepenger.latestUseYears",
+      "label": {
+        "nb": "Frist for å ta ut foreldrepengene",
+        "en": "Deadline for using the benefit"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": 3,
+          "unit": "years",
+          "validFrom": "2024-07-01",
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/1997-02-28-19/kap14",
+          "sourceQuote": "Foreldrepengene må tas ut innen tre år etter fødselen eller omsorgsovertakelsen. Stønadsdager som ikke er tatt ut, faller bort når stønadsperiode for nytt barn starter.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "foreldrepenger.adoptionEarliestStart",
+      "label": {
+        "nb": "Tidligste start ved adopsjon",
+        "en": "Earliest start for adoption"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": "atTakeoverOfCare",
+          "unit": "code",
+          "validFrom": "2024-07-01",
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/1997-02-28-19/kap14",
+          "sourceQuote": "Ved adopsjon kan uttak av foreldrepenger tidligst påbegynnes når foreldrene overtar omsorgen for barnet.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "engangsstonad.amount",
+      "label": {
+        "nb": "Engangsstønad per barn",
+        "en": "Lump-sum grant per child"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": 92648,
+          "unit": "NOK",
+          "validFrom": "2023-01-01",
+          "validTo": null,
+          "sourceUrl": "https://www.nav.no/engangsstonad",
+          "sourceQuote": "Du får en engangssum på 92 648 kroner for hvert barn du føder eller adopterer.",
+          "checkedOn": "2026-12-07",
+          "note": "For a parent who has not earned the right to foreldrepenger. The amount is set by the Storting."
+        },
+        {
+          "value": 67100,
+          "unit": "NOK",
+          "validFrom": "2027-07-01",
+          "validTo": null,
+          "status": "proposed",
+          "sourceUrl": "https://www.regjeringen.no/no/dokumenter/prop.-1-s-20262027/id3175738/?ch=2",
+          "sourceQuote": "Engangsstønaden foreslås redusert til 67 100 kroner fra 1. juli 2027.",
+          "checkedOn": "2026-12-07",
+          "note": "Government proposal in the 2027 budget (Prop. 1 S 2026-2027). Not confirmed as adopted when checked; not used in calculations until it is."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,265 @@
+{
+  "file": "tax",
+  "description": "Personal income tax rates used for the estimated net figure. Adopted rates for income year 2026. Net figures in Fibr0 are estimates: they assume standard deductions only and no other income, debt or deductions.",
+  "rules": [
+    {
+      "id": "tax.bracketTax",
+      "label": {
+        "nb": "Trinnskatt",
+        "en": "Bracket tax"
+      },
+      "appliesBy": "incomeYear",
+      "versions": [
+        {
+          "value": [
+            {
+              "above": 226100,
+              "ratePercent": 1.7
+            },
+            {
+              "above": 318300,
+              "ratePercent": 4
+            },
+            {
+              "above": 725050,
+              "ratePercent": 13.7
+            },
+            {
+              "above": 980100,
+              "ratePercent": 16.8
+            },
+            {
+              "above": 1467200,
+              "ratePercent": 17.8
+            }
+          ],
+          "unit": "table",
+          "validFrom": "2026-01-01",
+          "validTo": "2026-12-31",
+          "sourceUrl": "https://lovdata.no/dokument/STV/forskrift/2025-12-18-2747",
+          "sourceQuote": "1,7 pst. for den delen av inntekten som overstiger 226 100 kroner, [...] 4,0 pst. for den delen av inntekten som overstiger 318 300 kroner, [...] 13,7 pst. for den delen av inntekten som overstiger 725 050 kroner, [...] 16,8 pst. for den delen av inntekten som overstiger 980 100 kroner, og [...] 17,8 pst. for den delen av inntekten som overstiger 1 467 200 kroner.",
+          "checkedOn": "2026-12-07",
+          "note": "Each rate applies to the part of personal income above its threshold. The same schedule applies in Finnmark and Nord-Troms."
+        }
+      ]
+    },
+    {
+      "id": "tax.nationalInsurance.wageRatePercent",
+      "label": {
+        "nb": "Trygdeavgift på lønnsinntekt",
+        "en": "National insurance contribution on wage income"
+      },
+      "appliesBy": "incomeYear",
+      "versions": [
+        {
+          "value": 7.6,
+          "unit": "percent",
+          "validFrom": "2026-01-01",
+          "validTo": "2026-12-31",
+          "sourceUrl": "https://lovdata.no/dokument/STV/forskrift/2025-12-18-2748",
+          "sourceQuote": "Av lønnsinntekt og annen personinntekt som nevnt i folketrygdloven § 23-3 annet ledd nr. 2, beregnes trygdeavgift med 7,6 pst.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "tax.nationalInsurance.businessRatePercent",
+      "label": {
+        "nb": "Trygdeavgift på næringsinntekt",
+        "en": "National insurance contribution on business income"
+      },
+      "appliesBy": "incomeYear",
+      "versions": [
+        {
+          "value": 10.8,
+          "unit": "percent",
+          "validFrom": "2026-01-01",
+          "validTo": "2026-12-31",
+          "sourceUrl": "https://lovdata.no/dokument/STV/forskrift/2025-12-18-2748",
+          "sourceQuote": "Av næringsinntekt og annen personinntekt som nevnt i folketrygdloven § 23-3 annet ledd nr. 3, beregnes trygdeavgift med 10,8 pst.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "tax.nationalInsurance.lowerLimit",
+      "label": {
+        "nb": "Nedre grense for trygdeavgift",
+        "en": "Lower limit for national insurance contribution"
+      },
+      "appliesBy": "incomeYear",
+      "versions": [
+        {
+          "value": {
+            "noContributionUpTo": 99650,
+            "maxPercentOfExcess": 25
+          },
+          "unit": "table",
+          "validFrom": "2026-01-01",
+          "validTo": "2026-12-31",
+          "sourceUrl": "https://lovdata.no/dokument/NL/lov/1997-02-28-19/KAPITTEL_8-1",
+          "sourceQuote": "Det skal ikke betales avgift når inntekten er inntil 99 650 kroner. Avgiften må ikke utgjøre mer enn 25 prosent av den del av inntekten som overstiger 99 650 kroner.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "tax.nationalInsurance.benefitFollowsReplacedIncome",
+      "label": {
+        "nb": "Trygdeavgift på foreldrepenger følger inntekten de erstatter",
+        "en": "Contribution on parental benefit follows the income it replaces"
+      },
+      "appliesBy": "incomeYear",
+      "versions": [
+        {
+          "value": true,
+          "unit": "boolean",
+          "validFrom": null,
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/dokument/NL/lov/1997-02-28-19/KAPITTEL_8-1",
+          "sourceQuote": "Av ytelser til livsopphold etter kapitlene 4, 8, 9 og 14 beregnes det avgift med satsene for den inntekten som ytelsene erstatter.",
+          "checkedOn": "2026-12-07",
+          "note": "Wage rate when the benefit replaces wages; business rate when it replaces business income."
+        }
+      ]
+    },
+    {
+      "id": "tax.minimumDeduction.ratePercent",
+      "label": {
+        "nb": "Minstefradrag i lønnsinntekt: sats",
+        "en": "Minimum standard deduction on wage income: rate"
+      },
+      "appliesBy": "incomeYear",
+      "versions": [
+        {
+          "value": 46,
+          "unit": "percent",
+          "validFrom": "2026-01-01",
+          "validTo": "2026-12-31",
+          "sourceUrl": "https://lovdata.no/dokument/NL/lov/1999-03-26-14/KAPITTEL_6-3",
+          "sourceQuote": "gis med 46 prosent av summen av slik inntekt.",
+          "checkedOn": "2026-12-07",
+          "note": "Fibr0 applies this deduction to parental benefit as to wages; no official page states this explicitly for the benefit."
+        }
+      ]
+    },
+    {
+      "id": "tax.minimumDeduction.upperLimit",
+      "label": {
+        "nb": "Minstefradrag i lønnsinntekt: øvre grense",
+        "en": "Minimum standard deduction on wage income: upper limit"
+      },
+      "appliesBy": "incomeYear",
+      "versions": [
+        {
+          "value": 95700,
+          "unit": "NOK",
+          "validFrom": "2026-01-01",
+          "validTo": "2026-12-31",
+          "sourceUrl": "https://lovdata.no/dokument/STV/forskrift/2025-12-18-2747",
+          "sourceQuote": "Minstefradrag i lønnsinntekt mv. etter skatteloven § 6-32 første ledd bokstav a skal ikke settes høyere enn 95 700 kroner.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "tax.personalAllowance",
+      "label": {
+        "nb": "Personfradrag",
+        "en": "Personal allowance"
+      },
+      "appliesBy": "incomeYear",
+      "versions": [
+        {
+          "value": 114540,
+          "unit": "NOK",
+          "validFrom": "2026-01-01",
+          "validTo": "2026-12-31",
+          "sourceUrl": "https://lovdata.no/dokument/STV/forskrift/2025-12-18-2747",
+          "sourceQuote": "Fradrag etter skatteloven § 15-4 er 114 540 kroner i klasse 1.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "tax.generalIncomeRatePercent",
+      "label": {
+        "nb": "Skatt på alminnelig inntekt",
+        "en": "Tax on general income"
+      },
+      "appliesBy": "incomeYear",
+      "versions": [
+        {
+          "value": {
+            "standard": 22,
+            "finnmarkAndNordTroms": 18.5
+          },
+          "unit": "percent",
+          "validFrom": "2026-01-01",
+          "validTo": "2026-12-31",
+          "sourceUrl": "https://www.skatteetaten.no/satser/alminnelig-inntekt/",
+          "sourceQuote": "22,0 prosent [...] Personer i Troms og Finnmark (tiltakssonen) [...] 18,5 prosent",
+          "checkedOn": "2026-12-07",
+          "note": "The reduced rate applies to residents of Finnmark and the municipalities Karlsøy, Storfjord, Kåfjord, Skjervøy, Nordreisa, Kvænangen and Lyngen."
+        }
+      ]
+    },
+    {
+      "id": "tax.foreldrepengerTaxedAsWageIncome",
+      "label": {
+        "nb": "Foreldrepenger skattlegges som arbeidsinntekt",
+        "en": "Parental benefit is taxed as income from work"
+      },
+      "appliesBy": "incomeYear",
+      "versions": [
+        {
+          "value": true,
+          "unit": "boolean",
+          "validFrom": null,
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/dokument/NL/lov/1999-03-26-14/KAPITTEL_5-2",
+          "sourceQuote": "ytelser som trer i stedet for arbeidsinntekt, herunder [...] foreldrepenger etter folketrygdloven kapittel 14",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "tax.engangsstonadTaxFree",
+      "label": {
+        "nb": "Engangsstønad er skattefri",
+        "en": "The lump-sum grant is tax-free"
+      },
+      "appliesBy": "incomeYear",
+      "versions": [
+        {
+          "value": true,
+          "unit": "boolean",
+          "validFrom": null,
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/dokument/NL/lov/1999-03-26-14/KAPITTEL_5-5",
+          "sourceQuote": "Som inntekt regnes ikke [...] engangsstønad ved fødsel eller adopsjon etter § 14-17",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "tax.kontantstotteTaxFree",
+      "label": {
+        "nb": "Kontantstøtte er skattefri",
+        "en": "Kontantstøtte is tax-free"
+      },
+      "appliesBy": "incomeYear",
+      "versions": [
+        {
+          "value": true,
+          "unit": "boolean",
+          "validFrom": null,
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/dokument/NL/lov/1999-03-26-14/KAPITTEL_5-5",
+          "sourceQuote": "Som inntekt regnes ikke [...] kontantstøtte etter kontantstøtteloven,",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    }
+  ]
+}

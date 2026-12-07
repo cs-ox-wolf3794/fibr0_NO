@@ -1,0 +1,180 @@
+{
+  "file": "permisjon",
+  "description": "The right to time off work under arbeidsmiljøloven chapter 12. This is the right to leave from the employer; whether it is paid is decided by the parental benefit rules or by agreement with the employer.",
+  "rules": [
+    {
+      "id": "permisjon.pregnancyLeaveWeeks",
+      "label": { "nb": "Svangerskapspermisjon", "en": "Leave during pregnancy" },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": 12,
+          "unit": "weeks",
+          "validFrom": null,
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/2005-06-17-62/kap12",
+          "sourceQuote": "Arbeidstaker som er gravid har rett til permisjon i inntil tolv uker under svangerskapet.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "permisjon.careLeaveWeeks",
+      "label": { "nb": "Omsorgspermisjon ved fødsel", "en": "Care leave around the birth" },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": 2,
+          "unit": "weeks",
+          "validFrom": null,
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/2005-06-17-62/kap12",
+          "sourceQuote": "I forbindelse med fødselen har faren rett til to ukers permisjon for å bistå moren.",
+          "checkedOn": "2026-12-07",
+          "note": "The law gives the right to the time off and says nothing about pay. The text says 'faren'; if the parents do not live together another person assisting the mother can use the right."
+        }
+      ]
+    },
+    {
+      "id": "permisjon.careLeavePay",
+      "label": { "nb": "Lønn under omsorgspermisjon", "en": "Pay during care leave" },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": "byEmployerAgreement",
+          "unit": "code",
+          "validFrom": null,
+          "validTo": null,
+          "sourceUrl": "https://www.nav.no/foreldrepenger",
+          "sourceQuote": "Mange har rett til to uker lønnet permisjon ved fødselen fra arbeidsgiveren sin.",
+          "checkedOn": "2026-12-07",
+          "note": "Not a statutory right to pay. Fibr0 asks the user whether their employer pays these two weeks."
+        }
+      ]
+    },
+    {
+      "id": "permisjon.motherMandatoryWeeksAfterBirth",
+      "label": { "nb": "Mors permisjon de første ukene etter fødsel", "en": "Mother's leave in the first weeks after birth" },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": 6,
+          "unit": "weeks",
+          "validFrom": null,
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/2005-06-17-62/kap12",
+          "sourceQuote": "Etter fødselen skal mor ha permisjon de første seks uker, med mindre hun fremlegger legeattest om at det er bedre for henne å komme i arbeid.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "permisjon.parentalLeaveTotalMonths",
+      "label": { "nb": "Foreldrepermisjon til sammen", "en": "Parental leave in total" },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": 12,
+          "unit": "months",
+          "validFrom": null,
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/2005-06-17-62/kap12",
+          "sourceQuote": "Foreldrene har rett til permisjon etter reglene i paragrafen her og i §§ 12-2 og 12-4 i til sammen tolv måneder. Foreldrene har uansett rett til permisjon når det ytes foreldrepenger fra folketrygden.",
+          "checkedOn": "2026-12-07",
+          "note": "The second sentence is what covers a longer period at 80 percent: there is a right to leave whenever foreldrepenger are paid."
+        }
+      ]
+    },
+    {
+      "id": "permisjon.additionalLeaveMonthsPerParent",
+      "label": {
+        "nb": "Utvidet permisjon for hver av foreldrene",
+        "en": "Additional leave for each parent"
+      },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": 12,
+          "unit": "months",
+          "validFrom": null,
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/2005-06-17-62/kap12",
+          "sourceQuote": "Hver av foreldrene har i tillegg til permisjon etter første ledd, rett til permisjon i inntil tolv måneder for hver fødsel. Denne permisjonen må tas ut umiddelbart etter foreldrenes permisjon etter første ledd.",
+          "checkedOn": "2026-12-07",
+          "note": "No foreldrepenger are paid for this leave, so it is without pay unless the employer agrees otherwise. It must follow directly after the ordinary leave, and is not available to someone taking partial leave under § 12-6."
+        }
+      ]
+    },
+    {
+      "id": "permisjon.additionalLeaveSoleCarerYears",
+      "label": { "nb": "Utvidet permisjon ved aleneomsorg", "en": "Additional leave for a sole carer" },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": 2,
+          "unit": "years",
+          "validFrom": null,
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/2005-06-17-62/kap12",
+          "sourceQuote": "Arbeidstaker som er alene om omsorgen for barnet har rett til inntil to års permisjon etter andre ledd.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "permisjon.partialLeaveWindowYears",
+      "label": { "nb": "Tidsramme for delvis permisjon", "en": "Time frame for partial leave" },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": 3,
+          "unit": "years",
+          "validFrom": null,
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/2005-06-17-62/kap12",
+          "sourceQuote": "Delvis permisjon må tas ut innenfor en tidsramme på tre år.",
+          "checkedOn": "2026-12-07",
+          "note": "Partial leave is based on agreement between employer and employee."
+        }
+      ]
+    },
+    {
+      "id": "permisjon.noticeToEmployer",
+      "label": { "nb": "Varsel til arbeidsgiver", "en": "Notice to the employer" },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": [
+            { "absenceLongerThanWeeks": 2, "noticeWeeks": 1 },
+            { "absenceLongerThanWeeks": 12, "noticeWeeks": 4 },
+            { "absenceLongerThanWeeks": 52, "noticeWeeks": 12 }
+          ],
+          "unit": "table",
+          "validFrom": null,
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/2005-06-17-62/kap12",
+          "sourceQuote": "Permisjon etter §§ 12-2 til 12-6 skal varsles arbeidsgiver snarest mulig og senest en uke i forveien ved fravær utover to uker, senest fire uker i forveien ved fravær utover tolv uker og senest tolv uker i forveien ved fravær utover ett år.",
+          "checkedOn": "2026-12-07",
+          "note": "The law says 'ett år' for the last row; 52 weeks is used to keep the table in one unit."
+        }
+      ]
+    },
+    {
+      "id": "permisjon.nursingBreakPaidHoursPerDay",
+      "label": { "nb": "Lønnet ammefri", "en": "Paid nursing breaks" },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": 1,
+          "unit": "table",
+          "validFrom": null,
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/2005-06-17-62/kap12",
+          "sourceQuote": "Kvinne som har ammefri etter første ledd, har i barnets første leveår rett til lønn inntil én time på arbeidsdager med avtalt arbeidstid sju timer eller mer.",
+          "checkedOn": "2026-12-07",
+          "note": "Hours per working day, in the child's first year, on days with agreed working time of seven hours or more."
+        }
+      ]
+    }
+  ]
+}

@@ -14,6 +14,11 @@ const TARGETS = [
   { dir: 'data/scenarios', schema: 'data/schema/scenario.schema.json' },
 ];
 
+// files that use a schema of their own instead of their directory's
+const OWN_SCHEMA = {
+  'data/rules/sources.json': 'data/schema/sources.schema.json',
+};
+
 async function readJson(path) {
   return JSON.parse(await readFile(path, 'utf8'));
 }
@@ -27,7 +32,7 @@ async function listJson(dir) {
   }
 }
 
-const ajv = new Ajv2020({ allErrors: true, strict: true });
+const ajv = new Ajv2020({ allErrors: true, strict: true, allowUnionTypes: true });
 addFormats(ajv);
 
 let checked = 0;
@@ -50,6 +55,11 @@ for (const { dir, schema } of TARGETS) {
     checked += 1;
     try {
       const data = await readJson(join(root, rel));
+      if (OWN_SCHEMA[rel]) {
+        const own = ajv.compile(await readJson(join(root, OWN_SCHEMA[rel])));
+        if (!own(data)) for (const e of own.errors) problems.push(`${rel}: ${e.instancePath || '/'} ${e.message}`);
+        continue;
+      }
       if (!validate(data)) {
         for (const e of validate.errors) problems.push(`${rel}: ${e.instancePath || '/'} ${e.message}`);
       }

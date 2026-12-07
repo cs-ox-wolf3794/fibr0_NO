@@ -31,6 +31,24 @@ published to GitHub Pages by Actions. All data is JSON in this repository.
 | `data/scenarios/` | Publicly saved scenarios |
 | `scripts/`, `tests/` | Tooling used by Actions; not shipped to the site |
 
+## Rule data
+
+Rule values live in `data/rules/`. Each value has the official page it was read from, a
+word-for-word quote from that page, and the date it was last checked. Nothing is entered
+from memory.
+
+```
+npm run check:sources
+npm run check:sources:live
+```
+
+The first command checks that every value has a source. The second requests every source
+page and confirms that each quote is still on it. After editing a rule file, run
+`node scripts/build-sources.mjs` to refresh the source index.
+
+Values that are only proposed (for example in a government budget) are stored with
+`"status": "proposed"` and are never used in calculations.
+
 ## Run locally
 
 Requires Node 22 or newer (for tooling only).

@@ -1,0 +1,62 @@
+{
+  "file": "barnehage",
+  "description": "The statutory right to a barnehage (kindergarten) place, which decides when a household can rely on childcare starting.",
+  "rules": [
+    {
+      "id": "barnehage.rightFromAugust",
+      "label": {
+        "nb": "Rett til plass fra august for barn som fyller ett år innen utgangen av august",
+        "en": "Right to a place from August for children turning one by the end of August"
+      },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": { "turnsOneByEndOfMonth": 8, "placeFromMonth": 8 },
+          "unit": "table",
+          "validFrom": null,
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/2005-06-17-64/§16",
+          "sourceQuote": "Barn som fyller ett år senest innen utgangen av august det året det søkes om barnehageplass, har etter søknad rett til å få plass i barnehage fra august i samsvar med denne loven med forskrifter.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "barnehage.rightSeptemberToNovember",
+      "label": {
+        "nb": "Rett til plass for barn som fyller ett år i september, oktober eller november",
+        "en": "Right to a place for children turning one in September, October or November"
+      },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": { "turnsOneInMonths": [9, 10, 11], "placeBy": "endOfMonthChildTurnsOne" },
+          "unit": "table",
+          "validFrom": null,
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/2005-06-17-64/§16",
+          "sourceQuote": "Barn som fyller ett år i september, oktober eller november det året det søkes om barnehageplass, har etter søknad rett til å få plass i barnehage innen utgangen av den måneden barnet fyller ett år i samsvar med denne loven med forskrifter.",
+          "checkedOn": "2026-12-07",
+          "note": "A child turning one in December or later has no statutory right until August the following year."
+        }
+      ]
+    },
+    {
+      "id": "barnehage.applicationDeadline",
+      "label": { "nb": "Søknadsfrist for barnehageopptak", "en": "Application deadline for barnehage admission" },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": "setByMunicipality",
+          "unit": "code",
+          "validFrom": null,
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/2005-06-17-64/§16",
+          "sourceQuote": "Søknadsfrist til opptaket fastsettes av kommunen.",
+          "checkedOn": "2026-12-07",
+          "note": "No national date. The right applies in the municipality where the child lives."
+        }
+      ]
+    }
+  ]
+}

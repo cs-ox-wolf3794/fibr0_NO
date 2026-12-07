@@ -1,0 +1,434 @@
+{
+  "file": "beregning",
+  "description": "Who has earned the right to parental benefit and how the calculation basis (beregningsgrunnlag) is set for each type of income. Chapter 14 refers to the sickness benefit rules in chapter 8 for the calculation method only.",
+  "rules": [
+    {
+      "id": "beregning.earning.months",
+      "label": {
+        "nb": "Opptjening: måneder med inntekt",
+        "en": "Earning the right: months with income"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": {
+            "months": 6,
+            "ofLast": 10
+          },
+          "unit": "months",
+          "validFrom": "2024-07-01",
+          "validTo": null,
+          "sourceUrl": "https://www.nav.no/foreldrepenger",
+          "sourceQuote": "Du har hatt inntekt minst 6 av de 10 siste månedene",
+          "checkedOn": "2026-12-07",
+          "note": "Legal basis: folketrygdloven § 14-6. Counted before the parent's own benefit starts."
+        }
+      ]
+    },
+    {
+      "id": "beregning.earning.equivalentBenefits",
+      "label": {
+        "nb": "Ytelser som er likestilt med yrkesaktivitet",
+        "en": "Benefits that count as work when earning the right"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": [
+            "dagpenger",
+            "sykepenger",
+            "careBenefitsChapter9",
+            "arbeidsavklaringspenger",
+            "foreldrepenger",
+            "svangerskapspenger"
+          ],
+          "unit": "list",
+          "validFrom": "2024-07-01",
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/1997-02-28-19/kap14",
+          "sourceQuote": "Likestilt med yrkesaktivitet er tidsrom da det er gitt en ytelse til livsopphold i form av dagpenger under arbeidsløshet etter kapittel 4, sykepenger etter kapittel 8, stønad ved barns sykdom m.m. etter kapittel 9 eller arbeidsavklaringspenger etter kapittel 11, eller enten foreldrepenger eller svangerskapspenger etter kapitlet her.",
+          "checkedOn": "2026-12-07",
+          "note": "Used only to recognise months the user has already had. Fibr0 never suggests obtaining any of these benefits."
+        }
+      ]
+    },
+    {
+      "id": "beregning.minBasisG",
+      "label": {
+        "nb": "Laveste beregningsgrunnlag",
+        "en": "Minimum calculation basis"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": 0.5,
+          "unit": "G",
+          "validFrom": "2024-07-01",
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/1997-02-28-19/kap14",
+          "sourceQuote": "Beregningsgrunnlaget må utgjøre minst halvparten av grunnbeløpet.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "beregning.capG",
+      "label": {
+        "nb": "Øvre grense for beregningsgrunnlaget",
+        "en": "Upper limit on the calculation basis"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": 6,
+          "unit": "G",
+          "validFrom": "2024-07-01",
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/1997-02-28-19/kap14",
+          "sourceQuote": "Det ytes ikke foreldrepenger for den del av inntekten som overstiger seks ganger grunnbeløpet.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "beregning.employerRefundCapG",
+      "label": {
+        "nb": "Arbeidsgiver får refundert opptil 6G",
+        "en": "The employer is refunded up to 6G"
+      },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": 6,
+          "unit": "G",
+          "validFrom": null,
+          "validTo": null,
+          "sourceUrl": "https://www.nav.no/arbeidsgiver/foreldrepenger",
+          "sourceQuote": "Hvis du fortsetter å betale lønn som normalt til den ansatte, får du bare refusjon opptil",
+          "checkedOn": "2026-12-07",
+          "note": "Pay above 6G during leave is a matter between employee and employer (contract or collective agreement); no official page states a right to it. Fibr0 asks the user."
+        }
+      ]
+    },
+    {
+      "id": "beregning.dailyDivisor",
+      "label": {
+        "nb": "Dagsats som andel av årsgrunnlaget",
+        "en": "Daily rate as a share of the annual basis"
+      },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": 260,
+          "unit": "days",
+          "validFrom": null,
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/1997-02-28-19/kap8",
+          "sourceQuote": "Når trygden yter sykepenger, utgjør sykepengegrunnlaget pr. dag 1/260 av sykepengegrunnlaget pr. år.",
+          "checkedOn": "2026-12-07",
+          "note": "The daily rate is the annual basis divided by 260. Applies to foreldrepenger through folketrygdloven § 14-7."
+        }
+      ]
+    },
+    {
+      "id": "beregning.gAtStartApplies",
+      "label": {
+        "nb": "Grunnbeløpet ved oppstart gjelder for hele perioden",
+        "en": "The G at the start applies for the whole period"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": true,
+          "unit": "boolean",
+          "validFrom": "2024-07-01",
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/nav/rundskriv/r14-00",
+          "sourceQuote": "Grunnbeløpet som gjelder ved første uttak, gjelder for hele stønadsperioden til vedkommende.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "beregning.basisFixedDuringPeriod",
+      "label": {
+        "nb": "Grunnlaget endres ikke i løpet av perioden",
+        "en": "The basis does not change during the period"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": true,
+          "unit": "boolean",
+          "validFrom": "2024-07-01",
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/1997-02-28-19/kap14",
+          "sourceQuote": "Foreldrepenger beregnes på tidspunktet vedkommendes uttak tar til. Foreldrepengegrunnlaget endres ikke i løpet av stønadsperioden.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "beregning.employee.basisMonths",
+      "label": {
+        "nb": "Arbeidstaker: beregningsperiode",
+        "en": "Employee: calculation period"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": 3,
+          "unit": "months",
+          "validFrom": "2024-07-01",
+          "validTo": null,
+          "sourceUrl": "https://www.nav.no/foreldrepenger",
+          "sourceQuote": "Foreldrepengene dine regnes vanligvis ut fra gjennomsnittet av inntekten du har hatt i de 3 siste kalendermånedene før foreldrepengeperioden din starter.",
+          "checkedOn": "2026-12-07",
+          "note": "Converted to annual income. Legal basis: folketrygdloven §§ 8-28 and 8-30."
+        }
+      ]
+    },
+    {
+      "id": "beregning.employee.deviationThresholdPercent",
+      "label": {
+        "nb": "Arbeidstaker: avvik mot siste tolv måneder",
+        "en": "Employee: deviation from the last twelve months"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": 25,
+          "unit": "percent",
+          "validFrom": "2024-07-01",
+          "validTo": null,
+          "sourceUrl": "https://www.nav.no/foreldrepenger",
+          "sourceQuote": "Hvis forskjellen er mindre eller lik 25 % benyttes de 3 siste kalendermånedene.",
+          "checkedOn": "2026-12-07",
+          "note": "If the deviation is larger, NAV sets the basis by assessment (folketrygdloven § 8-30). Fibr0 warns the user and cannot predict the result."
+        }
+      ]
+    },
+    {
+      "id": "beregning.employee.excludedIncome",
+      "label": {
+        "nb": "Arbeidstaker: inntekt som ikke tas med",
+        "en": "Employee: income that is not included"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": [
+            "overtime",
+            "holidayPay"
+          ],
+          "unit": "list",
+          "validFrom": "2024-07-01",
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/1997-02-28-19/kap8",
+          "sourceQuote": "Lønn for overtid tas ikke med. [...] Feriepenger tas ikke med.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "beregning.selfEmployed.basisYears",
+      "label": {
+        "nb": "Selvstendig næringsdrivende: beregningsperiode",
+        "en": "Self-employed: calculation period"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": 3,
+          "unit": "years",
+          "validFrom": "2024-07-01",
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/1997-02-28-19/kap8",
+          "sourceQuote": "Sykepengegrunnlaget skal svare til den pensjonsgivende årsinntekten som beregnes på grunnlag av gjennomsnittet av den pensjonsgivende årsinntekten som er fastsatt for de tre siste årene.",
+          "checkedOn": "2026-12-07",
+          "note": "Each year is adjusted to the G that applies at the start of the benefit."
+        }
+      ]
+    },
+    {
+      "id": "beregning.selfEmployed.incomeAbove6G",
+      "label": {
+        "nb": "Selvstendig næringsdrivende: inntekt over 6G i det enkelte året",
+        "en": "Self-employed: income above 6G in a single year"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": {
+            "between6GAnd12G": "oneThirdCounts",
+            "above12G": "notCounted"
+          },
+          "unit": "table",
+          "validFrom": "2024-07-01",
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/1997-02-28-19/kap8",
+          "sourceQuote": "Ved beregningen skal det for det enkelte året bare tas med en tredel av inntekten mellom seks og tolv ganger grunnbeløpet. Inntekt over tolv ganger grunnbeløpet tas ikke med.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "beregning.selfEmployed.coveragePercent",
+      "label": {
+        "nb": "Selvstendig næringsdrivende: dekning av grunnlaget",
+        "en": "Self-employed: share of the basis covered"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": 100,
+          "unit": "percent",
+          "validFrom": "2024-07-01",
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/1997-02-28-19/kap14",
+          "sourceQuote": "Foreldrepenger til selvstendig næringsdrivende ytes likevel med 100 prosent av beregningsgrunnlaget.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "beregning.freelancer.basisMonths",
+      "label": {
+        "nb": "Frilanser: beregningsperiode",
+        "en": "Freelancer: calculation period"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": 3,
+          "unit": "months",
+          "validFrom": "2024-07-01",
+          "validTo": null,
+          "sourceUrl": "https://www.nav.no/foreldrepenger",
+          "sourceQuote": "Er du frilanser blir foreldrepengene dine vanligvis regnet ut fra gjennomsnittet av inntekten du har hatt i de 3 siste hele kalendermånedene før du starter foreldrepengeperioden din.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "beregning.combined.employeeAndFreelancer",
+      "label": {
+        "nb": "Arbeidstaker og frilanser",
+        "en": "Employee and freelancer"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": {
+            "method": "sumOfEachOverLastThreeMonths",
+            "above6G": "employeeIncomeFirst"
+          },
+          "unit": "table",
+          "validFrom": "2024-07-01",
+          "validTo": null,
+          "sourceUrl": "https://www.nav.no/foreldrepenger",
+          "sourceQuote": "Inntekten din som arbeidstaker og inntekten din som frilanser de tre siste månedene beregnes hver for seg, og legges sammen til ett beløp.",
+          "checkedOn": "2026-12-07",
+          "note": "Above 6G, employee income is counted first and freelance income fills the rest up to 6G."
+        }
+      ]
+    },
+    {
+      "id": "beregning.combined.employeeAndSelfEmployed",
+      "label": {
+        "nb": "Arbeidstaker og selvstendig næringsdrivende",
+        "en": "Employee and self-employed"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": "selfEmployedIsThreeYearAverageMinusEmployeeIncome",
+          "unit": "code",
+          "validFrom": "2024-07-01",
+          "validTo": null,
+          "sourceUrl": "https://www.nav.no/foreldrepenger",
+          "sourceQuote": "Derfor må vi finne differansen mellom inntekten du har som arbeidstaker og alle inntektene du hadde de tre ligningsårene. Det er denne differansen som vanligvis regnes som næringsinntekt.",
+          "checkedOn": "2026-12-07",
+          "note": "The difference can be zero. Legal basis: folketrygdloven § 8-41."
+        }
+      ]
+    },
+    {
+      "id": "beregning.basisFromAap",
+      "label": {
+        "nb": "Grunnlag ved arbeidsavklaringspenger",
+        "en": "Basis when receiving arbeidsavklaringspenger"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": "equalsAapIncludingChildSupplement",
+          "unit": "code",
+          "validFrom": "2024-07-01",
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/1997-02-28-19/kap14",
+          "sourceQuote": "Til et medlem som mottar arbeidsavklaringspenger når stønadsperioden for foreldrepenger starter, skal utbetalte arbeidsavklaringspenger inkludert barnetillegg regnes med i beregningsgrunnlaget.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "beregning.basisFromDagpenger",
+      "label": {
+        "nb": "Grunnlag ved dagpenger",
+        "en": "Basis when receiving dagpenger"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": "equalsDagpengerPlusAnyWorkIncome",
+          "unit": "code",
+          "validFrom": "2024-07-01",
+          "validTo": null,
+          "sourceUrl": "https://www.nav.no/foreldrepenger",
+          "sourceQuote": "Foreldrepengene blir det samme som du får i dagpenger. Hvis du har arbeidsinntekt i tillegg til dagpengene, beregner vi foreldrepengene dine ut fra dagpengene og arbeidsinntekten din.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "beregning.motherOnDagpengerBestSixOfTen",
+      "label": {
+        "nb": "Mor på dagpenger: de beste seks av de siste ti månedene",
+        "en": "Mother on dagpenger: the best six of the last ten months"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": true,
+          "unit": "boolean",
+          "validFrom": "2024-07-01",
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/1997-02-28-19/kap14",
+          "sourceQuote": "skal beregningsgrunnlaget fastsettes ut fra inntekten i de beste seks av de siste ti kalendermånedene før hennes uttak tar til",
+          "checkedOn": "2026-12-07",
+          "note": "Used if it gives a higher basis. Applies to the birth mother only."
+        }
+      ]
+    },
+    {
+      "id": "beregning.militaryServiceMinimumG",
+      "label": {
+        "nb": "Laveste grunnlag etter militærtjeneste",
+        "en": "Minimum basis after military service"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": 3,
+          "unit": "G",
+          "validFrom": "2024-07-01",
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/1997-02-28-19/kap14",
+          "sourceQuote": "skal beregningsgrunnlaget minst svare til en årsinntekt på tre ganger grunnbeløpet, dersom tjenesten har vart eller var ment å vare mer enn 28 dager.",
+          "checkedOn": "2026-12-07"
+        }
+      ]
+    }
+  ]
+}
