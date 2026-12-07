@@ -162,21 +162,46 @@ Done 2026-12-07. 80 rules (114 dated values) from 22 official pages, each with a
 Verification (2026-12-07): `npm run validate:data` -> "10 data file(s) valid"; `npm run check:sources` -> "114 rule values checked, 0 rules without source", sources.json up to date (22 pages); `npm run check:sources:live` -> "22 source pages requested, 0 dead links", "0 quotes not found on their page"; `npm test` -> 22 pass, including quota sums for birth and adoption at both rates.
 
 ## Phase 3: Engine: entitlement and calculation basis
-Status: Not started
+Status: Complete
 
-- [ ] `js/engine/rules.js`: load rule JSON and resolve the version valid for a given birth/takeover date.
-- [ ] `js/engine/household.js`: define and validate the input model. Fields: due or birth date (or takeover date), birth or adoption, number of children, premature (weeks early), household type (two parents / single), and per parent: role (mother, father, co-mother, adoptive parent), income type, annual income by source, months worked in the last ten, employer covers pay above 6G (yes/no, weeks), holiday days per year, part-time preference range, earliest/latest return-to-work wishes, barnehage start month. No identifying fields.
-- [ ] `js/engine/entitlement.js`: decide per parent whether foreldrepenger is earned; derive the case (both entitled, only mother, only father/co-mother, single parent, none: engangsstønad) and return the reasons with rule ids.
-- [ ] `js/engine/basis.js`: calculation basis per parent for each income type, capped at 6G, with employer top-up handled as a separate employer-paid amount.
-- [ ] `js/engine/quota.js`: weeks available per case, coverage level, multiples, adoption and premature extension, including the with/without activity requirement split.
-- [ ] Unit tests in `tests/engine/` for every case above, with at least one fixture per family situation taken from an example on nav.no where one exists (store the example URL in the fixture).
+- [x] `js/engine/rules.js`: load rule JSON and resolve the version valid for a given birth/takeover date.
+- [x] `js/engine/household.js`: define and validate the input model. Fields: due or birth date (or takeover date), birth or adoption, number of children, premature (weeks early), household type (two parents / single), and per parent: role (mother, father, co-mother, adoptive parent), income type, annual income by source, months worked in the last ten, employer covers pay above 6G (yes/no, weeks), holiday days per year, part-time preference range, earliest/latest return-to-work wishes, barnehage start month. No identifying fields.
+- [x] `js/engine/entitlement.js`: decide per parent whether foreldrepenger is earned; derive the case (both entitled, only mother, only father/co-mother, single parent, none: engangsstønad) and return the reasons with rule ids.
+- [x] `js/engine/basis.js`: calculation basis per parent for each income type, capped at 6G, with employer top-up handled as a separate employer-paid amount.
+- [x] `js/engine/quota.js`: weeks available per case, coverage level, multiples, adoption and premature extension, including the with/without activity requirement split.
+- [x] Unit tests in `tests/engine/` for every case above, with at least one fixture per family situation taken from an example on nav.no where one exists (store the example URL in the fixture).
 
 ### Verification Plan
 - `npm test` exits 0 with tests named for each case: `both-entitled`, `only-mother`, `only-father`, `single-parent`, `engangsstonad`, `adoption`, `twins`, `triplets`, `premature`, `self-employed`, `freelance`, `mixed-income`, `dagpenger-basis`, `above-6g-with-topup`, `above-6g-without-topup`.
-- `node --test --experimental-test-coverage tests/engine` reports line coverage of at least 90% for `js/engine/`.
+- `npm run test:coverage` exits 0; it fails below 90% line or 80% branch coverage for `js/engine/`.
 
 ### Phase Summary
-_(write when phase completes)_
+Done 2026-12-07. Modules in `js/engine/` (all pure, no DOM, no I/O):
+- `dates.js`: ISO date helpers; `benefitDaysBetween(from, to)` and `addBenefitDays(from, n)` count Monday to Friday.
+- `rules.js`: `loadRules(readJson)` / `createRules(files)`; `rules.get(id, { birthOrTakeover, date, incomeYear })` returns the value with its source; `rules.g(date)`; `rules.proposed(id)` (warnings only). Income-year rules fall back to the latest adopted year with `fallback: true`.
+- `household.js`: `validateHousehold(h)` returns `{ ok, errors: [{ path, code }] }`. Unknown fields are rejected, and no field accepts free text.
+- `basis.js`: `calculationBasis(parent, rules, { birthOrTakeover, startDate })`.
+- `entitlement.js`: `assessEntitlement(household, rules, startDates?)` returns `{ case, parents, engangsstonad, warnings }`.
+- `quota.js`: `quotaFor(case, household, rules, "full" | "reduced")` returns buckets of benefit days with owner and activity-requirement flags.
+
+**Household shape** (see `tests/engine/helpers.mjs` for a builder): `{ event: { type, dueDate | takeoverDate, birthDate?, children }, householdType, parents: [{ role, monthsWithIncomeLast10, income: { employee?, freelance?, selfEmployedLastThreeYears?, dagpenger?, aap? }, ...options }], barnehageStart?, taxZone? }`. Roles are `mother`, `father`, `coMother`; the non-mother is called the *partner* in the engine.
+
+**Cases:** `bothEntitled`, `onlyMother`, `onlyPartner`, `soleMother`, `solePartner`, `none`, `unsupported`. Bucket ids: `beforeBirth`, `motherQuota`, `partnerQuota`, `shared`, `wholePeriod`, `withoutActivityRequirement`, `withActivityRequirement`, `multiples`, `premature`.
+
+**Interpretations made (each is the stricter reading and raises a warning code):**
+- "Born before pregnancy week 33" = more than 8 weeks before the due date. Births 7 to 8 weeks early get `prematureBorderline` and no extension. The extension is the weekdays from birth to the due date (NAV circular: five days a week).
+- How premature days are split between parents is not in the sources: they are treated like shared days (`prematureDaysTreatedAsShared`).
+- Days before birth that fall after the actual birth lapse. A birth after the due date gets `bornAfterDueDate` and no adjustment.
+- Engangsstønad goes to a mother without the right (also when only the partner is entitled). For a father or co-mother alone it is marked `certain: false`.
+
+**Known limitations:**
+- Two parents with no `mother` role (two fathers) return `unsupported`: NAV splits the period differently for surrogacy with stepchild adoption and for joint adoption, and those rules are not in the data.
+- Self-employed income is not lifted to today's G year by year as NAV does, so that basis is slightly low (note `selfEmployedYearsNotAdjustedForG`).
+- The mother-on-uføretrygd rule (more days without activity requirement when only the partner is entitled) is a warning only; Fibr0 does not ask about disability benefits.
+- Inputs are annual amounts stated by the user; NAV uses reported income for the last three months. A stated 12-month income that differs by more than 25 % raises `incomeDeviatesFromLast12Months`.
+- When no plan exists yet, the G date defaults to three weeks before the due date for the mother and the birth or takeover date for the partner. Phase 4 must pass each parent's real first day of benefit.
+
+Verification (2026-12-07): `npm run test:coverage` -> 53 pass, 0 fail; `js/engine/` coverage 99.6 % lines, 98.1 % branches. All 15 named cases are present, with totals matching NAV's published tables (49w / 61w1d, twins 66w / 82w2d, triplets 95w / 118w4d, father-only 30+10 and 42w1d+10 weeks) and NAV's worked example for employee plus self-employed income.
 
 ## Phase 4: Engine: plan model, validator, pay and tax
 Status: Not started

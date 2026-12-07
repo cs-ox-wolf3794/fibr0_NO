@@ -1,0 +1,137 @@
+// The household input model and its validation.
+//
+// Privacy by construction: only the fields listed here are accepted, and every one is a number,
+// a date, a yes/no or a fixed choice. There is nowhere to put a name, an ID number, a phone
+// number, an address or any other free text, and unknown fields are rejected.
+
+import { isIsoDate, daysBetween } from './dates.js';
+
+export const ROLES = ['mother', 'father', 'coMother'];
+export const EVENT_TYPES = ['birth', 'adoption'];
+export const HOUSEHOLD_TYPES = ['twoParents', 'single'];
+export const TAX_ZONES = ['standard', 'finnmarkAndNordTroms'];
+export const INCOME_SOURCES = ['employee', 'freelance', 'selfEmployedLastThreeYears', 'dagpenger', 'aap'];
+
+const MAX_INCOME = 100_000_000;
+const MAX_CHILDREN = 6;
+
+const isPlainObject = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
+const isAmount = (x) => typeof x === 'number' && Number.isFinite(x) && x >= 0 && x <= MAX_INCOME;
+const isIntIn = (x, lo, hi) => Number.isInteger(x) && x >= lo && x <= hi;
+const isYearMonth = (s) => typeof s === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(s);
+
+function checker(errors) {
+  const fail = (path, code) => errors.push({ path, code });
+  const onlyKeys = (obj, allowed, path) => {
+    for (const key of Object.keys(obj)) if (!allowed.includes(key)) fail(`${path}${key}`, 'unknownField');
+  };
+  return { fail, onlyKeys };
+}
+
+function validateParent(p, path, errors) {
+  const { fail, onlyKeys } = checker(errors);
+  if (!isPlainObject(p)) return fail(path, 'notAnObject');
+  onlyKeys(p, [
+    'role', 'monthsWithIncomeLast10', 'income', 'incomeLast12Months', 'militaryServiceInEarningPeriod',
+    'employerTopUpAbove6G', 'employerPaysCareLeave', 'holidayDaysPerYear', 'holidayPayPercent',
+    'partTime', 'returnToWork',
+  ], `${path}.`);
+
+  if (!ROLES.includes(p.role)) fail(`${path}.role`, 'invalidChoice');
+  if (!isIntIn(p.monthsWithIncomeLast10, 0, 10)) fail(`${path}.monthsWithIncomeLast10`, 'outOfRange');
+
+  if (!isPlainObject(p.income)) fail(`${path}.income`, 'notAnObject');
+  else {
+    onlyKeys(p.income, INCOME_SOURCES, `${path}.income.`);
+    for (const key of ['employee', 'freelance', 'dagpenger', 'aap']) {
+      if (p.income[key] !== undefined && !isAmount(p.income[key])) fail(`${path}.income.${key}`, 'invalidAmount');
+    }
+    const years = p.income.selfEmployedLastThreeYears;
+    if (years !== undefined && !(Array.isArray(years) && years.length === 3 && years.every(isAmount))) {
+      fail(`${path}.income.selfEmployedLastThreeYears`, 'needsThreeAmounts');
+    }
+    if (p.income.dagpenger !== undefined && p.income.aap !== undefined) fail(`${path}.income`, 'dagpengerAndAapTogether');
+  }
+
+  if (p.incomeLast12Months !== undefined && !isAmount(p.incomeLast12Months)) fail(`${path}.incomeLast12Months`, 'invalidAmount');
+  for (const key of ['militaryServiceInEarningPeriod', 'employerTopUpAbove6G', 'employerPaysCareLeave']) {
+    if (p[key] !== undefined && typeof p[key] !== 'boolean') fail(`${path}.${key}`, 'notYesNo');
+  }
+  if (p.holidayDaysPerYear !== undefined && !isIntIn(p.holidayDaysPerYear, 0, 40)) fail(`${path}.holidayDaysPerYear`, 'outOfRange');
+  if (p.holidayPayPercent !== undefined && !(typeof p.holidayPayPercent === 'number' && p.holidayPayPercent >= 0 && p.holidayPayPercent <= 20)) {
+    fail(`${path}.holidayPayPercent`, 'outOfRange');
+  }
+
+  if (p.partTime !== undefined) {
+    if (!isPlainObject(p.partTime)) fail(`${path}.partTime`, 'notAnObject');
+    else {
+      onlyKeys(p.partTime, ['minWorkPercent', 'maxWorkPercent'], `${path}.partTime.`);
+      const { minWorkPercent: lo, maxWorkPercent: hi } = p.partTime;
+      if (!isIntIn(lo, 0, 99) || !isIntIn(hi, 0, 99) || lo > hi) fail(`${path}.partTime`, 'invalidRange');
+    }
+  }
+  if (p.returnToWork !== undefined) {
+    if (!isPlainObject(p.returnToWork)) fail(`${path}.returnToWork`, 'notAnObject');
+    else {
+      onlyKeys(p.returnToWork, ['earliest', 'latest'], `${path}.returnToWork.`);
+      const { earliest, latest } = p.returnToWork;
+      if (earliest !== undefined && !isIsoDate(earliest)) fail(`${path}.returnToWork.earliest`, 'invalidDate');
+      if (latest !== undefined && !isIsoDate(latest)) fail(`${path}.returnToWork.latest`, 'invalidDate');
+      if (isIsoDate(earliest) && isIsoDate(latest) && earliest > latest) fail(`${path}.returnToWork`, 'invalidRange');
+    }
+  }
+  return undefined;
+}
+
+// Returns { ok, errors: [{ path, code }] }. Does not change the input.
+export function validateHousehold(h) {
+  const errors = [];
+  const { fail, onlyKeys } = checker(errors);
+  if (!isPlainObject(h)) return { ok: false, errors: [{ path: '', code: 'notAnObject' }] };
+  onlyKeys(h, ['event', 'householdType', 'parents', 'barnehageStart', 'taxZone'], '');
+
+  const e = h.event;
+  if (!isPlainObject(e)) fail('event', 'notAnObject');
+  else {
+    onlyKeys(e, ['type', 'dueDate', 'birthDate', 'takeoverDate', 'children'], 'event.');
+    if (!EVENT_TYPES.includes(e.type)) fail('event.type', 'invalidChoice');
+    if (!isIntIn(e.children, 1, MAX_CHILDREN)) fail('event.children', 'outOfRange');
+    if (e.type === 'birth') {
+      if (!isIsoDate(e.dueDate)) fail('event.dueDate', 'invalidDate');
+      if (e.birthDate !== undefined && !isIsoDate(e.birthDate)) fail('event.birthDate', 'invalidDate');
+      if (e.takeoverDate !== undefined) fail('event.takeoverDate', 'notForBirth');
+      if (isIsoDate(e.dueDate) && isIsoDate(e.birthDate) && Math.abs(daysBetween(e.birthDate, e.dueDate)) > 140) {
+        fail('event.birthDate', 'tooFarFromDueDate');
+      }
+    } else if (e.type === 'adoption') {
+      if (!isIsoDate(e.takeoverDate)) fail('event.takeoverDate', 'invalidDate');
+      if (e.dueDate !== undefined) fail('event.dueDate', 'notForAdoption');
+      if (e.birthDate !== undefined) fail('event.birthDate', 'notForAdoption');
+    }
+  }
+
+  if (!HOUSEHOLD_TYPES.includes(h.householdType)) fail('householdType', 'invalidChoice');
+  if (!Array.isArray(h.parents)) fail('parents', 'notAList');
+  else {
+    const expected = h.householdType === 'single' ? 1 : 2;
+    if (HOUSEHOLD_TYPES.includes(h.householdType) && h.parents.length !== expected) fail('parents', 'wrongNumberOfParents');
+    h.parents.forEach((p, i) => validateParent(p, `parents[${i}]`, errors));
+    const roles = h.parents.map((p) => p?.role);
+    // Two parents at a birth: exactly one is the birth mother. A single parent may be either.
+    const mothers = roles.filter((r) => r === 'mother').length;
+    if (e?.type === 'birth' && h.householdType === 'twoParents' && mothers !== 1) fail('parents', 'birthNeedsOneMother');
+  }
+
+  if (h.barnehageStart !== undefined && !isYearMonth(h.barnehageStart)) fail('barnehageStart', 'invalidMonth');
+  if (h.taxZone !== undefined && !TAX_ZONES.includes(h.taxZone)) fail('taxZone', 'invalidChoice');
+
+  return { ok: errors.length === 0, errors };
+}
+
+// The date that selects rule versions: birth date if known, else due date; takeover date for adoption.
+export function eventDate(h) {
+  return h.event.type === 'adoption' ? h.event.takeoverDate : (h.event.birthDate ?? h.event.dueDate);
+}
+
+export const motherOf = (h) => h.parents.find((p) => p.role === 'mother');
+export const partnerOf = (h) => h.parents.find((p) => p.role !== 'mother');

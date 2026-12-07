@@ -13,7 +13,8 @@
     "validate:data": "node scripts/validate-data.mjs",
     "serve": "node scripts/serve.mjs",
     "check:sources": "node scripts/check-sources.mjs && node scripts/build-sources.mjs --check",
-    "check:sources:live": "node scripts/check-sources.mjs --quotes"
+    "check:sources:live": "node scripts/check-sources.mjs --quotes",
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-include=js/engine/** --test-coverage-lines=90 --test-coverage-branches=80 \"tests/**/*.test.mjs\""
   },
   "devDependencies": {
     "@playwright/test": "^1.49.0",
