@@ -140,6 +140,7 @@
       "url": "https://lovdata.no/lov/1998-06-26-41",
       "publisher": "Lovdata",
       "ruleIds": [
+        "kontantstotte.adoptedChildren",
         "kontantstotte.membershipYears"
       ],
       "lastCheckedOn": "2026-12-07"

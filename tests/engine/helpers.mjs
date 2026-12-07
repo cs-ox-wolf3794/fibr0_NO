@@ -33,3 +33,30 @@ export const single = (parent, event = {}) => ({
 export const notEarned = { monthsWithIncomeLast10: 2, income: { employee: 40_000 } };
 
 export const bucketDays = (quota) => Object.fromEntries(quota.buckets.map((b) => [b.id, b.days]));
+
+// --- plan building -----------------------------------------------------------------------
+import { addDays as _addDays, addBenefitDays as _addBenefitDays, isBenefitDay as _isBenefitDay } from '../../js/engine/dates.js';
+
+// A benefit segment of `days` weekdays starting at `from` (graded segments stretch accordingly).
+export function benefitSeg(parent, bucket, from, days, benefitPercent = 100) {
+  const weekdays = Math.round(days * 100 / benefitPercent);
+  return { parent, type: 'benefit', bucket, benefitPercent, from, to: _addDays(_addBenefitDays(from, weekdays), -1) };
+}
+export const other = (parent, type, from, weekdays) => ({ parent, type, from, to: _addDays(_addBenefitDays(from, weekdays), -1) });
+// The first weekday after a segment.
+export function after(seg) {
+  let d = _addDays(seg.to, 1);
+  while (!_isBenefitDay(d)) d = _addDays(d, 1);
+  return d;
+}
+
+// The plain plan for the default household (due Wednesday 10 March 2027): the mother takes the
+// three weeks before, her quota and the whole shared period; the partner then takes the quota.
+export function standardPlan(rate = 'full') {
+  const q = rate === 'full' ? { quota: 75, shared: 80 } : { quota: 95, shared: 101 };
+  const before = benefitSeg('mother', 'beforeBirth', '2027-02-17', 15);
+  const mq = benefitSeg('mother', 'motherQuota', '2027-03-10', q.quota);
+  const sh = benefitSeg('mother', 'shared', after(mq), q.shared);
+  const pq = benefitSeg('partner', 'partnerQuota', after(sh), q.quota);
+  return { rate, segments: [before, mq, sh, pq] };
+}

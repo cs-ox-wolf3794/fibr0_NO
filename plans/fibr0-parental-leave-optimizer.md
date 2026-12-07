@@ -204,15 +204,15 @@ Done 2026-12-07. Modules in `js/engine/` (all pure, no DOM, no I/O):
 Verification (2026-12-07): `npm run test:coverage` -> 53 pass, 0 fail; `js/engine/` coverage 99.6 % lines, 98.1 % branches. All 15 named cases are present, with totals matching NAV's published tables (49w / 61w1d, twins 66w / 82w2d, triplets 95w / 118w4d, father-only 30+10 and 42w1d+10 weeks) and NAV's worked example for employee plus self-employed income.
 
 ## Phase 4: Engine: plan model, validator, pay and tax
-Status: Not started
+Status: Complete
 
-- [ ] `js/engine/plan.js`: a plan is a list of dated segments per parent; segment types: foreldrepenger (quota type, percentage), work (percentage), holiday, unpaid leave, omsorgspermisjon, kontantstøtte period. No segment type exists for sick leave.
-- [ ] `js/engine/validate.js`: reject any plan that breaks a rule: mandatory weeks, quota ownership, activity requirement, grading limits, simultaneous-leave limits, latest-use date, holiday entitlement, unpaid-leave limits, kontantstøtte age window and barnehage conflict. Each violation returns the rule id and source URL.
-- [ ] `js/engine/pay.js`: per-month and total household gross: NAV foreldrepenger, employer top-up, salary for worked share, feriepenger effects (including the reduced feriepenger from NAV in the following year), kontantstøtte, engangsstønad.
-- [ ] `js/engine/tax.js`: estimated net per parent per income year from `tax.json`; output flagged `estimate: true`.
-- [ ] `js/engine/daysoff.js`: count days at home per parent and for the household, split into paid by NAV, paid holiday, public holidays and unpaid; count days with both parents home.
-- [ ] `js/engine/explain.js`: turn a plan into ordered lines "what, when, how much, which rule, source URL" plus a checklist of what to apply for at NAV and what to agree with the employer.
-- [ ] Unit tests: one valid and one invalid plan per validator rule; pay tests cross-checked against worked examples from nav.no where available.
+- [x] `js/engine/plan.js`: a plan is a list of dated segments per parent; segment types: foreldrepenger (quota type, percentage), work (percentage), holiday, unpaid leave, omsorgspermisjon, kontantstøtte period. No segment type exists for sick leave.
+- [x] `js/engine/validate.js`: reject any plan that breaks a rule: mandatory weeks, quota ownership, activity requirement, grading limits, simultaneous-leave limits, latest-use date, holiday entitlement, unpaid-leave limits, kontantstøtte age window and barnehage conflict. Each violation returns the rule id and source URL.
+- [x] `js/engine/pay.js`: per-month and total household gross: NAV foreldrepenger, employer top-up, salary for worked share, feriepenger effects (including the reduced feriepenger from NAV in the following year), kontantstøtte, engangsstønad.
+- [x] `js/engine/tax.js`: estimated net per parent per income year from `tax.json`; output flagged `estimate: true`.
+- [x] `js/engine/daysoff.js`: count days at home per parent and for the household, split into paid by NAV, paid holiday, public holidays and unpaid; count days with both parents home.
+- [x] `js/engine/explain.js`: turn a plan into ordered lines "what, when, how much, which rule, source URL" plus a checklist of what to apply for at NAV and what to agree with the employer.
+- [x] Unit tests: one valid and one invalid plan per validator rule; pay tests cross-checked against worked examples from nav.no where available.
 
 ### Verification Plan
 - `npm test` exits 0, including a test asserting `Object.keys(SEGMENT_TYPES)` contains no sick-leave type.
@@ -220,7 +220,30 @@ Status: Not started
 - Coverage for `js/engine/` stays at or above 90%.
 
 ### Phase Summary
-_(write when phase completes)_
+Done 2026-12-07. New modules in `js/engine/`:
+- `plan.js`: the plan model, `createContext(household, rules)` (entitlement, both quotas, public-holiday lookup; build it once per household), `timeline(plan, from, to)`.
+- `validate.js`: `validatePlan(plan, ctx)` returns `{ ok, violations: [{ code, ruleId, sourceUrl, ... }], usage }`; also `kontantstotteWindow(ctx)` and `holidayAllowance(ctx, parent)`.
+- `pay.js`: `computePay(plan, ctx, { fromYear, toYear })` returns gross, estimated net, per-parent and per-month figures over whole calendar years.
+- `tax.js`: `estimateTax(income, { year, selfEmployedOnly, taxZone }, rules)`.
+- `daysoff.js`: `countDaysOff(plan, ctx, { from, to })`.
+- `explain.js`: `explainPlan(plan, ctx)` returns `{ lines, checklist }`, each item citing rules with links.
+
+**Plan shape:** `{ rate: "full" | "reduced", segments: [{ parent: "mother" | "partner", type, from, to, bucket?, benefitPercent? }], kontantstotteMonths?: ["YYYY-MM"] }`. Dates are inclusive. Segment types are `benefit`, `holiday`, `unpaidLeave`, `careLeave`; a weekday with no segment is a working day. There is no "work" segment (part-time work is a benefit segment below 100 %) and kontantstøtte is a list of months on the plan, not a segment. No sick-leave type exists and unknown types are rejected.
+
+**New input:** `parents[].activityPercent` (0 to 100): the share of full time the parent works or studies when not on leave. For the mother it decides the activity requirement. Default 100 when she is entitled, 0 when she is not (so a father-only household must state it to use the days with activity requirement).
+
+**New rule in the data:** `kontantstotte.adoptedChildren` (seven months from the month after the full-rate period would end), quote verified live.
+
+**Modelling choices (the UI should show the ones marked as notes):**
+- Pay is counted over whole calendar years so plans compare on equal terms and tax can be estimated per income year. Phase 5 must use the same years for every candidate.
+- A holiday day is paid like a working day. Salary the employer does not pay during leave lowers the next year's holiday pay; that loss, and the 10.2 % holiday pay from NAV for the first 12 or 15 weeks, are booked in the last year of the window.
+- The employer's top-up above 6G is assumed to follow the chosen coverage rate (note `employerTopUpAssumedToFollowCoverageRate`).
+- Tax: standard deductions only; years without adopted rates use the latest adopted year (`usesEarlierYearTaxRates`). The special deduction for Finnmark and Nord-Troms is not modelled, only the lower rate.
+- Strict readings in the validator: holiday or unpaid leave for the mother does not count as activity; unpaid leave must start on the weekday after the parent's own leave or after the household's last benefit day; care leave must fall between two weeks before the due date and six weeks after the birth; kontantstøtte is only counted for months before barnehage starts; all benefit before the birth must be at 100 %.
+- When only the partner is entitled, the running loss of days while the mother is not in activity is not modelled day by day: with no stated activity those days cannot be used at all.
+- Holiday allowance defaults to 21 working days (25 virkedager) and accumulates across years, because holiday not taken during leave carries over.
+
+Verification (2026-12-07): `npm run test:coverage` -> 79 pass, 0 fail; engine coverage 99.7 % lines, 98.3 % branches. `tests/engine/validate.test.mjs` asserts the segment types are exactly benefit, careLeave, holiday, unpaidLeave and that sickLeave, sykepenger and svangerskapspenger segments are rejected. `tests/engine/validate.property.test.mjs` (seed 20261207, 1 000 plans over six households): 225 accepted, 775 rejected; every accepted plan stayed within each bucket and the total period, and every explain line and checklist item cited an existing rule with an https link. Tax worked example for 600 000 kr on 2026 rates: 144 183 kr.
 
 ## Phase 5: Optimizer
 Status: Not started

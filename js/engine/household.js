@@ -34,7 +34,7 @@ function validateParent(p, path, errors) {
   onlyKeys(p, [
     'role', 'monthsWithIncomeLast10', 'income', 'incomeLast12Months', 'militaryServiceInEarningPeriod',
     'employerTopUpAbove6G', 'employerPaysCareLeave', 'holidayDaysPerYear', 'holidayPayPercent',
-    'partTime', 'returnToWork',
+    'partTime', 'returnToWork', 'activityPercent',
   ], `${path}.`);
 
   if (!ROLES.includes(p.role)) fail(`${path}.role`, 'invalidChoice');
@@ -61,6 +61,10 @@ function validateParent(p, path, errors) {
   if (p.holidayPayPercent !== undefined && !(typeof p.holidayPayPercent === 'number' && p.holidayPayPercent >= 0 && p.holidayPayPercent <= 20)) {
     fail(`${path}.holidayPayPercent`, 'outOfRange');
   }
+
+  // Share of full time the parent will be working or studying when not on leave. For the mother
+  // this decides whether the partner meets the activity requirement.
+  if (p.activityPercent !== undefined && !isIntIn(p.activityPercent, 0, 100)) fail(`${path}.activityPercent`, 'outOfRange');
 
   if (p.partTime !== undefined) {
     if (!isPlainObject(p.partTime)) fail(`${path}.partTime`, 'notAnObject');

@@ -4,11 +4,17 @@
   "rules": [
     {
       "id": "kontantstotte.ageWindow",
-      "label": { "nb": "Barnets alder for kontantstøtte", "en": "Child's age window for kontantstøtte" },
+      "label": {
+        "nb": "Barnets alder for kontantstøtte",
+        "en": "Child's age window for kontantstøtte"
+      },
       "appliesBy": "calendarDate",
       "versions": [
         {
-          "value": { "fromMonth": 13, "toMonth": 19 },
+          "value": {
+            "fromMonth": 13,
+            "toMonth": 19
+          },
           "unit": "months",
           "validFrom": null,
           "validTo": null,
@@ -21,7 +27,10 @@
     },
     {
       "id": "kontantstotte.maxMonths",
-      "label": { "nb": "Maksimalt antall måneder med kontantstøtte", "en": "Maximum months of kontantstøtte" },
+      "label": {
+        "nb": "Maksimalt antall måneder med kontantstøtte",
+        "en": "Maximum months of kontantstøtte"
+      },
       "appliesBy": "calendarDate",
       "versions": [
         {
@@ -45,12 +54,36 @@
       "versions": [
         {
           "value": [
-            { "maxHoursPerWeek": 0, "percent": 100, "amount": 7500 },
-            { "maxHoursPerWeek": 8, "percent": 80, "amount": 6000 },
-            { "maxHoursPerWeek": 16, "percent": 60, "amount": 4500 },
-            { "maxHoursPerWeek": 24, "percent": 40, "amount": 3000 },
-            { "maxHoursPerWeek": 32, "percent": 20, "amount": 1500 },
-            { "maxHoursPerWeek": null, "percent": 0, "amount": 0 }
+            {
+              "maxHoursPerWeek": 0,
+              "percent": 100,
+              "amount": 7500
+            },
+            {
+              "maxHoursPerWeek": 8,
+              "percent": 80,
+              "amount": 6000
+            },
+            {
+              "maxHoursPerWeek": 16,
+              "percent": 60,
+              "amount": 4500
+            },
+            {
+              "maxHoursPerWeek": 24,
+              "percent": 40,
+              "amount": 3000
+            },
+            {
+              "maxHoursPerWeek": 32,
+              "percent": 20,
+              "amount": 1500
+            },
+            {
+              "maxHoursPerWeek": null,
+              "percent": 0,
+              "amount": 0
+            }
           ],
           "unit": "table",
           "validFrom": "2018-08-01",
@@ -79,6 +112,30 @@
           "sourceQuote": "Støttemottakeren må være bosatt i riket, og ha vært medlem i folketrygden i minst fem år. Dersom barnet bor sammen med begge foreldrene, må begge foreldrene ha vært medlem i folketrygden i fem år.",
           "checkedOn": "2026-12-07",
           "note": "NAV also counts membership periods from other EEA countries."
+        }
+      ]
+    },
+    {
+      "id": "kontantstotte.adoptedChildren",
+      "label": {
+        "nb": "Kontantstøtte for adopterte barn",
+        "en": "Kontantstøtte for adopted children"
+      },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": {
+            "startsMonthAfterFullRateBenefitPeriodEnds": true,
+            "months": 7,
+            "regardlessOfAgeWindow": true
+          },
+          "unit": "table",
+          "validFrom": null,
+          "validTo": null,
+          "sourceUrl": "https://lovdata.no/lov/1998-06-26-41",
+          "sourceQuote": "Kontantstøtte for adopterte barn utbetales fra og med kalendermåneden etter at stønadsperioden for fulle foreldrepenger etter folketrygdloven § 14-9 annet ledd er utløpt. [...] kan kontantstøtte for adopterte barn utbetales i syv måneder",
+          "checkedOn": "2026-12-07",
+          "note": "Counted from the takeover date plus the full-rate adoption period, whichever rate the parents chose. The child must be under school age."
         }
       ]
     }
