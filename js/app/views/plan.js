@@ -2,7 +2,8 @@
 // behind every line, and what has to be applied for or agreed.
 import { h, icon } from '../dom.js';
 import { t, tCode, sentence } from '../i18n.js';
-import { kr, num, num1, date, month as formatMonth } from '../format.js';
+import { kr, num, num1, date, weeks, month as formatMonth } from '../format.js';
+import { reconcilePlan } from '../../engine/reconcile.js';
 import { validatePlan } from '../../engine/validate.js';
 import { computePay } from '../../engine/pay.js';
 import { countDaysOff } from '../../engine/daysoff.js';
@@ -11,7 +12,7 @@ import { segmentWeekdays } from '../../engine/plan.js';
 import { button, linkButton, stat, notice, sourceLinks, toast } from '../components/controls.js';
 import { timeline, timelineLegend } from '../components/timeline.js';
 import { incomeChart } from '../components/chart.js';
-import { currentComputation, ruleLabeller, notNavNotice, needsAnswers, daysAtHome } from './shared.js';
+import { currentComputation, ruleLabeller, notNavNotice, needsAnswers, daysAtHome, parentDaysAtHome, ownerLabel } from './shared.js';
 
 export async function renderPlan(root, isCurrent, index) {
   const heading = h('h1', { tabindex: -1 }, t('plan.title'));
@@ -30,6 +31,61 @@ export async function renderPlan(root, isCurrent, index) {
   const violationText = (v) => tCode('violation', v.code, { ...v, role: v.parent && ctx.people[v.parent] ? roleOf(v.parent) : '' });
   const segmentWhat = (s) => (s.type === 'benefit' ? t('segment.benefitWithPercent', { percent: s.benefitPercent, bucket: t(`bucket.${s.bucket}`) }) : t(`segment.${s.type}`));
   let adjust = false;
+
+  // --- reconciliation: what the plan uses against what the household is entitled to ---
+  const table = (id, caption, head, body) => h('div', { class: 'scroll-x', tabindex: 0, role: 'group', 'aria-label': caption },
+    h('table', { id },
+      h('caption', { class: 'visually-hidden' }, caption),
+      h('thead', {}, h('tr', {}, head.map((text, i) => h('th', { scope: 'col', class: i === 0 ? '' : 'num' }, text)))),
+      h('tbody', {}, body.map((row) => h('tr', {}, row.map((text, i) => (i === 0 ? h('th', { scope: 'row' }, text) : h('td', { class: 'num' }, text))))))));
+  const reconciliation = (r, off) => {
+    const names = Object.keys(r.parents);
+    const perParent = (label, value) => [label, ...names.map((p) => value(r.parents[p], p))];
+    const refOf = (ruleId) => r.refs.filter((x) => x.ruleId === ruleId);
+    return h('section', { class: 'card', id: 'reconciliation', 'aria-labelledby': 'recon-h' },
+      h('h2', { id: 'recon-h' }, t('recon.title')),
+      h('p', { class: 'small muted' }, t('recon.help', { perWeek: r.daysPerWeek })),
+      h('div', { class: 'stats' },
+        stat(t('recon.rate'), r.coveragePercent, '%'),
+        h('div', { class: 'stat' }, h('span', { class: 'label' }, t('recon.period')), h('strong', {}, weeks(r.totals.entitledDays))),
+        h('div', { class: 'stat' }, h('span', { class: 'label' }, t('recon.used')), h('strong', {}, weeks(r.totals.usedDays))),
+        h('div', { class: 'stat' }, h('span', { class: 'label' }, t('recon.left')), h('strong', {}, weeks(r.totals.remainingDays))),
+        r.latestUseDate && h('div', { class: 'stat' }, h('span', { class: 'label' }, t('recon.deadline')), h('strong', {}, date(r.latestUseDate))),
+        r.lastBenefitDay && h('div', { class: 'stat' }, h('span', { class: 'label' }, t('recon.lastBenefit')), h('strong', {}, date(r.lastBenefitDay)))),
+      sourceLinks([...refOf(ctx.isBirth ? 'foreldrepenger.totalDays.birth' : 'foreldrepenger.totalDays.adoption'), ...refOf('foreldrepenger.latestUseYears')], labelOf),
+
+      h('h3', {}, t('recon.quotaTitle')),
+      table('recon-quota', t('recon.quotaTitle'),
+        [t('recon.col.part'), t('recon.col.who'), t('recon.col.entitled'), t('recon.col.used'), t('recon.col.left')],
+        [...r.buckets.map((b) => [sentence(t(`bucket.${b.bucket}`)), sentence(ownerLabel(b.owner, ctx)), weeks(b.entitledDays), weeks(b.usedDays), weeks(b.remainingDays)]),
+          [t('recon.total'), '', weeks(r.totals.entitledDays), weeks(r.totals.usedDays), weeks(r.totals.remainingDays)]]),
+
+      h('h3', {}, t('recon.parentTitle')),
+      table('recon-parents', t('recon.parentTitle'),
+        ['', ...names.map((p) => sentence(roleOf(p)))],
+        [
+          perParent(t('recon.row.span'), (p) => (p.firstDay ? `${date(p.firstDay)} – ${date(p.lastDay)}` : '–')),
+          perParent(t('recon.row.benefit'), (p) => weeks(p.benefitDays)),
+          perParent(t('recon.row.percent'), (p) => (p.averageBenefitPercent === null ? '–' : `${num1(p.averageBenefitPercent)} %`)),
+          perParent(t('recon.row.graded'), (p) => weeks(p.gradedWeekdays)),
+          perParent(t('recon.row.holiday'), (p) => weeks(p.holidayWeekdays)),
+          perParent(t('recon.row.unpaid'), (p) => weeks(p.unpaidWeekdays)),
+          perParent(t('recon.row.care'), (p) => weeks(p.careLeaveWeekdays)),
+          perParent(t('recon.row.paused'), (p) => num(p.publicHolidaysPaused.length)),
+          perParent(t('recon.row.onBenefit'), (p) => num(p.publicHolidaysOnBenefit)),
+          perParent(t('recon.row.total'), (p, name) => weeks(parentDaysAtHome(off.parents[name]))),
+        ]),
+      sourceLinks([...refOf('foreldrepenger.publicHolidaysUseBenefitDays'), ...refOf('uttak.postponement.free')], labelOf),
+
+      h('h3', {}, t('recon.holidayTitle')),
+      names.some((p) => r.parents[p].holidayByYear.length)
+        ? table('recon-holiday', t('recon.holidayTitle'),
+          [t('recon.col.year'), t('recon.col.who'), t('recon.col.entitlement'), t('recon.col.carriedIn'), t('recon.col.usedInPlan'), t('recon.col.leftNext')],
+          names.flatMap((p) => r.parents[p].holidayByYear.map((y) => [String(y.year), sentence(roleOf(p)), num(y.entitlement), num(y.carriedIn), num(y.usedInPlan), num(y.leftForNextYear)])))
+        : h('p', { class: 'small muted' }, t('recon.noHoliday')),
+      h('p', { class: 'small muted' }, t('recon.holidayNote', { days: r.holidayCarryOverLimitByAgreement.days })),
+      sourceLinks([...refOf('holidays.statutoryHolidayDays'), ...refOf('holidays.carryOverDays'), ...refOf('holidays.carryOverAfterParentalLeave')], labelOf));
+  };
 
   const draw = (focusKey) => {
     const edited = edits.has(index);
@@ -52,8 +108,8 @@ export async function renderPlan(root, isCurrent, index) {
         h('div', { class: 'stats' },
           stat(t('plan.grossIn', { period: t('plans.period', { from: result.years.fromYear, to: result.years.toYear }) }), num(pay.gross), 'kr'),
           stat(t('plan.estimatedNet'), num(pay.estimatedNet), 'kr'),
-          stat(t('plan.daysAtHome'), num1(time), t('unit.days')),
           stat(t('plan.weeksAtHome'), num1(time / 5), t('unit.weeks')),
+          stat(t('plan.daysAtHome'), num1(time), t('unit.days')),
           stat(t('plan.costVersusWorking'), num(cost), 'kr')),
         h('p', { class: 'small muted' }, t('plan.netIsEstimate'), pay.usesEarlierYearTaxRates ? ` ${t('plan.earlierTaxRates')}` : ''));
     } else {
@@ -92,6 +148,7 @@ export async function renderPlan(root, isCurrent, index) {
               h('td', {}, date(s.from)), h('td', {}, date(s.to)), h('td', { class: 'num' }, num(segmentWeekdays(s, ctx.cal))))))))));
 
     const sections = [figures, timelineCard];
+    if (check.ok) sections.push(reconciliation(reconcilePlan(plan, ctx), off));
 
     if (check.ok) {
       const first = plan.segments.map((s) => s.from).sort()[0] ?? ctx.arrival;
@@ -110,7 +167,8 @@ export async function renderPlan(root, isCurrent, index) {
           role: line.parent ? roleOf(line.parent) : '', from: line.from && date(line.from), to: line.to && date(line.to),
           bucket: line.bucket && t(`bucket.${line.bucket}`),
         };
-        if (line.kind === 'benefit') return t(line.workPercent > 0 ? 'line.benefitGraded' : 'line.benefit', { ...vars, used: num1(line.benefitDaysUsed) });
+        if (line.kind === 'benefit') return t(line.workPercent > 0 ? 'line.benefitGraded' : 'line.benefit', { ...vars, used: t('line.used', { weeks: weeks(line.benefitDaysUsed), days: num1(line.benefitDaysUsed) }) });
+        if (line.kind === 'publicHolidayPause') return t('line.publicHolidayPause', { role: vars.role, count: line.count, dates: line.dates.map(date).join(', ') });
         if (line.kind === 'careLeave') return t(line.paidByEmployer ? 'line.careLeavePaid' : 'line.careLeaveUnpaid', vars);
         if (line.kind === 'kontantstotte') return t('line.kontantstotte', { count: line.months.length, first: formatMonth(line.months[0]), last: formatMonth(line.months.at(-1)), monthly: kr(line.monthlyAmount), total: kr(line.total) });
         if (line.kind === 'engangsstonad') return t(line.certain ? 'line.engangsstonad' : 'line.engangsstonadUncertain', { total: kr(line.total), role: t(`role.${line.toRole}`) });
@@ -128,6 +186,7 @@ export async function renderPlan(root, isCurrent, index) {
             role: item.parent ? roleOf(item.parent) : '',
             date: item.firstBenefitDay ? date(item.firstBenefitDay) : item.latestNoticeDate ? date(item.latestNoticeDate) : '',
             weeks: item.noticeWeeks ?? '',
+            count: item.count ?? '',
           }))),
           sourceLinks(item.rules, labelOf)))))));
 

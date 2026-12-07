@@ -252,3 +252,71 @@ test('keyboard only: questions can be answered and a plan opened', async ({ page
   await expect(page.locator('form.step')).toHaveAttribute('data-step', 'household');
   await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
 });
+
+test('the entitlement is shown in weeks for both coverage rates, with the date it must be used by', async ({ page }) => {
+  await answerQuestions(page);
+  const table = page.locator('#entitlement');
+  await expect(table.locator('thead th')).toHaveText(['Del av perioden', 'Hvem', '100 % dekning', '80 % dekning']);
+  await expect(table.locator('tbody tr').filter({ hasText: 'Mødrekvoten' })).toContainText('15 uker');
+  await expect(table.locator('tbody tr').filter({ hasText: 'Fedrekvoten' })).toContainText('19 uker');
+  await expect(table.locator('tbody tr').filter({ hasText: 'Fellesperioden' })).toContainText('20 uker og 1 dag');
+  await expect(table.locator('tbody tr').last()).toContainText('49 uker');
+  await expect(table.locator('tbody tr').last()).toContainText('61 uker og 1 dag');
+  await expect(page.locator('#situation-h + p + div + p')).toContainText('9. mars 2030');
+});
+
+test('choosing 100 % gives only plans at the full rate', async ({ page }) => {
+  await answerQuestions(page, { choose: { rate: 1 } });
+  await expect(page.locator('#entitlement thead th')).toHaveText(['Del av perioden', 'Hvem', '100 % dekning']);
+  await page.locator('#weight').focus();
+  for (const key of ['Home', 'End']) {
+    await page.keyboard.press(key);
+    await page.locator('#top-plan a.btn').click();
+    await ready(page, 'plan');
+    await expect(page.locator('#reconciliation .stat').first()).toContainText('100');
+    await expect(page.locator('#recon-quota tbody tr').last()).toContainText('49 uker');
+    await page.goBack();
+    await ready(page, 'plans');
+    await page.locator('#weight').focus();
+  }
+});
+
+test('reconciliation: weeks, public holidays and paid holiday with carry-over add up on the page', async ({ page }) => {
+  await answerQuestions(page, { choose: { 'p0.publicHolidays': 1, 'p1.publicHolidays': 1, rate: 1 }, set: { 'p0.carryOver': 5 } });
+  await page.locator('#weight').focus();
+  await page.keyboard.press('End');
+  await page.locator('#top-plan a.btn').click();
+  await ready(page, 'plan');
+
+  const quota = page.locator('#recon-quota tbody tr');
+  await expect(quota.filter({ hasText: 'Mødrekvoten' })).toContainText('15 uker');
+  await expect(quota.filter({ hasText: 'Fedrekvoten' })).toContainText('15 uker');
+  await expect(quota.last().locator('td').nth(1)).toHaveText('49 uker');
+  await expect(quota.last().locator('td').nth(2)).toHaveText('49 uker');
+  await expect(quota.last().locator('td').nth(3)).toHaveText('0 dager');
+  await expect(page.locator('#reconciliation')).toContainText('9. mars 2030');
+
+  // Due 10 March 2027: the mother's benefit pauses on Ascension Day and 17 May.
+  const paused = page.locator('#recon-parents tbody tr').filter({ hasText: 'Helligdager med pause' });
+  await expect(paused.locator('td').first()).toHaveText('2');
+  const line = page.locator('.explain-line').filter({ hasText: 'helligdager' }).first();
+  await expect(line).toContainText('6. mai 2027');
+  await expect(line.locator('a').first()).toHaveAttribute('href', /^https:\/\/lovdata\.no\//);
+  await expect(page.locator('.check-item').filter({ hasText: 'helligdagene' }).first()).toBeVisible();
+
+  // Paid holiday: 25 days a year plus 5 carried over, all used with the leave.
+  const first = page.locator('#recon-holiday tbody tr').first();
+  await expect(first.locator('td')).toHaveText(['Mor', '25', '5', '30', '0']);
+
+  // A period with pauses is one block on the timeline and can still be adjusted.
+  const blocks = await page.locator('.tl-seg').count();
+  expect(blocks).toBeLessThanOrEqual(8);
+  await page.locator('button[data-handle="adjust"]').click();
+  const handles = page.locator('.tl-handle[data-edge="to"][aria-label*="foreldrepenger"]');
+  await handles.nth((await handles.count()) - 1).focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.getByText('Justert av deg')).toBeVisible();
+  await expect(page.locator('#recon-quota tbody tr').last().locator('td').nth(3)).toHaveText('1 dag');
+  await noMissingText(page);
+  expect(await page.evaluate(() => document.scrollingElement.scrollWidth <= window.innerWidth)).toBe(true);
+});

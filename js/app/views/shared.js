@@ -2,7 +2,7 @@
 import { h } from '../dom.js';
 import { t, language } from '../i18n.js';
 import { state } from '../store.js';
-import { toHousehold, isComplete } from '../model.js';
+import { toHousehold, isComplete, optionsFor } from '../model.js';
 import { compute, loadEngine } from '../engine.js';
 import { NAV_APPLY_URL } from '../config.js';
 import { notice, linkButton } from '../components/controls.js';
@@ -10,7 +10,7 @@ import { notice, linkButton } from '../components/controls.js';
 export async function currentComputation() {
   const a = state.answers;
   if (!isComplete(a)) return null;
-  return compute(toHousehold(a), { equalSharing: a.equalSharing && a.householdType === 'twoParents' });
+  return compute(toHousehold(a), optionsFor(a));
 }
 
 export async function ruleLabeller() {
@@ -23,4 +23,8 @@ export const notNavNotice = () => notice('', h('p', {}, t('notice.notNav'), ' ',
 export const needsAnswers = () => h('div', { class: 'card' }, h('p', {}, t('plans.needsAnswers')), linkButton(t('plans.toQuestions'), '#/start', 'primary'));
 
 // Weekdays at home through the plan, the same measure the optimizer ranks on.
-export const daysAtHome = (daysOff) => Math.round(Object.values(daysOff.parents).reduce((sum, p) => sum + p.total - p.publicHolidays, 0) * 10) / 10;
+export const daysAtHome = (daysOff) => daysOff.planDays;
+export const parentDaysAtHome = (p) => Math.round((p.total - p.publicHolidays + p.publicHolidaysInLeave) * 100) / 100;
+
+// Who a part of the period belongs to.
+export const ownerLabel = (owner, ctx) => (owner === 'either' ? t('owner.either') : t(`role.${owner === 'mother' ? 'mother' : ctx.people.partner.role}`));

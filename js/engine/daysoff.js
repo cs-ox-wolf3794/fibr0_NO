@@ -13,7 +13,15 @@ export function countDaysOff(plan, ctx, { from, to } = ctx.window) {
   const lanes = layout(plan, cal);
   const names = PLAN_PARENTS.filter((p) => ctx.people[p]);
   const parents = {};
-  for (const parent of names) parents[parent] = { paidByNav: 0, holiday: 0, unpaid: 0, careLeave: 0, publicHolidays: 0, total: 0 };
+  // The span of each parent's plan: public holidays inside it are days at home because of the plan.
+  const span = {};
+  for (const parent of names) {
+    parents[parent] = { paidByNav: 0, holiday: 0, unpaid: 0, careLeave: 0, publicHolidays: 0, publicHolidaysInLeave: 0, total: 0 };
+    const own = plan.segments.filter((s) => s.parent === parent);
+    span[parent] = own.length
+      ? { from: own.reduce((a, s) => (s.from < a ? s.from : a), own[0].from), to: own.reduce((a, s) => (s.to > a ? s.to : a), own[0].to) }
+      : null;
+  }
   let bothHome = 0;
   let someoneHome = 0;
 
@@ -25,6 +33,7 @@ export function countDaysOff(plan, ctx, { from, to } = ctx.window) {
     for (const parent of names) {
       const seg = lanes[parent][i];
       const p = parents[parent];
+      const before = p.publicHolidays;
       let share = 0;
       if (!seg) {
         // A public holiday on a working day is a day off without using anything.
@@ -40,6 +49,9 @@ export function countDaysOff(plan, ctx, { from, to } = ctx.window) {
       } else if (seg.type === unpaidLeave) { share = 1; p.unpaid += 1; }
       else if (seg.type === careLeave) { share = 1; p.careLeave += 1; }
       p.total += share;
+      if (p.publicHolidays > before && span[parent] && cal.dates[i] >= span[parent].from && cal.dates[i] <= span[parent].to) {
+        p.publicHolidaysInLeave += p.publicHolidays - before;
+      }
       if (share < low) low = share;
       if (share > high) high = share;
     }
@@ -53,6 +65,9 @@ export function countDaysOff(plan, ctx, { from, to } = ctx.window) {
     from,
     to,
     parents,
+    // Weekdays at home because of the plan, summed over the parents: everything except public
+    // holidays that fall outside a parent's leave (those are days off with any plan).
+    planDays: round(Object.values(parents).reduce((s, p) => s + p.total - p.publicHolidays + p.publicHolidaysInLeave, 0)),
     // Sum over the parents: a day with both at home counts twice.
     householdDays: round(Object.values(parents).reduce((s, p) => s + p.total, 0)),
     // Weekdays on which at least one parent is at home, and on which both are.

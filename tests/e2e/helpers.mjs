@@ -2,7 +2,8 @@ import { expect } from '@playwright/test';
 
 // Answers the questions from the first screen to the plans. `choose` maps a step id (optionally
 // prefixed with the parent, e.g. 'p1.partTime') to the index of the option to pick.
-export async function answerQuestions(page, { date = '2027-03-10', income = '600000', choose = {} } = {}) {
+// `set` maps a step id to the number to enter in its stepper.
+export async function answerQuestions(page, { date = '2027-03-10', income = '600000', choose = {}, set = {} } = {}) {
   await page.goto('/#/start');
   await expect(page.locator('form.step')).toBeVisible();
   for (let i = 0; i < 60; i += 1) {
@@ -12,6 +13,11 @@ export async function answerQuestions(page, { date = '2027-03-10', income = '600
     const parent = await form.getAttribute('data-parent');
     const pick = choose[`${parent}.${step}`] ?? choose[step];
     if (pick !== undefined) await form.locator('label.choice').nth(pick).click();
+    const number = set[`${parent}.${step}`] ?? set[step];
+    if (number !== undefined) {
+      await form.locator('input[type="number"]').fill(String(number));
+      await form.locator('input[type="number"]').blur();
+    }
     for (const input of await form.locator('input[type="date"]').all()) if (!(await input.inputValue())) await input.fill(date);
     for (const input of await form.locator('input[inputmode="numeric"][type="text"]').all()) if (!(await input.inputValue())) await input.fill(income);
     await form.locator('button.primary').click();

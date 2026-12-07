@@ -5,7 +5,7 @@
 // candidate passes through validatePlan, so nothing here can produce a plan that breaks a rule.
 
 import { SEGMENT_TYPES } from './plan.js';
-import { validatePlan, kontantstotteWindow, holidayAllowance } from './validate.js';
+import { validatePlan, kontantstotteWindow, holidayAllowance, holidayCarriedOver } from './validate.js';
 import { computePay } from './pay.js';
 import { countDaysOff } from './daysoff.js';
 import { addDays, isBenefitDay } from './dates.js';
@@ -44,11 +44,31 @@ class Lane {
     return this;
   }
 
-  benefit(bucket, days, percent = 100) {
+  // pauseFrom: calendar index from which the benefit is paused on public holidays (free
+  // postponement). The benefit day is then not used and moves to the end of the block.
+  benefit(bucket, days, percent = 100, pauseFrom = Infinity) {
     // A graded segment lasts longer; round down so the bucket is never overdrawn.
-    const weekdays = Math.floor(days * 100 / percent);
-    if (weekdays < 1 || this.overflow) return this;
-    return this.push(benefit, this.cal.lastOfWeekdays(this.i, weekdays), { bucket, benefitPercent: percent });
+    let left = Math.floor(days * 100 / percent);
+    if (left < 1 || this.overflow) return this;
+    const { cal } = this;
+    const extra = { bucket, benefitPercent: percent };
+    if (pauseFrom === Infinity) return this.push(benefit, cal.lastOfWeekdays(this.i, left), extra);
+    let runStart = -1;
+    let runEnd = -1;
+    let k = this.i;
+    for (; k < cal.length && left > 0; k += 1) {
+      if (!cal.isWeekday[k]) continue;
+      if (cal.red[k] && k >= pauseFrom) {
+        if (runStart >= 0) { this.i = runStart; this.push(benefit, runEnd, extra); runStart = -1; }
+        continue;
+      }
+      if (runStart < 0) runStart = k;
+      runEnd = k;
+      left -= 1;
+    }
+    if (left > 0) { this.overflow = true; return this; }
+    this.i = runStart;
+    return this.push(benefit, runEnd, extra);
   }
 
   // `days` of holiday. Public holidays inside the block do not use holiday days, so the block
@@ -88,7 +108,7 @@ function gradeOptions(person) {
 
 // Builds the plan for one combination of choices, or null when the combination makes no sense.
 export function buildPlan(ctx, recipe) {
-  const { rate, motherShare, motherGrade, partnerGrade, aroundBirth, motherHoliday, partnerHoliday, motherUnpaidWeeks, partnerUnpaidWeeks } = recipe;
+  const { rate, motherShare, motherGrade, partnerGrade, aroundBirth, motherHoliday, partnerHoliday, motherUnpaidWeeks, partnerUnpaidWeeks, pausePublicHolidays = false } = recipe;
   const quota = ctx.quota[rate];
   const days = Object.fromEntries(quota.buckets.map((b) => [b.id, b.days]));
   const kase = ctx.case;
@@ -96,6 +116,13 @@ export function buildPlan(ctx, recipe) {
   const segments = [];
   const lanes = [];
   const lay = (parent, start) => { const lane = new Lane(ctx, parent, start); lanes.push(lane); return lane; };
+
+  // Pausing the benefit on public holidays only makes sense for a parent whose employer pays
+  // salary on those days. The mother's reserved weeks after the birth cannot be postponed.
+  const pauses = (parent) => pausePublicHolidays && ctx.people[parent]?.paidOnPublicHolidays === true;
+  if (pausePublicHolidays && !pauses('mother') && !pauses('partner')) return null;
+  const motherPause = pauses('mother') ? (ctx.isBirth ? ctx.cal.idx(ctx.marks.sixWeeksEnd) : 0) : Infinity;
+  const partnerPause = pauses('partner') ? 0 : Infinity;
 
   // Unpaid leave under § 12-5 (2) is not available to someone on partial leave.
   if (motherUnpaidWeeks > 0 && motherGrade < 100) return null;
@@ -121,13 +148,13 @@ export function buildPlan(ctx, recipe) {
     }
     const lane = lay('mother', arrival);
     if (kase === 'bothEntitled') {
-      lane.benefit('motherQuota', days.motherQuota);
-      for (const id of ['shared', 'multiples', 'premature']) lane.benefit(id, split(id)[0], motherGrade);
+      lane.benefit('motherQuota', days.motherQuota, 100, motherPause);
+      for (const id of ['shared', 'multiples', 'premature']) lane.benefit(id, split(id)[0], motherGrade, motherPause);
     } else {
       const reserved = quota.buckets.find((b) => b.id === 'wholePeriod').reservedAfterBirthDays ?? 0;
       lane.benefit('wholePeriod', reserved);
-      lane.benefit('wholePeriod', days.wholePeriod - reserved, motherGrade);
-      for (const id of ['multiples', 'premature']) lane.benefit(id, days[id] ?? 0, motherGrade);
+      lane.benefit('wholePeriod', days.wholePeriod - reserved, motherGrade, motherPause);
+      for (const id of ['multiples', 'premature']) lane.benefit(id, days[id] ?? 0, motherGrade, motherPause);
     }
     lane.holiday(motherHoliday);
     lane.block(unpaidLeave, motherUnpaidWeeks * 5);
@@ -146,7 +173,7 @@ export function buildPlan(ctx, recipe) {
     if (aroundBirth === 'careLeave') lane.block(careLeave, ctx.rules.get('permisjon.careLeaveWeeks').value * 5);
     else if (kase === 'bothEntitled') {
       quotaAtBirth = ctx.rules.get('uttak.fatherAroundBirth', ctx.when).value.days;
-      lane.benefit('partnerQuota', quotaAtBirth);
+      lane.benefit('partnerQuota', quotaAtBirth, 100, partnerPause);
     } else return null; // without a quota of his own there is nothing to take "at the same time"
     segments.push(...lane.segments);
   } else if (!ctx.people.partner && aroundBirth !== 'none') return null;
@@ -158,18 +185,18 @@ export function buildPlan(ctx, recipe) {
       for (const id of ['shared', 'premature']) {
         const part = split(id)[1];
         if (part > 0 && withRequirement(partnerGrade) < 1) return null; // the mother is not in activity
-        lane.benefit(id, part, withRequirement(partnerGrade));
+        lane.benefit(id, part, withRequirement(partnerGrade), partnerPause);
       }
-      lane.benefit('partnerQuota', days.partnerQuota - quotaAtBirth, partnerGrade);
-      lane.benefit('multiples', split('multiples')[1], partnerGrade);
+      lane.benefit('partnerQuota', days.partnerQuota - quotaAtBirth, partnerGrade, partnerPause);
+      lane.benefit('multiples', split('multiples')[1], partnerGrade, partnerPause);
     } else if (kase === 'solePartner') {
-      for (const id of ['wholePeriod', 'multiples', 'premature']) lane.benefit(id, days[id] ?? 0, partnerGrade);
+      for (const id of ['wholePeriod', 'multiples', 'premature']) lane.benefit(id, days[id] ?? 0, partnerGrade, partnerPause);
     } else {
-      lane.benefit('withoutActivityRequirement', days.withoutActivityRequirement, partnerGrade);
-      lane.benefit('multiples', days.multiples ?? 0, partnerGrade);
+      lane.benefit('withoutActivityRequirement', days.withoutActivityRequirement, partnerGrade, partnerPause);
+      lane.benefit('multiples', days.multiples ?? 0, partnerGrade, partnerPause);
       if (withRequirement(partnerGrade) >= 1) {
-        lane.benefit('withActivityRequirement', days.withActivityRequirement, withRequirement(partnerGrade));
-        lane.benefit('premature', days.premature ?? 0, withRequirement(partnerGrade));
+        lane.benefit('withActivityRequirement', days.withActivityRequirement, withRequirement(partnerGrade), partnerPause);
+        lane.benefit('premature', days.premature ?? 0, withRequirement(partnerGrade), partnerPause);
       }
     }
     lane.holiday(partnerHoliday);
@@ -284,7 +311,7 @@ export function selectPlans(frontier) {
   return picks.sort((a, b) => b.candidate.money - a.candidate.money).map((p) => ({ label: p.label, ...p.candidate }));
 }
 
-// options: { rankBy?: 'gross' | 'net', equalSharing?: boolean }
+// options: { rankBy?: 'gross' | 'net', equalSharing?: boolean, rates?: ['full'] | ['reduced'] | ['full', 'reduced'] }
 export function optimize(ctx, options = {}) {
   const rankBy = options.rankBy === 'net' ? 'estimatedNet' : 'gross';
 
@@ -305,10 +332,9 @@ export function optimize(ctx, options = {}) {
     stats.valid += 1;
     const pay = computePay(plan, ctx, years);
     const daysOff = countDaysOff(plan, ctx, window);
-    // Time at home through the plan itself; public holidays on working days are the same for
-    // every plan and are left out of the score.
-    const time = Object.values(daysOff.parents).reduce((s, p) => s + p.total - p.publicHolidays, 0);
-    return { recipe, plan, money: pay[rankBy], time: Math.round(time * 100) / 100, pay, daysOff };
+    // Time at home because of the plan. Public holidays outside a parent's leave are the same
+    // for every plan and are left out; those inside the leave count.
+    return { recipe, plan, money: pay[rankBy], time: daysOff.planDays, pay, daysOff };
   };
 
   const kase = ctx.case;
@@ -325,23 +351,31 @@ export function optimize(ctx, options = {}) {
   // when they want to be back at work, because then the shorter plan may be the only one that fits.
   const anyWish = Boolean(mother?.returnToWork || partner?.returnToWork);
   const holidayChoices = (parent) => {
-    const allowance = holidayAllowance(ctx, parent);
+    // This year's days plus any brought along from last year.
+    const allowance = holidayAllowance(ctx, parent) + holidayCarriedOver(ctx, parent);
     if (allowance < 1) return [0];
     return anyWish ? [allowance, 0] : [allowance];
   };
   const motherHolidays = motherLeave ? holidayChoices('mother') : [0];
   const partnerHolidays = partnerLeave ? holidayChoices('partner') : [0];
 
+  // Pausing the benefit on public holidays keeps the pay and moves a benefit day to the end, so
+  // a plan with it beats the same plan without it. As with holiday, the plain variant is only
+  // tried when a return-to-work wish may rule the longer plan out.
+  const canPause = [mother, partner].some((p) => p?.paidOnPublicHolidays === true);
+  const pauseChoices = canPause ? (anyWish ? [true, false] : [true]) : [false];
+  const rates = ['full', 'reduced'].filter((r) => (options.rates ?? ['full', 'reduced']).includes(r));
+
   // Stage 1: everything except unpaid leave.
   const core = [];
-  for (const rate of ['full', 'reduced']) {
+  for (const pausePublicHolidays of pauseChoices) for (const rate of rates) {
     for (const motherShare of splits) {
       for (const motherGrade of motherGrades) {
         for (const partnerGrade of partnerGrades) {
           for (const aroundBirth of around) {
             for (const motherHoliday of motherHolidays) {
               for (const partnerHoliday of partnerHolidays) {
-                const c = evaluate({ rate, motherShare, motherGrade, partnerGrade, aroundBirth, motherHoliday, partnerHoliday, motherUnpaidWeeks: 0, partnerUnpaidWeeks: 0 });
+                const c = evaluate({ rate, motherShare, motherGrade, partnerGrade, aroundBirth, motherHoliday, partnerHoliday, motherUnpaidWeeks: 0, partnerUnpaidWeeks: 0, pausePublicHolidays });
                 if (c) core.push(c);
               }
             }

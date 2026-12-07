@@ -34,7 +34,7 @@ function validateParent(p, path, errors) {
   onlyKeys(p, [
     'role', 'monthsWithIncomeLast10', 'income', 'incomeLast12Months', 'militaryServiceInEarningPeriod',
     'employerTopUpAbove6G', 'employerPaysCareLeave', 'holidayDaysPerYear', 'holidayPayPercent',
-    'partTime', 'returnToWork', 'activityPercent',
+    'partTime', 'returnToWork', 'activityPercent', 'holidayDaysCarriedOver', 'paidOnPublicHolidays',
   ], `${path}.`);
 
   if (!ROLES.includes(p.role)) fail(`${path}.role`, 'invalidChoice');
@@ -54,7 +54,11 @@ function validateParent(p, path, errors) {
   }
 
   if (p.incomeLast12Months !== undefined && !isAmount(p.incomeLast12Months)) fail(`${path}.incomeLast12Months`, 'invalidAmount');
-  for (const key of ['militaryServiceInEarningPeriod', 'employerTopUpAbove6G', 'employerPaysCareLeave']) {
+  // Holiday days not taken last year and moved to the year the leave starts.
+  if (p.holidayDaysCarriedOver !== undefined && !isIntIn(p.holidayDaysCarriedOver, 0, 40)) fail(`${path}.holidayDaysCarriedOver`, 'outOfRange');
+  // paidOnPublicHolidays: the employer pays ordinary salary on public holidays (usual with a
+  // fixed monthly salary). Only then does pausing the benefit on those days cost nothing.
+  for (const key of ['militaryServiceInEarningPeriod', 'employerTopUpAbove6G', 'employerPaysCareLeave', 'paidOnPublicHolidays']) {
     if (p[key] !== undefined && typeof p[key] !== 'boolean') fail(`${path}.${key}`, 'notYesNo');
   }
   if (p.holidayDaysPerYear !== undefined && !isIntIn(p.holidayDaysPerYear, 0, 40)) fail(`${path}.holidayDaysPerYear`, 'outOfRange');

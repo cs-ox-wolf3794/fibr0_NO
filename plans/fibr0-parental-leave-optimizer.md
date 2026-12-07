@@ -346,6 +346,54 @@ Status: Complete
 
 **For Phase 7.** The answers object in `store.js` (not the engine household) is what should be exported, imported and shared; `toHousehold` rebuilds the household. Committed scenario files must contain only what `toHousehold` produces.
 
+## Phase 6b: Improvements after the user's review (2026-12-07)
+Status: Complete
+
+Six points from the user after seeing Phase 6.
+
+- [x] Public holidays: plans can pause foreldrepenger on public holidays that fall on weekdays, so those days do not use benefit days
+- [x] Coverage rate is a question (compare both, 100 %, 80 %), and the plans page shows what belongs to the mother, the father or co-mother and both, at each rate
+- [x] Period lengths and the three-year limit checked again against the official pages, and covered by tests
+- [x] Leave is shown in weeks the way NAV counts (five benefit days per week), with the odd days after
+- [x] Holiday days carried over from the previous year are a question and are added to what a plan may use
+- [x] Reconciliation section on each plan: weeks entitled, used and left per part of the period, coverage rate, public holidays, and paid holiday year by year with what is carried in and what is left
+
+### Verification Plan
+- `npm run check:sources:live`: 0 dead links, 0 quotes not found
+- `npm run test:coverage`: all pass, engine coverage above the limits
+- `npm run check:i18n`, `npm run bench` (slowest median under 500 ms), `npm run test:e2e`: all pass
+
+### Verification Results (2026-12-07)
+- `npm run check:sources:live`: 115 rule values checked, 22 source pages requested, 0 dead links, 0 quotes not found.
+- `npm run test:coverage`: 149 tests pass; engine coverage 98.9 % lines, 97.4 % branches.
+- `npm run check:i18n`: 369 keys in each language, none missing. `npm run bench`: slowest median 162 ms.
+- `npm run test:e2e`: 42 pass (21 tests at phone and desktop size), including three new ones for the entitlement table, the rate choice and the reconciliation.
+- Looked at screenshots of the entitlement table and the reconciliation at 360 px and 1280 px.
+
+### Phase Summary
+**Public holidays (point 1).** The user's premise was that NAV does not count public holidays. The rule data says the opposite (`foreldrepenger.publicHolidaysUseBenefitDays`): a public holiday on a weekday inside a benefit period uses a benefit day. What is allowed is free postponement (`uttak.postponement.free`): the benefit is paused on that day and the day is taken later. So:
+- A plan may split a benefit period around each red weekday (`Lane.benefit` in `js/engine/optimize.js`, recipe field `pausePublicHolidays`; helpers `pausedPublicHolidays` and `splitAtPublicHolidays` in `js/engine/plan.js`).
+- This is only done for a parent who answers that the employer pays ordinary salary on public holidays (`paidOnPublicHolidays`), because the employer has no duty to pay when the benefit is paused. Never in the mother's reserved weeks after birth.
+- Household pay over the period is the same with and without the pauses; the gain is one more day at home per paused holiday. `daysOff.planDays` counts it.
+- The explanation has a line listing the paused dates with both sources, and two checklist items (enter the pauses in the NAV application; have the employer confirm salary on those days).
+
+**Coverage rate (point 2).** New question `rate` (`both`, `full`, `reduced`), passed to the optimizer as `options.rates` through `optionsFor(answers)` in `js/app/model.js`. The plans page has a table `#entitlement` with each part of the period, who it belongs to and the weeks at each rate considered.
+
+**Period lengths (point 3).** Confirmed against the live pages, no change to the rule data: birth 245 benefit days (49 weeks) at 100 % and 306 (61 weeks and 1 day) at 80 %; adoption 230 and 291; each quota 75 and 95; shared part 80 and 101; 15 days before birth; everything must be taken within three years of the birth or takeover. `tests/engine/improvements.test.mjs` asserts these and the last date.
+
+**Weeks (point 4).** `weeks(days)` in `js/app/format.js` gives "49 uker" or "61 uker og 1 dag". Used in the plan cards, the compare table, the explanation lines and the reconciliation.
+
+**Carried-over holiday (point 5).** New question `carryOver` per employed parent (`holidayDaysCarriedOver`, 0 to 30 in the interface, up to 40 in the engine). The validator's holiday limit is carried-over days plus the yearly allowance times the years the plan spans.
+
+**Reconciliation (point 6).** `js/engine/reconcile.js` (`reconcilePlan(plan, ctx)`), shown by `js/app/views/plan.js` as section `#reconciliation` with tables `#recon-quota`, `#recon-parents` and `#recon-holiday`. Everything is counted from the plan.
+
+**Other changes.** The timeline joins periods that are only separated by public-holiday pauses into one block (one pair of handles), and splits them again when a handle is moved. `store.js` merges new default answers into saved ones, so answers saved before this change still load.
+
+**Limits to know about.**
+- The holiday table knows only the holiday inside the plan. Days not used in the plan are shown as left for the next year and keep adding up, although the law limits what can be carried over; a note under the table says so with the sources. Holiday taken outside the plan is not known.
+- Carried-over days are not tied to a year: the validator checks the total over the plan, not year by year.
+- The pauses assume fixed monthly salary on public holidays; the app asks, but cannot check it.
+
 ## Phase 7: Saving and sharing
 Status: Not started
 

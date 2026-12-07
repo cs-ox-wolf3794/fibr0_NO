@@ -142,3 +142,53 @@ export const firstBenefitDay = (plan, parent) => {
   }
   return first;
 };
+
+// Public holidays on which a parent's benefit is paused: weekdays between two of the parent's
+// segments when every weekday in the gap is a public holiday. Each entry names the date and
+// the segments on either side. A longer gap is a postponement, not a public-holiday pause.
+export function pausedPublicHolidays(plan, ctx) {
+  const { cal } = ctx;
+  const out = { mother: [], partner: [] };
+  for (const parent of PLAN_PARENTS) {
+    const own = plan.segments.filter((s) => s.parent === parent && cal.idx(s.from) >= 0 && cal.idx(s.to) >= 0).sort((a, b) => a.from.localeCompare(b.from));
+    for (let n = 1; n < own.length; n += 1) {
+      const after = own[n - 1];
+      const before = own[n];
+      if (after.type !== SEGMENT_TYPES.benefit || before.type !== SEGMENT_TYPES.benefit) continue;
+      const dates = [];
+      let onlyRed = true;
+      for (let i = cal.idx(after.to) + 1; i < cal.idx(before.from); i += 1) {
+        if (!cal.isWeekday[i]) continue;
+        if (cal.red[i]) dates.push(cal.dates[i]);
+        else { onlyRed = false; break; }
+      }
+      if (onlyRed) for (const date of dates) out[parent].push({ date, after, before });
+    }
+  }
+  return out;
+}
+
+// Splits one benefit period into the parts around the public holidays inside it, for a parent
+// who pauses the benefit on those days. The mother's reserved weeks after a birth stay whole.
+export function splitAtPublicHolidays(seg, ctx) {
+  const { cal } = ctx;
+  const i0 = cal.idx(seg.from);
+  const i1 = cal.idx(seg.to);
+  if (seg.type !== SEGMENT_TYPES.benefit || i0 < 0 || i1 < 0) return [seg];
+  const pauseFrom = seg.parent === 'mother' && ctx.isBirth && ctx.marks.sixWeeksEnd ? cal.idx(ctx.marks.sixWeeksEnd) : 0;
+  const parts = [];
+  let start = -1;
+  let end = -1;
+  for (let i = i0; i <= i1; i += 1) {
+    if (!cal.isWeekday[i]) continue;
+    if (cal.red[i] && i >= pauseFrom) {
+      if (start >= 0) parts.push({ ...seg, from: cal.dates[start], to: cal.dates[end] });
+      start = -1;
+      continue;
+    }
+    if (start < 0) start = i;
+    end = i;
+  }
+  if (start >= 0) parts.push({ ...seg, from: cal.dates[start], to: cal.dates[end] });
+  return parts.length ? parts : [seg];
+}

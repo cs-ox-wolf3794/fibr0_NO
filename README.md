@@ -18,6 +18,17 @@ Status: under development. See `plans/fibr0-parental-leave-optimizer.md`.
 - **Sourced rules.** Every rule value is stored with a link to the official page it came
   from (NAV, Lovdata, Skatteetaten) and the date it was last checked.
 
+## What a plan shows
+
+- The benefit period in weeks as NAV counts them (five benefit days per week), at 100 % or
+  80 % coverage, and what belongs to the mother, the father or co-mother, and both.
+- Public holidays: a public holiday on a weekday inside a benefit period uses a benefit day.
+  For a parent whose employer pays salary on public holidays, a plan can pause the benefit
+  on those days and take the benefit days later. Pay is the same; the time at home is longer.
+- Paid holiday, including days carried over from the previous year.
+- A reconciliation of every plan: weeks entitled, used and left, public holidays, and paid
+  holiday year by year.
+
 ## How it runs
 
 Everything is on GitHub. The site is plain HTML, CSS and JavaScript with no build step,

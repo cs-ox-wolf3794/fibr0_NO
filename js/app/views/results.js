@@ -1,17 +1,19 @@
 // The plans: a slider between pay and time, the suggested plans, and a comparison of two.
 import { h } from '../dom.js';
-import { t, tCode } from '../i18n.js';
-import { kr, num, num1 } from '../format.js';
+import { t, tCode, sentence } from '../i18n.js';
+import { kr, num, num1, weeks, date } from '../format.js';
 import { state, save } from '../store.js';
 import { rank } from '../../engine/optimize.js';
 import { button, linkButton, amount, stat, notice, sourceLinks, openSheet } from '../components/controls.js';
-import { currentComputation, ruleLabeller, notNavNotice, needsAnswers } from './shared.js';
+import { currentComputation, ruleLabeller, notNavNotice, needsAnswers, ownerLabel, parentDaysAtHome } from './shared.js';
+import { optionsFor } from '../model.js';
+
 
 function planStats(c) {
   return h('div', { class: 'stats' },
-    stat(t('plan.estimatedNet'), num(c.pay.estimatedNet), 'kr'),
-    stat(t('plan.daysAtHome'), num1(c.time), t('unit.days')),
     stat(t('plan.weeksAtHome'), num1(c.time / 5), t('unit.weeks')),
+    stat(t('plan.daysAtHome'), num1(c.time), t('unit.days')),
+    stat(t('plan.estimatedNet'), num(c.pay.estimatedNet), 'kr'),
     stat(t('plan.costVersusWorking'), num(c.costVersusWorking), 'kr'));
 }
 
@@ -21,8 +23,8 @@ function compareTable(a, b, ctx) {
     [t('plan.gross'), (c) => kr(c.pay.gross)],
     [t('plan.estimatedNet'), (c) => kr(c.pay.estimatedNet)],
     [t('plan.costVersusWorking'), (c) => kr(c.costVersusWorking)],
-    [t('plan.daysAtHome'), (c) => num1(c.time)],
-    ...Object.keys(a.daysOff.parents).map((parent) => [t('compare.daysFor', { role: roleOf(parent) }), (c) => num1(c.daysOff.parents[parent].total - c.daysOff.parents[parent].publicHolidays)]),
+    [t('plan.timeAtHome'), (c) => weeks(c.time)],
+    ...Object.keys(a.daysOff.parents).map((parent) => [t('compare.daysFor', { role: roleOf(parent) }), (c) => weeks(parentDaysAtHome(c.daysOff.parents[parent]))]),
     [t('compare.coverage'), (c) => `${ctx.quota[c.plan.rate].coveragePercent} %`],
     [t('series.nav'), (c) => kr(c.pay.totals.navBenefit)],
     [t('series.kontantstotte'), (c) => kr(c.pay.totals.kontantstotte)],
@@ -48,6 +50,23 @@ export async function renderResults(root, isCurrent) {
     situation.append(notice('warning', h('p', {}, t(`unsupported.${ctx.entitlement.reason}`))));
     root.replaceChildren(heading, situation, notNavNotice());
     return;
+  }
+  // What the household is entitled to, in NAV's weeks, at the rate or rates being considered.
+  const rates = optionsFor(state.answers).rates.filter((r) => ctx.quota[r].totalDays > 0);
+  if (rates.length) {
+    const ids = [...new Set(rates.flatMap((r) => ctx.quota[r].buckets.map((b) => b.id)))];
+    const cell = (r, id) => { const b = ctx.quota[r].buckets.find((x) => x.id === id); return b ? weeks(b.days) : '–'; };
+    const owner = (id) => ownerLabel(ctx.quota[rates.find((r) => ctx.quota[r].buckets.some((b) => b.id === id))].buckets.find((b) => b.id === id).owner, ctx);
+    const deadline = ctx.rules.get('foreldrepenger.latestUseYears', ctx.when);
+    situation.append(
+      h('div', { class: 'scroll-x', tabindex: 0, role: 'group', 'aria-label': t('entitle.caption') }, h('table', { id: 'entitlement' },
+        h('caption', { class: 'visually-hidden' }, t('entitle.caption')),
+        h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, t('recon.col.part')), h('th', { scope: 'col' }, t('recon.col.who')), rates.map((r) => h('th', { scope: 'col', class: 'num' }, t('entitle.rate', { percent: ctx.quota[r].coveragePercent }))))),
+        h('tbody', {},
+          ids.map((id) => h('tr', {}, h('th', { scope: 'row' }, sentence(t(`bucket.${id}`))), h('td', {}, sentence(owner(id))), rates.map((r) => h('td', { class: 'num' }, cell(r, id))))),
+          h('tr', {}, h('th', { scope: 'row' }, t('recon.total')), h('td', {}, ''), rates.map((r) => h('td', { class: 'num' }, h('strong', {}, weeks(ctx.quota[r].totalDays)))))))),
+      ctx.quota[rates[0]].latestUseDate && h('p', { class: 'small' }, t('entitle.deadline', { date: date(ctx.quota[rates[0]].latestUseDate) }), ' ',
+        sourceLinks([{ ruleId: deadline.id, sourceUrl: deadline.sourceUrl }, ...ctx.quota[rates[0]].refs.slice(0, 2)], labelOf)));
   }
   if (result.warnings.length) {
     situation.append(notice('warning', h('ul', {}, result.warnings.map((w) => h('li', {},

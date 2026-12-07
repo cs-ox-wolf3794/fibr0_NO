@@ -45,6 +45,9 @@ export function holidayAllowance(ctx, parent) {
   return Math.ceil(ctx.rules.get('holidays.statutoryHolidayDays').value * 5 / 6);
 }
 
+// Holiday days brought along from the year before the first holiday in the plan.
+export const holidayCarriedOver = (ctx, parent) => ctx.people[parent]?.holidayDaysCarriedOver ?? 0;
+
 export function validatePlan(plan, ctx) {
   const { rules } = ctx;
   const violations = [];
@@ -217,7 +220,7 @@ export function validatePlan(plan, ctx) {
     let used = 0;
     for (let y = Number(years[0]); y <= Number(years.at(-1)); y += 1) {
       used += perYear.get(String(y)) ?? 0;
-      const available = allowance * (y - Number(years[0]) + 1);
+      const available = holidayCarriedOver(ctx, parent) + allowance * (y - Number(years[0]) + 1);
       if (used > available) { add('holidayDaysExceeded', 'holidays.statutoryHolidayDays', { parent, year: y, used, available }); break; }
     }
   }

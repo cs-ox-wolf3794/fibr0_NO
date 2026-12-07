@@ -13,6 +13,11 @@ function read() {
 }
 
 export const state = { answers: defaultAnswers(), step: 0, done: false, language: 'nb', theme: 'dark', weight: 50, ...read() };
+// Answers saved by an earlier version get the defaults for questions added since.
+{
+  const fresh = defaultAnswers();
+  state.answers = { ...fresh, ...state.answers, p0: { ...fresh.p0, ...state.answers.p0 }, p1: { ...fresh.p1, ...state.answers.p1 } };
+}
 
 export function save() {
   try {

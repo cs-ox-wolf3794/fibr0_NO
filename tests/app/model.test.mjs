@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { steps, defaultAnswers, toHousehold, isComplete, WORK, getPath, setPath } from '../../js/app/model.js';
+import { steps, defaultAnswers, toHousehold, isComplete, optionsFor, WORK, getPath, setPath } from '../../js/app/model.js';
 import { validateHousehold } from '../../js/engine/household.js';
 import { createContext } from '../../js/engine/plan.js';
 import { loadTestRules } from '../engine/helpers.mjs';
@@ -100,4 +100,21 @@ test('questions follow the answers', () => {
   assert.ok(!ids(noIncome).includes('p0:income'));
   assert.equal(toHousehold(noIncome).parents[0].activityPercent, 100);
   assert.equal(toHousehold(noIncome).parents[0].monthsWithIncomeLast10, 0);
+});
+
+test('coverage rate, carried-over holiday and pay on public holidays reach the engine', () => {
+  const a = filled((x) => { x.rate = 'full'; x.p0.carried = 7; x.p0.redPay = true; x.p1.work = 'selfEmployed'; });
+  assert.deepEqual(optionsFor(a).rates, ['full']);
+  assert.deepEqual(optionsFor({ ...a, rate: 'reduced' }).rates, ['reduced']);
+  assert.deepEqual(optionsFor({ ...a, rate: 'both' }).rates, ['full', 'reduced']);
+  assert.deepEqual(optionsFor({ ...a, rate: undefined }).rates, ['full', 'reduced']);
+  const [mother, partner] = toHousehold(a).parents;
+  assert.equal(mother.holidayDaysCarriedOver, 7);
+  assert.equal(mother.paidOnPublicHolidays, true);
+  // Without an employer there is no paid holiday and no salary on public holidays to plan with.
+  assert.equal(partner.paidOnPublicHolidays, undefined);
+  assert.equal(partner.holidayDaysCarriedOver, undefined);
+  const ids = steps(a).map((s) => `${s.parent ?? ''}:${s.id}`);
+  assert.ok(ids.includes('p0:carryOver') && ids.includes('p0:publicHolidays') && ids.includes(':rate'));
+  assert.ok(!ids.includes('p1:carryOver') && !ids.includes('p1:publicHolidays'));
 });

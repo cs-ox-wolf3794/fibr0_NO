@@ -13,13 +13,13 @@ const hasBusiness = (p) => p.work === 'selfEmployed' || p.work === 'employeeAndS
 
 const defaultParent = (role) => ({
   role, work: 'employee', employee: null, self0: null, self1: null, self2: null, freelance: null, benefit: null,
-  months: 10, topUp: false, carePaid: false, holidayDays: 25, partTime: 0, returnMode: 'none', returnDate: '', activity: 100,
+  months: 10, topUp: false, carePaid: false, holidayDays: 25, carried: 0, redPay: false, partTime: 0, returnMode: 'none', returnDate: '', activity: 100,
 });
 
 export const defaultAnswers = () => ({
   eventType: 'birth', householdType: 'twoParents', date: '', born: false, birthDate: '', children: 1,
   p0: defaultParent('mother'), p1: defaultParent('father'),
-  barnehageMode: 'unknown', barnehageMonth: '', taxZone: 'standard', equalSharing: false,
+  barnehageMode: 'unknown', barnehageMonth: '', taxZone: 'standard', rate: 'both', equalSharing: false,
 });
 
 export const getPath = (obj, path) => path.split('.').reduce((o, key) => o?.[key], obj);
@@ -71,6 +71,8 @@ export function steps(a) {
       add('topUp', [choice(`${key}.topUp`, [false, true])], undefined, key);
       if (isPartner(a, key) && isBirth(a)) add('carePaid', [choice(`${key}.carePaid`, [false, true])], undefined, key);
       add('holiday', [stepper(`${key}.holidayDays`, 0, 40)], undefined, key);
+      add('carryOver', [stepper(`${key}.carried`, 0, 30)], undefined, key);
+      add('publicHolidays', [choice(`${key}.redPay`, [false, true])], undefined, key);
     }
     if (p.work !== 'none') {
       add('partTime', [choice(`${key}.partTime`, [0, 20, 40, 50, 60])], undefined, key);
@@ -83,6 +85,7 @@ export function steps(a) {
   add('barnehage', [choice('barnehageMode', ['unknown', 'month']), a.barnehageMode === 'month' && { type: 'month', path: 'barnehageMonth' }],
     () => a.barnehageMode === 'unknown' || isYearMonth(a.barnehageMonth));
   add('taxZone', [choice('taxZone', ['standard', 'finnmarkAndNordTroms'])]);
+  add('rate', [choice('rate', ['both', 'full', 'reduced'])]);
   if (!isSingle(a)) add('sharing', [choice('equalSharing', [false, true])]);
   return list;
 }
@@ -101,6 +104,8 @@ function toParent(a, key) {
   if (hasEmployer(p)) {
     out.employerTopUpAbove6G = p.topUp;
     out.holidayDaysPerYear = p.holidayDays;
+    out.holidayDaysCarriedOver = p.carried;
+    out.paidOnPublicHolidays = p.redPay;
     if (isPartner(a, key) && isBirth(a)) out.employerPaysCareLeave = p.carePaid;
   } else {
     out.holidayDaysPerYear = 0; // paid holiday is only planned for employees
@@ -112,6 +117,12 @@ function toParent(a, key) {
   if (key === 'p0' && asksActivity(a)) out.activityPercent = p.activity;
   return out;
 }
+
+// What the optimizer is asked to consider.
+export const optionsFor = (a) => ({
+  equalSharing: a.equalSharing && a.householdType === 'twoParents',
+  rates: a.rate === 'full' ? ['full'] : a.rate === 'reduced' ? ['reduced'] : ['full', 'reduced'],
+});
 
 // The household in the engine's format (see js/engine/household.js).
 export function toHousehold(a) {

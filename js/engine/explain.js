@@ -1,7 +1,7 @@
 // Turns a plan into lines a person can check: what, when, how much, which rule allows it and
 // where that rule is published. Also lists what has to be applied for or agreed.
 
-import { SEGMENT_TYPES, bucketOf, benefitDaysUsed, segmentWeekdays } from './plan.js';
+import { SEGMENT_TYPES, bucketOf, benefitDaysUsed, segmentWeekdays, pausedPublicHolidays } from './plan.js';
 import { addDays, daysBetween } from './dates.js';
 import { kontantstotteWindow } from './validate.js';
 
@@ -33,16 +33,32 @@ export function explainPlan(plan, ctx) {
     rules: [source('foreldrepenger.coverageRate'), source(ctx.isBirth ? 'foreldrepenger.totalDays.birth' : 'foreldrepenger.totalDays.adoption')],
   });
 
+  const paused = pausedPublicHolidays(plan, ctx);
+  const pausedBefore = (s) => paused[s.parent].filter((p) => p.before === s);
+  const lastBenefitLine = {};
   const ordered = [...plan.segments].sort((a, b) => a.from.localeCompare(b.from) || a.parent.localeCompare(b.parent));
   for (const s of ordered) {
     const base = { kind: s.type, parent: s.parent, role: ctx.people[s.parent].role, from: s.from, to: s.to, weekdays: segmentWeekdays(s, ctx.cal) };
+    // A benefit period that continues after a pause on public holidays stays one line.
+    const previous = lastBenefitLine[s.parent];
+    if (s.type === benefit && previous && pausedBefore(s).length && previous.to === pausedBefore(s)[0].after.to
+      && previous.bucket === s.bucket && previous.benefitPercent === s.benefitPercent) {
+      previous.to = s.to;
+      previous.weekdays += base.weekdays;
+      previous.benefitDaysUsed += benefitDaysUsed(s, ctx.cal);
+      previous.pausedOn.push(...pausedBefore(s).map((p) => p.date));
+      continue;
+    }
+    lastBenefitLine[s.parent] = null;
     if (s.type === benefit) {
       const b = bucketOf(ctx, plan, s.bucket);
       const ruleIds = [BUCKET_RULE[s.bucket] ?? (ctx.case === 'solePartner' ? 'uttak.soleCare.fatherGetsPeriodAfterBirth' : ctx.case === 'soleMother' ? 'uttak.soleCare.getsRemainingPeriod' : 'uttak.motherOnly.getsWholePeriod')];
       if (s.bucket === 'multiples' && ctx.household.event.children > 2) ruleIds[0] = 'foreldrepenger.multiples.threeOrMoreExtraDays';
       if (s.benefitPercent < 100) ruleIds.push('uttak.graded.extendsPeriod', 'uttak.graded.requiresWrittenAgreement');
       if (b.activityRequirement && s.parent === 'partner') ruleIds.push(ctx.case === 'onlyPartner' ? 'uttak.activityRequirement.daysLostWhenNotMet' : 'uttak.activityRequirement.appliesToSharedPeriod');
-      lines.push({ ...base, bucket: s.bucket, benefitPercent: s.benefitPercent, workPercent: 100 - s.benefitPercent, benefitDaysUsed: benefitDaysUsed(s, ctx.cal), rules: ruleIds.map(source) });
+      const line = { ...base, bucket: s.bucket, benefitPercent: s.benefitPercent, workPercent: 100 - s.benefitPercent, benefitDaysUsed: benefitDaysUsed(s, ctx.cal), pausedOn: [], rules: ruleIds.map(source) };
+      lines.push(line);
+      lastBenefitLine[s.parent] = line;
     } else if (s.type === holiday) {
       lines.push({ ...base, rules: [source('uttak.holiday.options'), source('holidays.employeeMayTakeHolidayDuringPaidLeave')] });
     } else if (s.type === unpaidLeave) {
@@ -50,6 +66,15 @@ export function explainPlan(plan, ctx) {
     } else if (s.type === careLeave) {
       lines.push({ ...base, paidByEmployer: ctx.people[s.parent].employerPaysCareLeave === true, rules: [source('permisjon.careLeaveWeeks'), source('permisjon.careLeavePay')] });
     }
+  }
+
+  // Public holidays on which the benefit is paused: the benefit day is kept for later.
+  for (const parent of ['mother', 'partner']) {
+    if (paused[parent].length === 0) continue;
+    lines.push({
+      kind: 'publicHolidayPause', parent, role: ctx.people[parent].role, dates: paused[parent].map((p) => p.date), count: paused[parent].length,
+      rules: [source('uttak.postponement.free'), source('foreldrepenger.publicHolidaysUseBenefitDays')],
+    });
   }
 
   const ks = [...(plan.kontantstotteMonths ?? [])].sort();
@@ -82,6 +107,10 @@ export function explainPlan(plan, ctx) {
     if (notice) todo('notifyEmployer', ['permisjon.noticeToEmployer'], { parent, leaveStarts: start, noticeWeeks: notice.noticeWeeks, latestNoticeDate: addDays(start, -7 * notice.noticeWeeks) });
     if (own.some((s) => s.type === benefit && s.benefitPercent < 100)) todo('writtenAgreementOnPartTimeWork', ['uttak.graded.requiresWrittenAgreement'], { parent });
     if (own.some((s) => s.type === holiday)) todo('agreeHolidayWithEmployer', ['holidays.employeeMayTakeHolidayDuringPaidLeave'], { parent });
+    if (paused[parent].length) {
+      todo('includePausesInNavApplication', ['uttak.postponement.free'], { parent, count: paused[parent].length });
+      todo('confirmSalaryOnPublicHolidays', ['foreldrepenger.publicHolidaysUseBenefitDays'], { parent });
+    }
     if (own.some((s) => s.type === unpaidLeave)) todo('notifyEmployerOfUnpaidLeave', ['permisjon.additionalLeaveMonthsPerParent', 'permisjon.noticeToEmployer'], { parent });
   }
   if (benefits.some((s) => s.parent === 'partner' && bucketOf(ctx, plan, s.bucket).activityRequirement)) {
