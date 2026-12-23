@@ -1,5 +1,6 @@
-// Translations. Text lives in data/i18n/<language>.json; a missing key shows up as
-// [missing:key] so that tests can find it.
+// Translations. Text lives in data/i18n/<language>.json and reaches the browser as the generated
+// module js/generated/i18n-<language>.js; a missing key shows up as [missing:key] so that tests
+// can find it.
 
 export const LANGUAGES = ['nb', 'en', 'fi', 'sv'];
 const dictionaries = {};
@@ -7,11 +8,7 @@ let current = 'nb';
 
 export async function setLanguage(language) {
   const lang = LANGUAGES.includes(language) ? language : 'nb';
-  if (!dictionaries[lang]) {
-    const response = await fetch(new URL(`../../data/i18n/${lang}.json`, import.meta.url));
-    if (!response.ok) throw new Error(`Could not load language ${lang}`);
-    dictionaries[lang] = await response.json();
-  }
+  if (!dictionaries[lang]) dictionaries[lang] = (await import(`../generated/i18n-${lang}.js`)).default;
   current = lang;
   document.documentElement.lang = lang;
 }

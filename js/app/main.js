@@ -11,6 +11,7 @@ import { renderOnboarding } from './views/onboarding.js';
 import { renderResults } from './views/results.js';
 import { renderPlan } from './views/plan.js';
 import { renderRules } from './views/rules.js';
+import { renderPrivacy } from './views/privacy.js';
 
 const root = document.getElementById('app');
 let view;
@@ -22,16 +23,21 @@ const TABS = [
   { route: 'plans', icon: 'plans', label: 'nav.plans' },
   { route: 'rules', icon: 'rules', label: 'nav.rules' },
 ];
-const TITLES = { start: 'nav.situation', plans: 'nav.plans', plan: 'plan.title', rules: 'nav.rules' };
+const TITLES = { start: 'nav.situation', plans: 'nav.plans', plan: 'plan.title', rules: 'nav.rules', privacy: 'privacy.title' };
+// The browser's own colour around the app (the address bar on phones), per theme.
+const THEME_COLOR = { dark: '#0a0b0f', light: '#f3f4f7' };
 
 function applyTheme() {
-  document.documentElement.dataset.theme = state.theme === 'light' ? 'light' : 'dark';
+  const theme = state.theme === 'light' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = theme;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLOR[theme]);
 }
 
 function parseRoute() {
   const [name, arg] = location.hash.replace(/^#\/?/, '').split('/');
   if (name === 'plan' && /^\d+$/.test(arg ?? '')) return { name: 'plan', tab: 'plans', index: Number(arg) };
   if (name === 'rules' && arg) return { name, tab: name, arg: decodeURIComponent(arg) };
+  if (name === 'privacy') return { name, tab: null };
   if (TABS.some((tab) => tab.route === name)) return { name, tab: name };
   return null;
 }
@@ -56,6 +62,7 @@ async function route(moveFocus = true) {
     if (current.name === 'start') renderOnboarding(view);
     else if (current.name === 'plans') await renderResults(view, isCurrent);
     else if (current.name === 'plan') await renderPlan(view, isCurrent, current.index);
+    else if (current.name === 'privacy') await renderPrivacy(view, isCurrent);
     else await renderRules(view, isCurrent, current.arg);
   } catch (error) {
     console.error(error);
@@ -105,7 +112,7 @@ function buildShell() {
       h('main', { id: 'main', tabindex: -1 }, view),
       h('footer', { class: 'footer' },
         h('p', {}, t('notice.notNav'), ' ', h('a', { href: NAV_APPLY_URL, target: '_blank', rel: 'noopener noreferrer' }, t('notice.navLink'))),
-        h('p', {}, t('footer.privacy')),
+        h('p', {}, t('footer.privacy'), ' ', h('a', { href: '#/privacy', id: 'privacy-link' }, t('footer.verify'))),
         h('p', { id: 'rules-verified' }, t('footer.verified', { date: date(checkedOn) }), ' ', h('a', { href: '#/rules' }, t('footer.seeRules'))),
         byline())),
     h('div', { id: 'toast', class: 'toast', role: 'status' }));
@@ -118,8 +125,36 @@ function byline() {
   return h('p', { class: 'byline' }, before, h('a', { href: COMPANY_URL, target: '_blank', rel: 'noopener noreferrer' }, COMPANY_NAME), after);
 }
 
+// The offline copy (sw.js) is only used when the page comes from a web server. A new version
+// found during a visit waits; at the start of the next visit it takes over and the page reloads
+// once, so that every file comes from the same version. Returns true when the page reloads.
+const offlineCopy = () => 'serviceWorker' in navigator && /^https?:$/.test(location.protocol);
+
+async function takeNewVersion() {
+  if (!offlineCopy()) return false;
+  try {
+    const registration = await navigator.serviceWorker.getRegistration();
+    if (!registration?.waiting || !navigator.serviceWorker.controller) return false;
+    const changed = await new Promise((resolve) => {
+      navigator.serviceWorker.addEventListener('controllerchange', () => resolve(true), { once: true });
+      setTimeout(() => resolve(false), 3000);
+      registration.waiting.postMessage('activate');
+    });
+    if (changed) location.reload();
+    return changed;
+  } catch {
+    return false;
+  }
+}
+
+function keepOfflineCopy() {
+  if (!offlineCopy()) return;
+  navigator.serviceWorker.register(new URL('../../sw.js', import.meta.url), { updateViaCache: 'none' }).catch((error) => console.warn(error));
+}
+
 async function start() {
   applyTheme();
+  if (await takeNewVersion()) return;
   try {
     await setLanguage(state.language);
     ({ checkedOn } = await loadEngine());
@@ -132,6 +167,7 @@ async function start() {
   window.addEventListener('hashchange', () => route());
   await route(false);
   document.documentElement.dataset.ready = 'true';
+  keepOfflineCopy();
 }
 
 start();

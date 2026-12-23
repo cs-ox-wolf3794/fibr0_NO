@@ -10,6 +10,8 @@ test('app name is defined in one place', () => {
 test('index.html has a same-origin Content Security Policy and no inline script', async () => {
   const html = await readFile(new URL('../../index.html', import.meta.url), 'utf8');
   assert.match(html, /Content-Security-Policy" content="default-src 'self'/);
+  assert.match(html, /connect-src 'none'/);
+  assert.match(html, /<meta name="referrer" content="no-referrer">/);
   assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)[^>]*>/);
   assert.doesNotMatch(html, /https?:\/\/(?!www\.nav\.no)/);
 });

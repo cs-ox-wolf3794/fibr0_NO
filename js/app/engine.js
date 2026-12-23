@@ -1,7 +1,8 @@
-// The app's connection to the engine: loads a country's rule files once, runs the optimizer in a
+// The app's connection to the engine: loads a country's rule module once, runs the optimizer in a
 // worker, and keeps the latest result so that moving between views does not recalculate.
 // Everything country-specific is reached through the registry in js/engine/countries.js.
-import { countryPack, countryOf, validateHousehold, loadCountryRules } from '../engine/countries.js';
+import { countryPack, countryOf, validateHousehold } from '../engine/countries.js';
+import { loadRuleModule } from './modules.js';
 import { state } from './store.js';
 
 // The country pack for the current answers.
@@ -13,13 +14,8 @@ const loading = new Map();
 export function loadEngine(country = state.answers.country ?? 'NO') {
   if (!loading.has(country)) {
     const promise = (async () => {
-      const { files, rules } = await loadCountryRules(country, async (path) => {
-        const response = await fetch(new URL(`../../${path}`, import.meta.url));
-        if (!response.ok) throw new Error(`Could not load rules: ${path}`);
-        return response.json();
-      });
+      const { files, rules, checkedOn } = await loadRuleModule(country);
       const byId = new Map(files.flatMap((f) => f.rules.map((r) => [r.id, r])));
-      const checkedOn = files.flatMap((f) => f.rules.flatMap((r) => r.versions.map((v) => v.checkedOn))).sort().at(-1);
       return { files, rules, byId, checkedOn };
     })();
     // A failed load is not kept, so the next call tries again.

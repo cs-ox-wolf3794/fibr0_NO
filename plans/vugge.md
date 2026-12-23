@@ -4,8 +4,8 @@ Vugge (https://vugge.fibr0.com, by the company fibr0) is a public, static web ap
 Pages. It started as a Norwegian app and is organised in country packs so that Finland, Sweden,
 Denmark and Iceland can follow. For Norway it helps residents plan
 parental leave (foreldrepenger) so that household pay and days off are both as high as the
-rules allow. Everything runs on GitHub: Actions test, deploy, save scenarios and refresh
-rule data; all data is JSON in the repository.
+rules allow. Everything runs on GitHub: Actions test, deploy and refresh rule data; all data
+is JSON in the repository. Nothing a user types ever leaves their device (Phase 8).
 
 ## For Future Agents
 As work proceeds: mark checkboxes `- [x]` as items complete; when a phase is done,
@@ -24,7 +24,7 @@ These are settled. Do not reopen them without the user.
 | Stack | Plain HTML, CSS and JavaScript (ES modules). No build step, no runtime dependencies. |
 | Dev tooling | Node allowed in CI only: Node built-in test runner for the engine, Playwright for browser tests. |
 | Rule data | Versioned JSON in the repo. Every value carries its NAV / Lovdata / Skatteetaten source URL and a `checkedOn` date. |
-| User data | Local-first (localStorage), JSON export/import, and a share link that holds the scenario in the URL fragment. No server-side saving. |
+| User data | Local-first (localStorage), JSON export/import, and a share link that holds the scenario in the URL fragment. No server-side saving of any kind: nothing typed ever leaves the device, enforced by `connect-src 'none'` and the CI privacy tests (Phase 8). |
 | Save privacy | Nothing is saved anywhere but the user's own device. A share link carries the figures in the URL fragment (after `#`), which browsers do not send to the server. |
 | Family situations | All in v1: two entitled parents; only mother / only father or co-mother entitled; single parent; engangsstønad; adoption; multiples; premature birth; self-employed, freelance, mixed income, dagpenger/AAP as basis. |
 | Levers | Holiday and public holidays; graded leave, part-time and simultaneous leave; employer top-up above 6G, unpaid leave and omsorgspermisjon; kontantstøtte and barnehage timing. |
@@ -38,7 +38,7 @@ These are settled. Do not reopen them without the user.
 | Name (2026-12-08) | **Vugge**, served at https://vugge.fibr0.com. fibr0 is the company: zero login, zero data, zero cookies. The footer says "Vugge by fibr0". |
 | Structure (2026-12-08) | One app. The first question is the country. Each country is a pack: its rule data in `data/rules/<code>/` and its engine in `js/engine/<code>/`, reached through `js/engine/countries.js`. |
 | Pricing (2026-12-08) | All free. |
-| Public save (2026-12-08) | Dropped. The public save (GitHub issue to `data/scenarios/`) will be removed in Phase 8. |
+| Public save (2026-12-08) | Dropped, and removed in Phase 8 (2026-12-24): no issue template, no `data/scenarios/`, no save workflow, no `?s=<id>`. |
 
 ### Hard constraints (ethical and privacy)
 - No sick leave (sykepenger), pregnancy-related sick leave or svangerskapspenger as an
@@ -54,11 +54,16 @@ These are settled. Do not reopen them without the user.
 ## Target Repository Layout
 
 ```
-index.html                     single-page app shell
+index.html                     single-page app shell (CSP with connect-src 'none')
+sw.js                          service worker: offline copy of exactly the precache list
+manifest.webmanifest           PWA manifest
+icons/                         app icons rendered from favicon.svg (scripts/make-icons.mjs)
 CNAME                          vugge.fibr0.com (copied into the site by deploy.yml)
 favicon.svg                    cradle mark
 css/                           tokens.css, base.css, components.css, game.css
 js/app/                        UI: router, views, components, i18n, format, storage, worker
+js/generated/                  generated, committed: rules-<code>.js, i18n-<lang>.js,
+                               precache.js (scripts/build-modules.mjs; do not edit)
 js/engine/countries.js         country registry: COUNTRIES, countryPack, validateHousehold,
                                rulePath, loadCountryRules
 js/engine/core/                country-neutral, no DOM: rules.js (createRules, RuleError,
@@ -72,9 +77,10 @@ data/rules/no/                 foreldrepenger.json, uttak.json, beregning.json, 
                                grunnbelop.json, kontantstotte.json, barnehage.json,
                                holidays.json, tax.json, stotte.json, sources.json (generated)
 data/rules/<code>/             later packs, same layout
-data/schema/                   JSON Schemas for rules and scenarios
+data/schema/                   JSON Schemas for the rule files
 data/i18n/                     nb.json, en.json, fi.json, sv.json
-scripts/                       Node scripts used by Actions (validate, sources, i18n, bench);
+scripts/                       Node scripts used by Actions (validate, sources, i18n, bench,
+                               build-modules, make-icons);
                                they process only countries registered in countries.js
 tests/engine/                  Node test runner
 tests/app/                     Node tests for the interface model
@@ -106,7 +112,7 @@ Scaffold done 2026-12-07.
 - Unit tests are `tests/**/*.test.mjs` (Node runner); browser tests are `tests/e2e/*.spec.mjs` (Playwright, projects `mobile` 360x740 and `desktop` 1440x900, server started by `playwright.config.mjs`).
 - `scripts/validate-data.mjs` uses Ajv 2020 in strict mode; a data directory with files but no schema is an error, an empty one passes.
 - `deploy.yml` validates data and runs unit tests, then copies only `index.html`, `css/`, `js/`, `data/` into `_site`. It always checks out `main` so it can be called from other workflows after they commit.
-- Action versions are tags for now (`checkout@v4`, `setup-node@v4`, `configure-pages@v5`, `upload-pages-artifact@v3`, `deploy-pages@v4`); pinning to SHAs is a Phase 9 item.
+- Action versions are tags for now (`checkout@v4`, `setup-node@v4`, `configure-pages@v5`, `upload-pages-artifact@v3`, `deploy-pages@v4`); pinning to SHAs is a Phase 11 item.
 - `index.html` ships a CSP of `default-src 'self'` from the start; the smoke test fails on any cross-origin request.
 - actionlint is not an npm package: download the binary from the rhysd/actionlint GitHub release.
 
@@ -168,7 +174,7 @@ Done 2026-12-07. 80 rules (114 dated values) from 22 official pages, each with a
 - Monthly G for 2022 onward, and the date the 13 to 19 month kontantstøtte window took effect.
 - A separate rule on the father's holiday using up days when only he is entitled: only the general rule exists (a pause keeps days only while the mother meets the activity requirement).
 
-**Open items to re-check (Phase 8 will automate):**
+**Open items to re-check (Phase 10 will automate):**
 - Kontantstøtte 2027: the government proposal keeps today's rates, but a search result from a Storting committee report mentioned different figures from 1 August 2027. Unverified; check the final budget decision.
 - Engangsstønad from 1 July 2027 and the 2027 tax rates: check after the Storting's final decision in December 2026.
 - G changes 1 May 2027.
@@ -497,31 +503,71 @@ A pack is `{ id, code, currency, ruleFiles, benefitWeekdays, createRules, valida
 
 **Languages.** `data/i18n/fi.json` and `sv.json` (Finland-Swedish) have the same 686 keys as nb/en; NAV terms stay Norwegian with a gloss. On a 360 px phone the topbar's language buttons are narrower (`css/base.css`) so four fit.
 
-**Left for later.** Finland pack (another agent is preparing `data/rules/fi/`); removing the public save (Phase 8); the GitHub repository rename and DNS/Pages settings are the owner's (see README "Domain").
+**Left for later.** Finland pack (another agent is preparing `data/rules/fi/`); removing the public save (done in Phase 8); the GitHub repository rename and DNS/Pages settings are the owner's (see README "Domain").
 
-## Phase 7: Saving and sharing
-Status: Not started
+## Phase 7 (old): Saving and sharing
+Status: Superseded: public save dropped (2026-12-24), see Phase 8 and Phase 9.
 
-- [ ] `js/app/storage.js`: autosave the household and chosen plan to localStorage; "clear my data" button.
-- [ ] Export and import a scenario as a JSON file validated against `data/schema/scenario.schema.json` (numbers, dates and enums only; no string fields other than enums).
-- [ ] Share link: scenario compressed into the URL fragment (never sent to a server).
-- [ ] `.github/ISSUE_TEMPLATE/save-scenario.yml` and a "Save publicly" button that opens a prefilled issue. Before opening it, show a confirmation stating that the figures become public and the issue shows the user's GitHub username.
-- [ ] `.github/workflows/save-scenario.yml`, triggered on `issues: opened` with the `save-scenario` label. Permissions: `contents: write`, `issues: write` only. Pass the issue body through an environment variable, never interpolated into a shell command.
-- [ ] `scripts/save-scenario.mjs`: parse the body, enforce a 20 kB size limit, validate against the scenario schema, strip everything not in the schema, generate a random id, write `data/scenarios/<id>.json` without the username, commit, comment the load link on the issue, then close and lock it. On invalid input: comment the reason, close, commit nothing.
-- [ ] Rate limit: reject when the same account has saved more than 5 scenarios in 24 hours (check via the issues API).
-- [ ] After a successful commit, call `deploy.yml` through `workflow_call` (commits made with `GITHUB_TOKEN` do not trigger push workflows).
-- [ ] Load by id: `?s=<id>` fetches `data/scenarios/<id>.json` from the same origin and validates it before use.
-- [ ] Document in `README.md` how a saver can ask for a saved scenario to be deleted.
+The public save (issue template, workflow, script, rate limit, `?s=<id>`) will not be built; the local items moved to Phase 9.
+
+## Phase 8: Provable privacy
+Status: Complete
+
+Goal: make "Nothing you type ever leaves your device" provable, and enforced by CI.
+
+- [x] Public save removed everywhere: `data/scenarios/` and `.github/ISSUE_TEMPLATE/` deleted, the `data/scenarios` target removed from `scripts/validate-data.mjs`, README text and layout row replaced, the old "Saving and sharing" phase marked superseded.
+- [x] Zero fetch: `scripts/build-modules.mjs` (library `scripts/lib/site-files.mjs`) generates `js/generated/rules-<code>.js` (default export = the country's rule files in `ruleFiles` order, named export `checkedOn`) for each registered country, `js/generated/i18n-<lang>.js` for each language, and `js/generated/precache.js`. `--check` exits 1 on drift; `--verify-site <dir>` checks an assembled site. `npm run build:modules`; `check:sources` runs `--check`; CI and deploy run it as their own step.
+- [x] `js/app/engine.js`, `js/app/optimizer.worker.js` (both via `js/app/modules.js`) and `js/app/i18n.js` load data with `import()`. No `fetch(` in `js/`; only `sw.js` fetches.
+- [x] CSP meta in `index.html`: `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; worker-src 'self'; manifest-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'`, plus `<meta name="referrer" content="no-referrer">`. Dynamic `import()`, the module worker and the service worker all work under it in Chromium.
+- [x] PWA: `manifest.webmanifest`, icons (`icons/icon-192.png`, `icon-512.png`, `maskable-512.png`, `apple-touch-icon.png`) rendered from `favicon.svg` by `scripts/make-icons.mjs` (`npm run make:icons`), `sw.js` precaching `js/generated/precache.js`, registered from `js/app/main.js`. Works in airplane mode after the first visit.
+- [x] Deploy copies `sw.js`, `manifest.webmanifest` and `icons/`, no longer copies `data/`, and verifies that `_site` holds exactly the precache list.
+- [x] View `#/privacy` ("Verify it yourself", footer link `#privacy-link`) in nb/en/fi/sv: files loaded, the CSP in force, what is stored (each localStorage key, the offline copy), what the host sees, how to check, and "Delete everything on this device".
+- [x] Tests: `tests/e2e/privacy.spec.mjs` (journey with request recording, offline reload, delete-everything, axe on the view), `tests/engine/privacy-static.test.mjs` (static scan with allowlist, exact CSP), `tests/engine/generated-modules.test.mjs` (modules deep-equal the JSON, no drift, precache list contents), `scaffold.test.mjs` asserts `connect-src 'none'`.
+- [x] README "Privacy" section; `scripts/serve.mjs` serves `.webmanifest` and `.txt`.
 
 ### Verification Plan
-- `npm test` exits 0 for `tests/scripts/save-scenario.test.mjs`, covering: valid body writes one file; oversized body rejected; extra fields stripped; a body containing `$(...)`, backticks and `<script>` is rejected and writes nothing; output file never contains the username passed in.
-- Playwright: export then import reproduces identical results; a share link opened in a fresh context reproduces the plan; `?s=<fixture-id>` loads a fixture scenario.
-- `actionlint` (binary from the rhysd/actionlint release) passes, and a test asserts `save-scenario.yml` contains no `${{ github.event.issue.body }}` or `${{ github.event.issue.title }}` inside a `run:` block.
+- `npm run build:modules -- --check`, `npm run validate:data`, `npm run check:sources`, `npm run check:i18n`, `npm run test:coverage`, `npm run bench`, `npm run test:e2e` (including the privacy spec and the axe scans): all pass. Screenshots of `#/privacy` at 360×740 and 1440×900 in both themes look right (`node tests/e2e/with-server.mjs tests/e2e/screens.mjs <dir>` writes `*-5-privacy.png`).
+
+### Verification Results (2026-12-24)
+- `npm run build:modules -- --check`: js/generated is up to date (6 modules, 65 site files, version ad31d329ed489574).
+- `npm run validate:data`: 11 data file(s) valid.
+- `npm run check:sources`: 133 rule values checked, 0 rules without source; data/rules/no/sources.json is up to date (30 pages); js/generated is up to date.
+- `npm run check:i18n`: nb, en, fi and sv have identical key sets (737 keys); every key the app uses has a text.
+- `npm run test:coverage`: 183 tests pass, 0 fail; all files 99.05 % lines, 96.52 % branches.
+- `npm run bench`: slowest median 133 ms (limit 500 ms).
+- `npm run test:e2e`: 70 pass (35 tests at phone and desktop size), including the privacy spec and all axe scans. The privacy spec also passed 5 times in a row (`--repeat-each=5`, 40/40).
+- Screenshots of the privacy view checked at 360×740 and 1440×900, dark and light; the file list stacks the kind under the path below 560 px.
+
+### Phase Summary
+**Generated modules.** `scripts/lib/site-files.mjs` is the single source: `dataModules()` (rules per registered country, read in `pack.ruleFiles` order, `checkedOn` = newest `checkedOn` of any rule version; i18n per language in `LANGUAGES`), `siteFiles()` (root files `index.html`, `manifest.webmanifest`, `favicon.svg`, `sw.js` plus every file with a served extension in `css/`, `js/`, `fonts/`, `icons/`), `siteVersion()` (sha256 over path + content with CRLF normalised, 16 hex; `precache.js` itself excluded), `buildAll()`. Only registered countries are processed (`data/rules/fi/` is ignored until `FI` is in `COUNTRIES`). Generated files are written with LF; `--check` normalises CRLF (git `autocrlf`). **Any change to a served file changes the version, so run `npm run build:modules` after editing css/js/icons/index.html/sw.js/manifest or data, or CI fails.** Node tests still read JSON from disk (`tests/engine/helpers.mjs`); `loadCountryRules`/`rulePath` in the registry are kept for them.
+
+**Site contents.** The site is exactly `precache.js`'s list plus `CNAME` and `.nojekyll`; `data/` is no longer deployed. Deploy runs `build-modules --check`, assembles `_site`, then `build-modules --verify-site _site`.
+
+**CSP.** Meta tag only (GitHub Pages cannot set headers), so it does not cover the dedicated worker or the service worker; the static scan covers those. All styles go through CSSOM (`style.setProperty`), which `style-src 'self'` allows. The latin Inter font is preloaded (`<link rel="preload" … crossorigin>`) so no font request happens after load; every text in the app is inside its unicode range, so the latin-ext font is never requested.
+
+**Service worker** (`sw.js`, classic script). `importScripts('js/generated/precache.js')` → `self.VUGGE_PRECACHE = { version, files }`; cache `vugge-<version>`. Install: `cache.addAll` of every listed URL with `cache: 'reload'`. Activate: delete every other cache. Fetch: only same-origin GET without a query string, only listed URLs (a navigation to the scope root maps to `index.html`), cache-first with network fallback; anything else is not handled at all, and nothing outside the list is ever cached. No `skipWaiting` on install and no `clients.claim`: on start, `main.js` (`takeNewVersion`) posts `'activate'` to a waiting worker when the page is controlled, waits up to 3 s for `controllerchange` and reloads once; `keepOfflineCopy` registers `sw.js` (`updateViaCache: 'none'`) after the app is ready. Registration only when `'serviceWorker' in navigator` and the protocol is http(s).
+
+**Privacy view** (`js/app/views/privacy.js`). Files from `performance` navigation + resource entries (path only for same origin; a foreign entry would show a critical notice); CSP read from the meta tag; storage from `localStorage` (descriptions: `vugge.state.v1` → `privacy.stored.state`, other `vugge.*`/`fibr0.state.v1` → `privacy.stored.old`, else `privacy.stored.unknown`) and `caches`. A new storage key needs a text in `STORED` and in all four languages. Delete: confirmation sheet → `location.replace('#/start')` → remove `vugge.*` and `fibr0.state.v1` → unregister service workers → delete caches → `location.reload()`. Links: `SOURCE_URL` and `PRIVACY_TEST_URL` in `js/app/config.js` (update them when the repository is renamed).
+
+**Privacy e2e test design** (`tests/e2e/privacy.spec.mjs`). `context.on('request')` records page, dedicated-worker and service-worker requests (`request.serviceWorker()`). A `phase` flag is `'load'` until the app is ready, `navigator.serviceWorker.ready` resolved and the network is idle, then `'use'`. Fails on: another origin, a method other than GET, a query string, a request body, a path not in `['/', ...precache files]`, or in the `'use'` phase anything but a `script` (module) request. `data:`/`blob:` are ignored (no network). CSP violations come from an init script (`securitypolicyviolation` → exposed binding). Also asserts no cookies, only `vugge.` localStorage keys, no IndexedDB databases, that the worker and `rules-no.js` were requested, and that reload in airplane mode (`context.setOffline(true)`) renders the plans.
+
+**Static scan allowlist** (`tests/engine/privacy-static.test.mjs`, exported `scan` and `NAVIGATION_ALLOWLIST`). Over `js/**` (except `js/generated/`) and `sw.js`, line by line, code and comments: banned `XMLHttpRequest`, `sendBeacon`, `WebSocket`, `EventSource`, `document.cookie`, `indexedDB`, `<form`, `window.open(`/bare `open(`, `opener|parent|top.postMessage`; `fetch(`/`importScripts(` only in `sw.js`; `import(` only with a relative specifier. Navigation sinks (`location =`, `location.<part> =`, `location.assign/replace(`, `.href =`, `.src =`, `.action =`, `.ping =`) only on lines matching the allowlist: `js/app/main.js` `location.replace(<cond> ? '#/x' : '#/y');`, `js/app/views/onboarding.js` `location.hash = '#/x';`, `js/app/views/privacy.js` `location.replace('#/x');`, and anything in the future `js/app/handoff/nav.js` (external links to official services; still under `connect-src 'none'`). Links in the DOM are built with `h('a', { href })`, which the scan does not treat as a sink.
+
+**Renumbering.** The old "Phase 7: Saving and sharing" is superseded; its local items (export/import, share link in the URL fragment) are Phase 9. The old Phase 8 (rule check) is now Phase 10 and the old Phase 9 (hardening) is Phase 11.
+
+## Phase 9: Local export, import and share link
+Status: Not started
+
+- [ ] Export and import a scenario as a JSON file (numbers, dates and enums only; no string fields other than enums), validated before use. Import reads a local file with `FileReader`; nothing is uploaded.
+- [ ] Share link: the answers compressed into the URL fragment (after `#`, never sent to a server). Must keep the privacy spec green: no query string, no request.
+
+### Verification Plan
+- Playwright: export then import reproduces identical results; a share link opened in a fresh context reproduces the plan; `tests/e2e/privacy.spec.mjs` still passes.
 
 ### Phase Summary
 _(write when phase completes)_
 
-## Phase 8: Scheduled rule check with guarded auto-commit
+## Phase 10: Scheduled rule check with guarded auto-commit
 Status: Not started
 
 - [ ] `scripts/check-rules.mjs`: for each source in `sources.json`, fetch the page, extract the value with a per-rule extractor (selector or pattern plus expected unit), and compare with the stored value.
@@ -540,7 +586,7 @@ Status: Not started
 ### Phase Summary
 _(write when phase completes)_
 
-## Phase 9: Hardening and release readiness
+## Phase 11: Hardening and release readiness
 Status: Not started
 
 - [ ] Full review of every rule against its source page by reading the page again; record the review date in `sources.json`.
@@ -548,7 +594,7 @@ Status: Not started
 - [ ] Ethics test suite: no plan output contains a sick-leave segment; every plan line has a rule id; changing an input the user did not provide never appears as a recommendation.
 - [ ] Lighthouse CI in `ci.yml` with budgets: performance, accessibility and best practices each at least 90 on mobile.
 - [ ] Add Dependabot config for GitHub Actions and npm dev dependencies; pin actions to commit SHAs.
-- [ ] Add `SECURITY.md` and a privacy section in the README stating exactly what is stored where.
+- [ ] Add `SECURITY.md`. (The README privacy section was written in Phase 8.)
 - [ ] Write the Final Recap and the Deployment Plan in this file (including the user's steps to create the public repo, push, and set Pages source to GitHub Actions).
 
 ### Verification Plan

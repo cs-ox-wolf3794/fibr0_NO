@@ -17,7 +17,8 @@ Status: under development. See `plans/vugge.md`.
   that is not true. Every line of a plan points to the rule that permits it.
 - **No personal identifiers.** Vugge never asks for a national ID number, name, phone,
   email, address or employer name.
-- **Your figures stay on your device** unless you choose to save a scenario publicly.
+- **Nothing you type ever leaves your device.** No server of our own, no accounts, no cookies,
+  no analytics. This is enforced by the browser and tested on every change; see [Privacy](#privacy).
 - **Sourced rules.** Every rule value is stored with a link to the official page it came
   from (NAV, Lovdata, Skatteetaten) and the date it was last checked.
 
@@ -47,7 +48,10 @@ Status: under development. See `plans/vugge.md`.
 ## How it runs
 
 Everything is on GitHub. The site is plain HTML, CSS and JavaScript with no build step,
-published to GitHub Pages by Actions. All data is JSON in this repository.
+published to GitHub Pages by Actions. All data is JSON in this repository;
+`scripts/build-modules.mjs` turns it into ES modules in `js/generated/` (committed), so the
+browser loads rules and texts with `import()` like the rest of the code and never requests data.
+After it has been opened once, the app also works offline.
 
 | Path | Contents |
 |---|---|
@@ -56,7 +60,9 @@ published to GitHub Pages by Actions. All data is JSON in this repository.
 | `js/engine/no/` | The Norwegian country pack: household, entitlement, optimizer, explanations |
 | `js/engine/countries.js` | The country registry the app and worker go through |
 | `data/rules/<country>/` | Rule values with source links, one folder per country (`no`) |
-| `data/scenarios/` | Publicly saved scenarios |
+| `data/i18n/` | Texts in Norwegian, English, Finnish and Swedish |
+| `js/generated/` | ES modules generated from `data/` and the list of site files (`npm run build:modules`; do not edit) |
+| `sw.js`, `manifest.webmanifest`, `icons/` | Offline copy (service worker), app manifest and icons (`npm run make:icons`) |
 | `scripts/`, `tests/` | Tooling used by Actions; not shipped to the site |
 
 ## Rule data
@@ -72,10 +78,59 @@ npm run check:sources:live
 
 The first command checks that every value has a source. The second requests every source
 page and confirms that each quote is still on it. After editing a rule file, run
-`node scripts/build-sources.mjs` to refresh the source index (`data/rules/<country>/sources.json`, one per registered country).
+`node scripts/build-sources.mjs` to refresh the source index (`data/rules/<country>/sources.json`, one per registered country),
+and `npm run build:modules` to refresh the modules the browser loads.
 
 Values that are only proposed (for example in a government budget) are stored with
 `"status": "proposed"` and are never used in calculations.
+
+## Privacy
+
+Nothing you type ever leaves your device. The site is a set of static files; Vugge has no
+server of its own, no accounts, no cookies, no analytics and no third-party requests. The
+view *Verify it yourself* (`#/privacy`, linked in the footer) shows the same facts in the app,
+and has a button that deletes everything Vugge keeps on the device.
+
+**What is stored where**
+
+| Where | What |
+|---|---|
+| `localStorage` key `vugge.state.v1` | The answers to the questions, how far they got, the language, the theme, the slider between money and time, and the chosen barnehage start. Never sent anywhere. |
+| `localStorage` key `fibr0.state.v1` | Only from versions before the rename; moved to `vugge.state.v1` once and removed. |
+| Cache Storage `vugge-<version>` | The service worker's copy of the site's own files (the list in `js/generated/precache.js`), so the app works offline. No answers, no figures. |
+
+There are no cookies, no IndexedDB, no sessionStorage and nothing on any server.
+
+**What the host sees.** GitHub Pages serves the files. Like any web server it sees the IP
+address, the time, the browser (user agent) and which static files were requested. Those files
+are the same for everyone, requests carry no query string and no body, and the page sends no
+referrer (`<meta name="referrer" content="no-referrer">`). Nothing typed or chosen in the app
+is ever part of a request.
+
+**How it is enforced**
+
+- A Content Security Policy in `index.html` with `connect-src 'none'`: the browser refuses
+  every `fetch`, XHR, beacon, WebSocket or EventSource from the page. Scripts, styles, fonts and
+  images may only come from the site itself, and forms may not be submitted anywhere.
+- No `fetch` in the app: rules and texts are ES modules generated from `data/`
+  (`js/generated/`). Only the service worker (`sw.js`) fetches, and only the site's own files
+  listed in `js/generated/precache.js`.
+- `tests/engine/privacy-static.test.mjs` scans every file in `js/` and `sw.js` and fails on
+  `fetch(` outside `sw.js`, `XMLHttpRequest`, `sendBeacon`, `WebSocket`, `EventSource`,
+  `document.cookie`, `indexedDB`, `<form`, `window.open(`, a non-relative `import()`, and any
+  navigation (`location`, `.href =`, `.src =`) except an explicit allowlist of literal hash
+  routes. It also checks the policy in `index.html`.
+- `tests/e2e/privacy.spec.mjs` runs a whole session in Chromium (questions, plans, adjusting a
+  plan, rules search, the privacy view, all four languages, both themes, reload and reload in
+  airplane mode) and records every request of the page, the optimizer worker and the service
+  worker. It fails on any request to another origin, any method but GET, any query string or
+  body, any file not in the precache list, any request after loading other than a module from
+  the list, any cookie, any CSP violation, any `localStorage` key not starting with `vugge.`,
+  and any IndexedDB database.
+
+**Check it yourself.** Open the site once, turn on airplane mode and reload: it still works. Or
+open the browser's developer tools, choose Network and type a salary: no request appears. The
+source code and the tests are in this repository.
 
 ## Run locally
 
@@ -102,6 +157,19 @@ browser tests:
 npm run validate:data
 npm test
 npm run test:e2e
+```
+
+After changing anything in `data/`, or any file the site serves, regenerate `js/generated/`
+(CI fails when it is stale: `npm run build:modules -- --check`):
+
+```
+npm run build:modules
+```
+
+Redraw the app icons in `icons/` from `favicon.svg` (needs Playwright's Chromium):
+
+```
+npm run make:icons
 ```
 
 Check that the Norwegian, English, Finnish and Swedish texts match and that nothing the app shows lacks a text:

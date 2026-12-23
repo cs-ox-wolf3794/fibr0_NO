@@ -3,9 +3,9 @@
 import { defaultAnswers } from './model.js';
 import { isCountry, DEFAULT_COUNTRY } from '../engine/countries.js';
 
-const KEY = 'vugge.state.v1';
+export const KEY = 'vugge.state.v1';
 // The key used before the app was called Vugge. Its state is moved to KEY once.
-const OLD_KEY = 'fibr0.state.v1';
+export const OLD_KEY = 'fibr0.state.v1';
 
 function migrate() {
   try {

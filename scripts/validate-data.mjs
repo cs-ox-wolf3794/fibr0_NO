@@ -1,5 +1,5 @@
-// Validates every JSON file in data/rules/<country> (for each registered country) and
-// data/scenarios against its schema in data/schema.
+// Validates every JSON file in data/rules/<country> (for each registered country) against its
+// schema in data/schema.
 // Exits non-zero on any invalid file, unparseable JSON, or data without a schema.
 import { readdir, readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
@@ -13,7 +13,6 @@ const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 // data directory -> schema file used for every *.json in it
 const TARGETS = [
   ...COUNTRY_CODES.map((code) => ({ dir: `data/rules/${code}`, schema: 'data/schema/rules.schema.json' })),
-  { dir: 'data/scenarios', schema: 'data/schema/scenario.schema.json' },
 ];
 
 // files that use a schema of their own instead of their directory's

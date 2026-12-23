@@ -26,15 +26,18 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Generated modules match data and site files
+        run: node scripts/build-modules.mjs --check
       - run: npm run validate:data
       - run: npm test
       - name: Assemble site (only files the browser needs)
         run: |
           mkdir _site
-          cp index.html favicon.svg CNAME _site/
-          cp -r css js data fonts _site/
+          cp index.html favicon.svg manifest.webmanifest sw.js CNAME _site/
+          cp -r css js fonts icons _site/
           find _site -name .gitkeep -delete
           touch _site/.nojekyll
+          node scripts/build-modules.mjs --verify-site _site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

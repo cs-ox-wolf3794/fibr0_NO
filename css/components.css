@@ -217,3 +217,17 @@ details > summary { cursor: pointer; font-weight: 650; padding: var(--s-2) 0; }
 .window-bar p { margin: 0; }
 .window-track { height: 12px; border-radius: var(--r-pill); background: var(--surface-2); overflow: hidden; }
 .window-fill { height: 100%; border-radius: var(--r-pill); background: var(--accent); }
+
+/* Verify it yourself (#/privacy) */
+.lead { font-size: var(--fs-l); line-height: 1.4; }
+.btn.danger { background: none; border: 1px solid var(--critical); color: var(--critical); }
+.privacy-kinds { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.privacy-points, .privacy-steps, .policy, .file-list { display: grid; gap: var(--s-2); }
+.privacy-steps { list-style: decimal; padding-left: var(--s-5); }
+.privacy-points code, .policy code, .file-list code, .stored-key code { font-size: var(--fs-s); overflow-wrap: anywhere; }
+.policy { gap: var(--s-1); }
+.file-list { gap: var(--s-1); padding-top: var(--s-2); }
+.file-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: var(--s-3); border-bottom: 1px solid var(--line); padding-bottom: var(--s-1); }
+@media (max-width: 559px) { .file-list li { grid-template-columns: minmax(0, 1fr); gap: 0; } }
+.stored-key { padding: var(--s-3) 0; border-bottom: 1px solid var(--line); }
+.stored-value { margin: 0; padding: var(--s-3); border-radius: var(--r-control); background: var(--surface-2); font-size: var(--fs-xs); max-height: 320px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }

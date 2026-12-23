@@ -24,6 +24,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Generated modules match data and site files
+        run: npm run build:modules -- --check
       - run: npm run validate:data
       - run: npm run check:sources
       - run: npm run check:i18n

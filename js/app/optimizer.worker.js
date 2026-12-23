@@ -5,18 +5,15 @@
 // Receive: { id, ok: true, result } or { id, ok: false, error: { code, errors? | message? } }
 //
 // The country pack is chosen by household.country (see js/engine/countries.js). Everything stays
-// in the browser: the only requests are for this site's own rule files.
+// in the browser: the only requests are module loads of this site's own code and rule modules.
 
-import { countryPack, countryOf, validateHousehold, loadCountryRules } from '../engine/countries.js';
+import { countryPack, countryOf, validateHousehold } from '../engine/countries.js';
+import { loadRuleModule } from './modules.js';
 
 const rulesByCountry = new Map();
 const getRules = (country) => {
   if (!rulesByCountry.has(country)) {
-    const promise = loadCountryRules(country, async (path) => {
-      const response = await fetch(new URL(`../../${path}`, import.meta.url));
-      if (!response.ok) throw new Error(`Could not load rules: ${path} (${response.status})`);
-      return response.json();
-    }).then(({ rules }) => rules);
+    const promise = loadRuleModule(country).then(({ rules }) => rules);
     // A failed load is not kept, so the next message tries again.
     promise.catch(() => rulesByCountry.delete(country));
     rulesByCountry.set(country, promise);

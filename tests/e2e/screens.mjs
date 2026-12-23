@@ -25,6 +25,9 @@ for (const [name, viewport] of [['mobile', { width: 360, height: 740 }], ['deskt
     await page.goto('/#/rules');
     await ready(page, 'rules');
     await page.screenshot({ path: `${out}/${name}-${theme}-4-rules.png` });
+    await page.goto('/#/privacy');
+    await ready(page, 'privacy');
+    await page.screenshot({ path: `${out}/${name}-${theme}-5-privacy.png`, fullPage: true });
     await page.close();
   }
 }
