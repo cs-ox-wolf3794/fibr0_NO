@@ -2,8 +2,8 @@
 
 import { eventDate, motherOf, partnerOf } from './household.js';
 import { calculationBasis } from './basis.js';
-import { addDays } from './dates.js';
-import { RuleError } from './rules.js';
+import { addDays } from '../core/dates.js';
+import { RuleError } from '../core/rules.js';
 
 export const CASES = ['bothEntitled', 'onlyMother', 'onlyPartner', 'soleMother', 'solePartner', 'none', 'unsupported'];
 

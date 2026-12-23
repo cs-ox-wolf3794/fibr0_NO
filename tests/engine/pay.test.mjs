@@ -1,14 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createContext } from '../../js/engine/plan.js';
-import { validatePlan } from '../../js/engine/validate.js';
-import { computePay } from '../../js/engine/pay.js';
-import { expectedKindergartenStart } from '../../js/engine/kindergarten.js';
-import { incomeDates, incomeBetween, benefitSpans } from '../../js/engine/income-dates.js';
-import { estimateTax } from '../../js/engine/tax.js';
-import { countDaysOff } from '../../js/engine/daysoff.js';
-import { explainPlan } from '../../js/engine/explain.js';
-import { benefitDaysBetween } from '../../js/engine/dates.js';
+import { createContext } from '../../js/engine/no/plan.js';
+import { validatePlan } from '../../js/engine/no/validate.js';
+import { computePay } from '../../js/engine/no/pay.js';
+import { expectedKindergartenStart } from '../../js/engine/no/kindergarten.js';
+import { incomeDates, incomeBetween, benefitSpans } from '../../js/engine/no/income-dates.js';
+import { estimateTax } from '../../js/engine/no/tax.js';
+import { countDaysOff } from '../../js/engine/no/daysoff.js';
+import { explainPlan } from '../../js/engine/no/explain.js';
+import { benefitDaysBetween } from '../../js/engine/core/dates.js';
 import { loadTestRules, household, single, notEarned, standardPlan, benefitSeg, other, after, G_2026 } from './helpers.mjs';
 
 const rules = await loadTestRules();

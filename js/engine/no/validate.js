@@ -2,7 +2,7 @@
 // every violation names the rule it breaks and the official page that rule comes from.
 
 import { SEGMENT_TYPES, PLAN_PARENTS, bucketOf, layout, benefitDaysUsed, segmentWeekdays } from './plan.js';
-import { addDays, addBenefitDays, daysBetween, isBenefitDay, isIsoDate } from './dates.js';
+import { addDays, addBenefitDays, daysBetween, isBenefitDay, isIsoDate } from '../core/dates.js';
 import { isPercent } from './household.js';
 
 const EPS = 1e-6;

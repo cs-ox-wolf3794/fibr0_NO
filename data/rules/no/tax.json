@@ -1,6 +1,6 @@
 {
   "file": "tax",
-  "description": "Personal income tax rates used for the estimated net figure. Adopted rates for income year 2026. Net figures in Fibr0 are estimates: they assume standard deductions only and no other income, debt or deductions.",
+  "description": "Personal income tax rates used for the estimated net figure. Adopted rates for income year 2026. Net figures in Vugge are estimates: they assume standard deductions only and no other income, debt or deductions.",
   "rules": [
     {
       "id": "tax.bracketTax",
@@ -139,7 +139,7 @@
           "sourceUrl": "https://lovdata.no/dokument/NL/lov/1999-03-26-14/KAPITTEL_6-3",
           "sourceQuote": "gis med 46 prosent av summen av slik inntekt.",
           "checkedOn": "2026-12-07",
-          "note": "Fibr0 applies this deduction to parental benefit as to wages; no official page states this explicitly for the benefit."
+          "note": "Vugge applies this deduction to parental benefit as to wages; no official page states this explicitly for the benefit."
         }
       ]
     },

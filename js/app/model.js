@@ -3,10 +3,15 @@
 // Every answer is a number, a date or a fixed choice. There is no free-text field anywhere,
 // so there is no place to enter a name, an ID number, a phone number or an address.
 
+import { isCountry, DEFAULT_COUNTRY } from '../engine/countries.js';
+
 const isIsoDate = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(`${s}T00:00:00Z`));
 const isYearMonth = (s) => typeof s === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(s);
 const isAmount = (n) => typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= 100_000_000;
 
+// The countries the first question offers. Only those with a country pack in the engine can be
+// chosen; the rest are shown as coming soon.
+export const COUNTRY_CHOICES = ['NO', 'FI', 'SE', 'DK', 'IS'];
 export const WORK = ['employee', 'selfEmployed', 'employeeAndSelf', 'freelance', 'dagpenger', 'aap', 'none'];
 const hasEmployer = (p) => p.work === 'employee' || p.work === 'employeeAndSelf';
 const hasBusiness = (p) => p.work === 'selfEmployed' || p.work === 'employeeAndSelf';
@@ -19,7 +24,7 @@ const defaultParent = (role) => ({
 });
 
 export const defaultAnswers = () => ({
-  eventType: 'birth', householdType: 'twoParents', date: '', born: false, birthDate: '', children: 1,
+  country: DEFAULT_COUNTRY, eventType: 'birth', householdType: 'twoParents', date: '', born: false, birthDate: '', children: 1,
   p0: defaultParent('mother'), p1: defaultParent('father'),
   barnehageMode: 'unknown', barnehageMonth: '', taxZone: 'standard', rate: 'both', equalSharing: false,
 });
@@ -37,7 +42,7 @@ const isBirth = (a) => a.eventType === 'birth';
 const isPartner = (a, key) => (isSingle(a) ? a.p0.role !== 'mother' : key === 'p1');
 const asksActivity = (a) => !isSingle(a) && (a.p0.work === 'none' || a.p0.months < 6);
 
-const choice = (path, values) => ({ type: 'choice', path, values });
+const choice = (path, values, disabled = []) => ({ type: 'choice', path, values, disabled });
 const stepper = (path, min, max) => ({ type: 'stepper', path, min, max });
 const amount = (path) => ({ type: 'amount', path });
 
@@ -46,6 +51,7 @@ export function steps(a) {
   const list = [];
   const add = (id, fields, valid = () => true, parent) => list.push({ id, fields: fields.filter(Boolean), valid, parent });
 
+  add('country', [choice('country', COUNTRY_CHOICES, COUNTRY_CHOICES.filter((c) => !isCountry(c)))], () => isCountry(a.country));
   add('event', [choice('eventType', ['birth', 'adoption'])]);
   add('household', [choice('householdType', ['twoParents', 'single'])]);
   add(isBirth(a) ? 'dueDate' : 'takeoverDate', [{ type: 'date', path: 'date' }], () => isIsoDate(a.date));
@@ -150,12 +156,13 @@ export const optionsFor = (a) => ({
   rates: a.rate === 'full' ? ['full'] : a.rate === 'reduced' ? ['reduced'] : ['full', 'reduced'],
 });
 
-// The household in the engine's format (see js/engine/household.js).
+// The household in the engine's format (see js/engine/no/household.js).
 export function toHousehold(a) {
   const event = isBirth(a)
     ? { type: 'birth', dueDate: a.date, ...(a.born ? { birthDate: a.birthDate } : {}), children: a.children }
     : { type: 'adoption', takeoverDate: a.date, children: a.children };
   const household = {
+    country: a.country ?? DEFAULT_COUNTRY,
     event,
     householdType: a.householdType,
     parents: (isSingle(a) ? ['p0'] : ['p0', 'p1']).map((key) => toParent(a, key)),

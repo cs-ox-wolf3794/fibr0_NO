@@ -1,16 +1,14 @@
 // Every rule value the app uses, with the official page it comes from and when it was checked.
 import { h } from '../dom.js';
 import { t, language, hasText } from '../i18n.js';
-import { date } from '../format.js';
+import { date, locale } from '../format.js';
 import { loadEngine } from '../engine.js';
 import { button } from '../components/controls.js';
 import { currentComputation } from './shared.js';
-import { explainPlan } from '../../engine/explain.js';
-import { reconcilePlan } from '../../engine/reconcile.js';
+import { packOf } from '../engine.js';
 
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isPlain = (v) => v === null || typeof v !== 'object';
-const locale = () => (language() === 'nb' ? 'nb-NO' : 'en-GB');
 // A name from the rule data in words: the translated text, or the name itself split into words.
 const words = (name) => (hasText(`rv.${name}`) ? t(`rv.${name}`) : name.replace(/([a-z])([A-Z0-9])/g, '$1 $2').toLowerCase());
 const label = (name) => { const text = words(name); return text.charAt(0).toUpperCase() + text.slice(1); };
@@ -81,8 +79,8 @@ async function rulesInUse() {
   walk(result.warnings, 0);
   for (const pick of result.picks) {
     walk(pick.pay.refs, 0);
-    walk(explainPlan(pick.plan, ctx), 0);
-    walk(reconcilePlan(pick.plan, ctx).refs, 0);
+    walk(packOf(ctx).explainPlan(pick.plan, ctx), 0);
+    walk(packOf(ctx).reconcilePlan(pick.plan, ctx).refs, 0);
   }
   return ids;
 }
@@ -104,7 +102,8 @@ export async function renderRules(root, isCurrent, arg) {
   const sections = files.map((file) => {
     const list = h('div', {});
     for (const rule of file.rules) {
-      const label = rule.label?.[lang] ?? rule.id;
+      // The rule data has names in Norwegian and English; other languages get the English name.
+      const label = rule.label?.[lang] ?? rule.label?.en ?? rule.id;
       const body = rule.versions.map((v) => h('div', { class: 'stack-s rule-version' },
         h('div', { class: 'rule-value-row' },
           renderValue(v.value, v.unit),

@@ -48,7 +48,7 @@
           "sourceUrl": "https://lovdata.no/lov/1997-02-28-19/kap14",
           "sourceQuote": "Likestilt med yrkesaktivitet er tidsrom da det er gitt en ytelse til livsopphold i form av dagpenger under arbeidsløshet etter kapittel 4, sykepenger etter kapittel 8, stønad ved barns sykdom m.m. etter kapittel 9 eller arbeidsavklaringspenger etter kapittel 11, eller enten foreldrepenger eller svangerskapspenger etter kapitlet her.",
           "checkedOn": "2026-12-07",
-          "note": "Used only to recognise months the user has already had. Fibr0 never suggests obtaining any of these benefits."
+          "note": "Used only to recognise months the user has already had. Vugge never suggests obtaining any of these benefits."
         }
       ]
     },
@@ -106,7 +106,7 @@
           "sourceUrl": "https://www.nav.no/arbeidsgiver/foreldrepenger",
           "sourceQuote": "Hvis du fortsetter å betale lønn som normalt til den ansatte, får du bare refusjon opptil",
           "checkedOn": "2026-12-07",
-          "note": "Pay above 6G during leave is a matter between employee and employer (contract or collective agreement); no official page states a right to it. Fibr0 asks the user."
+          "note": "Pay above 6G during leave is a matter between employee and employer (contract or collective agreement); no official page states a right to it. Vugge asks the user."
         }
       ]
     },
@@ -204,7 +204,7 @@
           "sourceUrl": "https://www.nav.no/foreldrepenger",
           "sourceQuote": "Hvis forskjellen er mindre eller lik 25 % benyttes de 3 siste kalendermånedene.",
           "checkedOn": "2026-12-07",
-          "note": "If the deviation is larger, NAV sets the basis by assessment (folketrygdloven § 8-30). Fibr0 warns the user and cannot predict the result."
+          "note": "If the deviation is larger, NAV sets the basis by assessment (folketrygdloven § 8-30). Vugge warns the user and cannot predict the result."
         }
       ]
     },

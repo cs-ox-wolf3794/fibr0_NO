@@ -2,7 +2,7 @@
 // from what a plan contains. They are the same whichever plan is chosen, so they are listed
 // for information and are not part of the plan totals.
 //
-// Every figure comes from the rule data (data/rules/stotte.json). An item is left out when
+// Every figure comes from the rule data (data/rules/no/stotte.json). An item is left out when
 // the rule data has no value for the date, rather than shown with a guess.
 
 import { PLAN_PARENTS } from './plan.js';

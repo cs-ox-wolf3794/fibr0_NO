@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { validateHousehold } from '../../js/engine/household.js';
-import { assessEntitlement } from '../../js/engine/entitlement.js';
-import { calculationBasis, selfEmployedCountedIncome } from '../../js/engine/basis.js';
-import { quotaFor } from '../../js/engine/quota.js';
+import { validateHousehold } from '../../js/engine/no/household.js';
+import { assessEntitlement } from '../../js/engine/no/entitlement.js';
+import { calculationBasis, selfEmployedCountedIncome } from '../../js/engine/no/basis.js';
+import { quotaFor } from '../../js/engine/no/quota.js';
 import { loadTestRules, household, single, notEarned, bucketDays, G_2026 } from './helpers.mjs';
 
 const rules = await loadTestRules();

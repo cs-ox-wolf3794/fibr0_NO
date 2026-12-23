@@ -6,7 +6,7 @@ import { button } from './controls.js';
 
 const clean = (text) => text.replace(/\s+/g, ' ').trim();
 // '−1 200 000 kr' becomes '-1200000', so that a spreadsheet reads it as a number.
-const plain = (text) => (/^[+−-]?\d{1,3}( \d{3})*( kr)?$/.test(text) ? text.replace(/[+\skr]/g, '').replace('−', '-') : text);
+const plain = (text) => (/^[+−-]?\d{1,3}(\s\d{3})*(\skr)?$/.test(text) ? text.replace(/[+\skr]/g, '').replace('−', '-') : text);
 
 // The table as rows of text. data-copy replaces what a cell shows; a tab in it makes more cells.
 export const tableRows = (table) => [...table.rows].map((tr) => [...tr.cells].flatMap((cell) => (

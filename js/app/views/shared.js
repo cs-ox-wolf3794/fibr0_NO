@@ -3,17 +3,12 @@ import { h } from '../dom.js';
 import { t, language } from '../i18n.js';
 import { state } from '../store.js';
 import { toHousehold, isComplete, optionsFor } from '../model.js';
-import { compute, loadEngine } from '../engine.js';
-import { expectedKindergartenStart } from '../../engine/kindergarten.js';
+import { compute, loadEngine, packOf } from '../engine.js';
 import { numberTable } from '../components/data-table.js';
-import { date, num, signedNum } from '../format.js';
+import { date, num, signedNum, currencySymbol } from '../format.js';
 import { NAV_APPLY_URL } from '../config.js';
 import { notice, linkButton } from '../components/controls.js';
-import { computePay } from '../../engine/pay.js';
-import { incomeDates, incomeBetween, benefitSpans } from '../../engine/income-dates.js';
-import { daysBetween } from '../../engine/dates.js';
-import { estimateTax } from '../../engine/tax.js';
-import { defaultStartDate } from '../../engine/entitlement.js';
+import { daysBetween } from '../../engine/core/dates.js';
 
 // The same years with everyone in ordinary work and no leave: what the plans are measured against.
 const baselines = new WeakMap();
@@ -21,7 +16,7 @@ export function workingBaseline(ctx, years = ctx.years) {
   if (!baselines.has(ctx)) baselines.set(ctx, new Map());
   const cache = baselines.get(ctx);
   const key = `${years.fromYear}-${years.toYear}`;
-  if (!cache.has(key)) cache.set(key, computePay({ rate: 'full', segments: [] }, ctx, years));
+  if (!cache.has(key)) cache.set(key, packOf(ctx).computePay({ rate: 'full', segments: [] }, ctx, years));
   return cache.get(key);
 }
 
@@ -44,22 +39,22 @@ export function yearsCovering(plans, ctx) {
 const shown = new WeakMap();
 export function payOver(plan, ctx, years) {
   const key = `${years.fromYear}-${years.toYear}`;
-  if (shown.get(plan)?.key !== key) shown.set(plan, { key, pay: computePay(plan, ctx, years) });
+  if (shown.get(plan)?.key !== key) shown.set(plan, { key, pay: packOf(ctx).computePay(plan, ctx, years) });
   return shown.get(plan).pay;
 }
 
 const dated = new WeakMap();
 export function datesOver(plan, ctx, years) {
   const key = `${years.fromYear}-${years.toYear}`;
-  if (dated.get(plan)?.key !== key) dated.set(plan, { key, rows: incomeDates(plan, ctx, years) });
+  if (dated.get(plan)?.key !== key) dated.set(plan, { key, rows: packOf(ctx).incomeDates(plan, ctx, years) });
   return dated.get(plan).rows;
 }
 
 // Each parent's ordinary salary for a year, before tax and estimated after tax.
 export function ordinarySalary(ctx) {
   return Object.entries(ctx.people).filter(([, person]) => person).map(([parent, person]) => {
-    const basis = ctx.basisFor(parent, defaultStartDate(ctx.household, person));
-    const tax = estimateTax(basis.usualIncome, { year: Number(ctx.arrival.slice(0, 4)), selfEmployedOnly: basis.selfEmployedOnly, taxZone: ctx.household.taxZone }, ctx.rules);
+    const basis = ctx.basisFor(parent, packOf(ctx).defaultStartDate(ctx.household, person));
+    const tax = packOf(ctx).estimateTax(basis.usualIncome, { year: Number(ctx.arrival.slice(0, 4)), selfEmployedOnly: basis.selfEmployedOnly, taxZone: ctx.household.taxZone }, ctx.rules);
     return { parent, role: person.role, gross: tax.income, net: tax.net };
   });
 }
@@ -92,7 +87,7 @@ export function netDifference(pay, ctx) {
 // The day the child starts in barnehage: the date chosen on the plan page, else the expected one.
 // A chosen date is dropped when the answers behind the expected date change.
 export function kindergartenStart(ctx) {
-  const expected = expectedKindergartenStart(ctx);
+  const expected = packOf(ctx).expectedKindergartenStart(ctx);
   const own = state.kindergarten;
   return own && own.expected === expected.date && canStartOn(own.date, ctx) ? { date: own.date, basis: 'chosen', refs: [], expected } : { ...expected, expected };
 }
@@ -103,7 +98,7 @@ export const canStartOn = (day, ctx) => ctx.cal.idx(day) > ctx.cal.idx(ctx.arriv
 const between = new WeakMap();
 export function incomeUntilKindergarten(plan, ctx, until = kindergartenStart(ctx).date) {
   if (between.get(plan)?.until !== until) {
-    between.set(plan, { until, pay: incomeBetween(plan, ctx, ctx.arrival, until), working: incomeBetween({ rate: 'full', segments: [] }, ctx, ctx.arrival, until) });
+    between.set(plan, { until, pay: packOf(ctx).incomeBetween(plan, ctx, ctx.arrival, until), working: packOf(ctx).incomeBetween({ rate: 'full', segments: [] }, ctx, ctx.arrival, until) });
   }
   return between.get(plan);
 }
@@ -113,12 +108,12 @@ export function moneyTable(plan, pay, ctx, caption) {
   const year = yearlyMoney(pay, ctx);
   const base = workingBaseline(ctx, pay.years);
   const until = incomeUntilKindergarten(plan, ctx).pay;
-  const spans = Object.entries(benefitSpans(datesOver(plan, ctx, pay.years), ctx));
+  const spans = Object.entries(packOf(ctx).benefitSpans(datesOver(plan, ctx, pay.years), ctx));
   const label = (text, from, to, breaks) => ({ text, sub: t(breaks ? 'dates.spanBreaks' : 'dates.span', { from: date(from), to: date(to) }), copy: [text, from, to].join('\t') });
   const [first, last] = [`${pay.years.fromYear}-01-01`, `${pay.years.toYear}-12-31`];
   return numberTable({
     caption,
-    head: [{ text: 'kr', copy: ['kr', t('timeline.col.from'), t('timeline.col.to')].join('\t') }, t('plan.beforeTax'), t('plan.afterTax')],
+    head: [{ text: currencySymbol(), copy: [currencySymbol(), t('timeline.col.from'), t('timeline.col.to')].join('\t') }, t('plan.beforeTax'), t('plan.afterTax')],
     strong: (row) => row.main,
     groups: [[
       Object.assign([label(t('money.perYear'), first, last), num(year.gross), num(year.net)], { main: true }),
@@ -141,7 +136,7 @@ export async function currentComputation() {
 
 export async function ruleLabeller() {
   const { byId } = await loadEngine();
-  return (ruleId) => byId.get(ruleId)?.label?.[language()] ?? ruleId;
+  return (ruleId) => { const label = byId.get(ruleId)?.label; return label?.[language()] ?? label?.en ?? ruleId; };
 }
 
 export const notNavNotice = () => notice('', h('p', {}, t('notice.notNav'), ' ', h('a', { href: NAV_APPLY_URL, target: '_blank', rel: 'noopener noreferrer' }, t('notice.navLink'))));

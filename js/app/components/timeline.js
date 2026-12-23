@@ -4,8 +4,8 @@
 import { h } from '../dom.js';
 import { t, sentence } from '../i18n.js';
 import { date as formatDate, month as formatMonth, num2 } from '../format.js';
-import { addDays, daysBetween, weekday } from '../../engine/dates.js';
-import { pausedPublicHolidays, splitAtPublicHolidays } from '../../engine/plan.js';
+import { addDays, daysBetween, weekday } from '../../engine/core/dates.js';
+import { packOf } from '../engine.js';
 
 const isWeekday = (d) => weekday(d) <= 5;
 // The weekday `steps` weekdays from `date` (which may itself be a weekend day).
@@ -40,7 +40,7 @@ export const timelineLegend = () => h('ul', { class: 'legend', 'aria-label': t('
 // The periods to show: segments joined where the only thing between them is a public-holiday pause.
 function periods(plan, ctx) {
   const joins = new Map(); // later segment -> the segment before the pause
-  for (const list of Object.values(pausedPublicHolidays(plan, ctx))) {
+  for (const list of Object.values(packOf(ctx).pausedPublicHolidays(plan, ctx))) {
     for (const p of list) {
       if (p.after.bucket === p.before.bucket && p.after.benefitPercent === p.before.benefitPercent) joins.set(p.before, p.after);
     }
@@ -92,7 +92,7 @@ export function timeline({ plan, ctx, roleOf, adjust, onPreview, onCommit, arriv
   const list = periods(plan, ctx);
   // The plan as it stands after the handles have been moved.
   const current = () => {
-    const segments = list.flatMap(({ paused, order, ...seg }) => (paused ? splitAtPublicHolidays(seg, ctx) : [seg]));
+    const segments = list.flatMap(({ paused, order, ...seg }) => (paused ? packOf(ctx).splitAtPublicHolidays(seg, ctx) : [seg]));
     return { rate: plan.rate, segments, ...(plan.kontantstotteMonths ? { kontantstotteMonths: plan.kontantstotteMonths } : {}) };
   };
 

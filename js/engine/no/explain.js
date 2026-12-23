@@ -2,7 +2,7 @@
 // where that rule is published. Also lists what has to be applied for or agreed.
 
 import { SEGMENT_TYPES, bucketOf, benefitDaysUsed, segmentWeekdays, pausedPublicHolidays } from './plan.js';
-import { addDays, daysBetween } from './dates.js';
+import { addDays, daysBetween } from '../core/dates.js';
 import { kontantstotteWindow } from './validate.js';
 
 const { benefit, holiday, unpaidLeave, careLeave } = SEGMENT_TYPES;

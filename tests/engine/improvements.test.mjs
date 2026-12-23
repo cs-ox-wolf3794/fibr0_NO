@@ -1,14 +1,14 @@
 // Public-holiday pauses, the choice of coverage rate, carried-over holiday and the reconciliation.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createContext, pausedPublicHolidays } from '../../js/engine/plan.js';
-import { validatePlan } from '../../js/engine/validate.js';
-import { validateHousehold } from '../../js/engine/household.js';
-import { optimize, buildPlan } from '../../js/engine/optimize.js';
-import { explainPlan } from '../../js/engine/explain.js';
-import { reconcilePlan } from '../../js/engine/reconcile.js';
-import { countDaysOff } from '../../js/engine/daysoff.js';
-import { computePay } from '../../js/engine/pay.js';
+import { createContext, pausedPublicHolidays } from '../../js/engine/no/plan.js';
+import { validatePlan } from '../../js/engine/no/validate.js';
+import { validateHousehold } from '../../js/engine/no/household.js';
+import { optimize, buildPlan } from '../../js/engine/no/optimize.js';
+import { explainPlan } from '../../js/engine/no/explain.js';
+import { reconcilePlan } from '../../js/engine/no/reconcile.js';
+import { countDaysOff } from '../../js/engine/no/daysoff.js';
+import { computePay } from '../../js/engine/no/pay.js';
 import { loadTestRules, household, single } from './helpers.mjs';
 
 const rules = await loadTestRules();

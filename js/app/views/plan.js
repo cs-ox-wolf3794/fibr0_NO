@@ -2,12 +2,8 @@
 // behind every line, and what has to be applied for or agreed.
 import { h, icon } from '../dom.js';
 import { t, tCode, sentence } from '../i18n.js';
-import { kr, num, signedNum, signedKr, monthLong, num1, num2, date, weeks, month as formatMonth } from '../format.js';
-import { reconcilePlan } from '../../engine/reconcile.js';
-import { validatePlan } from '../../engine/validate.js';
-import { countDaysOff } from '../../engine/daysoff.js';
-import { explainPlan } from '../../engine/explain.js';
-import { segmentWeekdays } from '../../engine/plan.js';
+import { kr, num, signedNum, signedKr, monthLong, num1, num2, date, weeks, month as formatMonth, currencySymbol } from '../format.js';
+import { packOf } from '../engine.js';
 import { button, linkButton, stat, notice, sourceLinks, toast, dateInput } from '../components/controls.js';
 import { timeline, timelineLegend } from '../components/timeline.js';
 import { numberTable } from '../components/data-table.js';
@@ -64,7 +60,7 @@ export async function renderPlan(root, isCurrent, index) {
         h('h3', {}, t('until.bySource')),
         numberTable({
           id: 'until-sources', caption: t('until.bySource'), strong: (row) => row.main,
-          head: ['kr', t('recon.total'), ...names, anyTaxFree && t('until.taxFree')].filter(Boolean),
+          head: [currencySymbol(), t('recon.total'), ...names, anyTaxFree && t('until.taxFree')].filter(Boolean),
           groups: [[
             ...pay.sources.map((s) => [sentence(t(`until.source.${s.kind}`)), num(parents.reduce((n, p) => n + s[p], s.shared)), ...cells(s), ...(anyTaxFree ? [num(s.shared)] : [])]),
             main([t('plan.beforeTax'), num(pay.gross), ...total(pay, 'gross'), ...(anyTaxFree ? [num(pay.taxFree)] : [])]),
@@ -161,11 +157,11 @@ export async function renderPlan(root, isCurrent, index) {
   const draw = (focusKey) => {
     const edited = edits.has(index);
     const plan = edits.get(index) ?? candidate.plan;
-    const check = validatePlan(plan, ctx);
+    const check = packOf(ctx).validatePlan(plan, ctx);
     // Amounts are shown for the years the plans have leave in (and this plan, if it was moved further).
     const pay = check.ok ? payFor(plan) : null;
-    const off = check.ok ? (edited ? countDaysOff(plan, ctx) : candidate.daysOff) : null;
-    const explained = check.ok ? explainPlan(plan, ctx) : null;
+    const off = check.ok ? (edited ? packOf(ctx).countDaysOff(plan, ctx) : candidate.daysOff) : null;
+    const explained = check.ok ? packOf(ctx).explainPlan(plan, ctx) : null;
     const scrollLeft = root.querySelector('.timeline-scroll')?.scrollLeft ?? null;
 
     const status = h('p', { class: 'small', role: 'status', id: 'plan-status' }, check.ok ? t('adjust.valid') : t('adjust.invalid', { count: check.violations.length }));
@@ -181,8 +177,8 @@ export async function renderPlan(root, isCurrent, index) {
         h('div', { class: 'row' }, h('span', { class: 'chip' }, t(pick ? `label.${pick.label}` : 'label.between')), edited && h('span', { class: 'chip' }, t('adjust.edited'))),
         h('p', { class: 'small muted' }, t('plan.totalExplained', { months: monthsIn(pay), from: pay.years.fromYear, to: pay.years.toYear })),
         h('div', { class: 'money-pair' },
-          h('div', { class: 'stat' }, h('span', { class: 'label' }, t('plan.beforeTaxYear')), amount(num(year.gross), 'kr', 'hero')),
-          h('div', { class: 'stat' }, h('span', { class: 'label' }, t('plan.afterTaxYear')), amount(num(year.net), 'kr', 'hero'))),
+          h('div', { class: 'stat' }, h('span', { class: 'label' }, t('plan.beforeTaxYear')), amount(num(year.gross), currencySymbol(), 'hero')),
+          h('div', { class: 'stat' }, h('span', { class: 'label' }, t('plan.afterTaxYear')), amount(num(year.net), currencySymbol(), 'hero'))),
         h('div', { class: 'stats' },
           h('div', { class: 'stat' }, h('span', { class: 'label' }, t('plan.timeAtHome')), h('strong', {}, weeks(time))),
           stat(t('plan.daysAtHome'), num1(time), t('unit.days'))),
@@ -210,7 +206,7 @@ export async function renderPlan(root, isCurrent, index) {
       timeline({
         plan, ctx, roleOf, adjust, arrivalLabel,
         onPreview: (next) => {
-          const live = validatePlan(next, ctx);
+          const live = packOf(ctx).validatePlan(next, ctx);
           status.textContent = live.ok ? t('adjust.valid') : `${t('adjust.notAllowed')}: ${violationText(live.violations[0])}`;
         },
         onCommit: (next, key) => { edits.set(index, next); draw(key); },
@@ -226,7 +222,7 @@ export async function renderPlan(root, isCurrent, index) {
             h('thead', {}, h('tr', {}, ['timeline.col.who', 'timeline.col.what', 'timeline.col.from', 'timeline.col.to'].map((k) => h('th', { scope: 'col' }, t(k))), h('th', { scope: 'col', class: 'num' }, t('timeline.col.weekdays')))),
             h('tbody', {}, [...plan.segments].sort((a, b) => a.from.localeCompare(b.from)).map((s) => h('tr', {},
               h('td', {}, sentence(roleOf(s.parent))), h('td', {}, sentence(segmentWhat(s))),
-              h('td', {}, date(s.from)), h('td', {}, date(s.to)), h('td', { class: 'num' }, num(segmentWeekdays(s, ctx.cal))))))))));
+              h('td', {}, date(s.from)), h('td', {}, date(s.to)), h('td', { class: 'num' }, num(packOf(ctx).segmentWeekdays(s, ctx.cal))))))))));
 
     const sections = [figures];
     if (check.ok) {
@@ -252,7 +248,7 @@ export async function renderPlan(root, isCurrent, index) {
         h('h2', { id: 'pot-h' }, t('pot.title')), scene.el, h('p', { class: 'small muted' }, t('pot.key')), potDetails(days)));
     }
     sections.push(timelineCard);
-    if (check.ok) sections.push(reconciliation(reconcilePlan(plan, ctx), off));
+    if (check.ok) sections.push(reconciliation(packOf(ctx).reconcilePlan(plan, ctx), off));
 
     if (check.ok) {
       const first = plan.segments.map((s) => s.from).sort()[0] ?? ctx.arrival;

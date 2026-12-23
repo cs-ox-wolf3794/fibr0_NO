@@ -1,9 +1,9 @@
-// Consistency checks on the rule data itself: the numbers must agree with each other.
+// Consistency checks on the Norwegian rule data itself: the numbers must agree with each other.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadRuleFiles } from '../../scripts/lib/rule-files.mjs';
 
-const files = await loadRuleFiles();
+const files = await loadRuleFiles('no');
 const rules = new Map(files.flatMap((f) => f.data.rules.map((r) => [r.id, r])));
 const inForce = (id) => {
   const rule = rules.get(id);

@@ -1,9 +1,9 @@
 // The plans: a slider between pay and time, the suggested plans, and a comparison of two.
 import { h } from '../dom.js';
 import { t, tCode, sentence } from '../i18n.js';
-import { kr, num, signedKr, num1, weeks, date } from '../format.js';
+import { kr, num, signedKr, num1, weeks, date, currencySymbol } from '../format.js';
 import { state, save, session } from '../store.js';
-import { rank } from '../../engine/optimize.js';
+import { packOf } from '../engine.js';
 import { button, linkButton, amount, notice, sourceLinks, openSheet } from '../components/controls.js';
 import { currentComputation, ruleLabeller, notNavNotice, needsAnswers, ownerLabel, parentDaysAtHome, ordinarySalary, monthsIn, netDifference, yearlyMoney, windowWeeks, yearsCovering, payOver, moneyTable, incomeUntilKindergarten } from './shared.js';
 
@@ -11,7 +11,6 @@ import { currentComputation, ruleLabeller, notNavNotice, needsAnswers, ownerLabe
 let payOf = (c) => c.pay;
 import { optionsFor } from '../model.js';
 import { customizeCard } from './customize.js';
-import { otherBenefits } from '../../engine/benefits.js';
 import { copyable } from '../components/data-table.js';
 import { planPot } from '../pot.js';
 import { createScene, potDetails, star, unpaidPart } from '../components/pot.js';
@@ -23,8 +22,8 @@ function planMoney(c, ctx, title, large = false) {
   const year = yearlyMoney(pay, ctx);
   return [
     large && h('div', { class: 'money-pair' },
-      h('div', { class: 'stat' }, h('span', { class: 'label' }, t('plan.beforeTaxYear')), amount(num(year.gross), 'kr', 'hero')),
-      h('div', { class: 'stat' }, h('span', { class: 'label' }, t('plan.afterTaxYear')), amount(num(year.net), 'kr', 'hero'))),
+      h('div', { class: 'stat' }, h('span', { class: 'label' }, t('plan.beforeTaxYear')), amount(num(year.gross), currencySymbol(), 'hero')),
+      h('div', { class: 'stat' }, h('span', { class: 'label' }, t('plan.afterTaxYear')), amount(num(year.net), currencySymbol(), 'hero'))),
     h('div', { class: 'stat' }, h('span', { class: 'label' }, t('plan.timeAtHome')), h('strong', {}, weeks(c.time))),
     moneyTable(c.plan, pay, ctx, t('money.caption', { plan: title })),
   ].filter(Boolean);
@@ -73,7 +72,7 @@ export async function renderResults(root, isCurrent) {
         h('td', { class: 'num' }, kr(p.gross)), h('td', { class: 'num' }, kr(p.net)), h('td', { class: 'num' }, kr(p.net / 12)))))), t('salary.title')),
     h('p', { class: 'small muted' }, t('plan.netIsEstimate')));
   // Other benefits and deductions: the same whichever plan is chosen, so outside the plan totals.
-  const benefits = otherBenefits(ctx);
+  const benefits = packOf(ctx).otherBenefits(ctx);
   const other = benefits.length ? h('section', { class: 'card', id: 'other-benefits', 'aria-labelledby': 'other-h' },
     h('h2', { id: 'other-h' }, t('other.title')),
     h('p', { class: 'small muted' }, t('other.help')),
@@ -164,7 +163,7 @@ export async function renderResults(root, isCurrent) {
   const details = h('div', { id: 'pot-details' });
   const top = h('div', { class: 'stack', id: 'top-plan' });
   const drawTop = () => {
-    const best = rank(frontier, state.weight / 100)[0];
+    const best = packOf(ctx).rank(frontier, state.weight / 100)[0];
     const index = frontier.indexOf(best);
     if (top.dataset.plan === String(index)) return;
     scene.update(pots[index]);

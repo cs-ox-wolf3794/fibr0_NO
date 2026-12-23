@@ -42,8 +42,8 @@ test('the questions have no free-text field and no field for identity or contact
 test('an amount field accepts digits only', async ({ page }) => {
   await page.goto('/#/start');
   await page.evaluate(() => {
-    const state = JSON.parse(localStorage.getItem('fibr0.state.v1') ?? '{}');
-    localStorage.setItem('fibr0.state.v1', JSON.stringify({ ...state, answers: undefined }));
+    const state = JSON.parse(localStorage.getItem('vugge.state.v1') ?? '{}');
+    localStorage.setItem('vugge.state.v1', JSON.stringify({ ...state, answers: undefined }));
   });
   for (let i = 0; i < 12; i += 1) {
     const form = page.locator('form.step');
@@ -140,7 +140,7 @@ test('a plan shows a source link on every line, a timeline, a chart and a to-do 
   const todos = page.locator('.check-item');
   expect(await todos.count()).toBeGreaterThanOrEqual(2);
   for (const item of await todos.all()) await expect(item.locator('a').first()).toHaveAttribute('href', /^https:\/\//);
-  await expect(page.getByText('Fibr0 er ikke NAV').first()).toBeVisible();
+  await expect(page.getByText('Vugge er ikke NAV').first()).toBeVisible();
   // The chart can be read with the keyboard.
   await page.locator('.chart-plot').focus();
   await page.keyboard.press('ArrowRight');
@@ -184,15 +184,17 @@ test('manual adjustment re-checks the plan and names the rule when a change is n
   expect(await page.locator('#figures').innerText()).not.toBe(before);
 });
 
-test('both languages show every view without a missing text', async ({ page }) => {
+test('every language shows every view without a missing text', async ({ page }) => {
+  test.setTimeout(90_000);
   await answerQuestions(page);
-  for (const language of ['en', 'nb']) {
+  const titles = { en: 'Your plans', fi: 'Suunnitelmanne', sv: 'Era planer', nb: 'Planene dine' };
+  for (const language of ['en', 'fi', 'sv', 'nb']) {
     await page.goto('/#/plans');
     await ready(page, 'plans');
     await page.locator(`input[name="language"][value="${language}"]`).check({ force: true });
     await expect(page.locator('html')).toHaveAttribute('lang', language);
     await ready(page, 'plans');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(language === 'en' ? 'Your plans' : 'Planene dine');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(titles[language]);
     await noMissingText(page);
     await page.locator('#top-plan a.btn').click();
     await ready(page, 'plan');
@@ -206,7 +208,7 @@ test('both languages show every view without a missing text', async ({ page }) =
     for (let i = 0; i < 40; i += 1) {
       await noMissingText(page);
       const next = page.locator('form.step button.primary');
-      if ((await next.innerText()).match(/Vis planer|Show plans/)) break;
+      if ((await next.innerText()).match(/Vis planer|Show plans|Näytä suunnitelmat|Visa planer/)) break;
       await next.click();
     }
   }
@@ -216,7 +218,7 @@ test('the rules view lists every rule value with its source and check date', asy
   const names = ['foreldrepenger', 'uttak', 'beregning', 'permisjon', 'grunnbelop', 'kontantstotte', 'barnehage', 'holidays', 'tax', 'stotte'];
   let expected = 0;
   for (const name of names) {
-    const file = JSON.parse(await readFile(new URL(`../../data/rules/${name}.json`, import.meta.url), 'utf8'));
+    const file = JSON.parse(await readFile(new URL(`../../data/rules/no/${name}.json`, import.meta.url), 'utf8'));
     expected += file.rules.reduce((n, r) => n + r.versions.length, 0);
   }
   await page.goto('/#/rules');
@@ -260,6 +262,7 @@ test('a whole session makes only same-origin requests', async ({ page, baseURL }
 
 for (const theme of ['dark', 'light']) {
   test(`no serious accessibility problems, ${theme} theme`, async ({ page }) => {
+    test.setTimeout(90_000);
     await answerQuestions(page);
     if (theme === 'light') {
       await page.locator('#theme-toggle').click();
@@ -299,7 +302,13 @@ for (const theme of ['dark', 'light']) {
 test('keyboard only: questions can be answered and a plan opened', async ({ page }) => {
   await page.goto('/#/start');
   await ready(page, 'start');
-  // First question: move to the choices, pick adoption with the arrow keys, continue with Enter.
+  // The country comes first; Norway is chosen already and the others cannot be chosen yet.
+  await expect(page.locator('form.step')).toHaveAttribute('data-step', 'country');
+  await page.locator('form.step input[type="radio"]:checked').focus();
+  await expect(page.locator('form.step input[type="radio"]:disabled')).toHaveCount(4);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('form.step')).toHaveAttribute('data-step', 'event');
+  // Next question: move to the choices, pick adoption with the arrow keys, continue with Enter.
   await page.locator('form.step input[type="radio"]').first().focus();
   await page.keyboard.press('ArrowDown');
   await expect(page.locator('form.step input[type="radio"]').nth(1)).toBeChecked();
@@ -336,13 +345,13 @@ test('salary and plan totals are shown before and after tax, with income year by
     await page.locator('form.step button.primary').click();
   }
   await page.locator('form.step input[type="text"]').fill('600000');
-  await expect(page.locator('#net-hint')).toContainText(/600\s000 kr før skatt i året er omtrent 4\d\d\s\d{3} kr etter skatt/);
+  await expect(page.locator('#net-hint')).toContainText(/600\s000\skr før skatt i året er omtrent 4\d\d\s\d{3}\skr etter skatt/);
 
   await answerQuestions(page);
   const salary = page.locator('#salary tbody tr');
   await expect(salary).toHaveCount(2);
-  await expect(salary.first().locator('td').first()).toHaveText(/^600\s000 kr$/);
-  await expect(salary.first().locator('td').nth(1)).toHaveText(/^4\d\d\s\d{3} kr$/);
+  await expect(salary.first().locator('td').first()).toHaveText(/^600\s000\skr$/);
+  await expect(salary.first().locator('td').nth(1)).toHaveText(/^4\d\d\s\d{3}\skr$/);
   await expect(page.locator('#total-explained')).toContainText('fra januar 2027 til desember 2029 (36 måneder)');
   await expect(page.locator('#top-plan .money-pair .label')).toHaveText(['Før skatt per år', 'Etter skatt per år (anslag)']);
   // Every tile shows what the two incomes of 600 000 come to without leave.
@@ -476,13 +485,13 @@ test('other benefits are listed with amounts from the rule data and official lin
   await answerQuestions(page, { income: '400000' });
   const items = page.locator('#other-benefits li');
   await expect(items).toHaveCount(5);
-  await expect(page.locator('#other-benefits [data-benefit="barnetrygd"]')).toContainText(/2\s012 kr i måneden, 24\s144 kr i året, skattefritt/);
-  await expect(page.locator('#other-benefits [data-benefit="foreldrefradrag"]')).toContainText(/inntil 15\s000 kr i året/);
+  await expect(page.locator('#other-benefits [data-benefit="barnetrygd"]')).toContainText(/2\s012\skr i måneden, 24\s144\skr i året, skattefritt/);
+  await expect(page.locator('#other-benefits [data-benefit="foreldrefradrag"]')).toContainText(/inntil 15\s000\skr i året/);
   await expect(page.locator('#other-benefits [data-benefit="omsorgsopptjening"]')).toContainText('hos dere mor og far');
   for (const item of await items.all()) await expect(item.locator('a[href^="https://"]').first()).toBeVisible();
   // A parent alone gets the items for single parents as well.
   await answerQuestions(page, { choose: { household: 1 } });
-  await expect(page.locator('#other-benefits [data-benefit="utvidetBarnetrygd"]')).toContainText(/2\s572 kr i måneden/);
+  await expect(page.locator('#other-benefits [data-benefit="utvidetBarnetrygd"]')).toContainText(/2\s572\skr i måneden/);
   await expect(page.locator('#other-benefits [data-benefit="overgangsstonad"]')).toBeVisible();
   await noMissingText(page);
 });
@@ -550,8 +559,7 @@ test('the questions can be reset: asks first, then deletes the answers and start
   await answerQuestions(page);
   await page.goto('/#/start');
   await ready(page, 'start');
-  await page.locator('form.step button.primary').click();
-  await page.locator('form.step button.primary').click();
+  for (let i = 0; i < 3; i += 1) await page.locator('form.step button.primary').click();
   await expect(page.locator('form.step input[type="date"]')).toHaveValue('2027-03-10');
 
   // Cancel keeps everything.
@@ -563,9 +571,9 @@ test('the questions can be reset: asks first, then deletes the answers and start
 
   await page.locator('#reset-answers').click();
   await page.locator('#reset-confirm').click();
-  await expect(page.locator('form.step')).toHaveAttribute('data-step', 'event');
+  await expect(page.locator('form.step')).toHaveAttribute('data-step', 'country');
   await expect(page.locator('#toast')).toHaveText('Svarene er slettet.');
-  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('fibr0.state.v1')));
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('vugge.state.v1')));
   expect(saved.answers.date).toBe('');
   expect(saved.answers.p0.employee).toBe(null);
   expect(saved.done).toBe(false);
@@ -574,6 +582,28 @@ test('the questions can be reset: asks first, then deletes the answers and start
   await ready(page, 'plans');
   await expect(page.getByRole('link', { name: 'Til spørsmålene' })).toBeVisible();
   await noMissingText(page);
+});
+
+test('answers saved under the old name are moved to Vugge once, in Norway', async ({ page }) => {
+  await answerQuestions(page);
+  await page.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem('vugge.state.v1'));
+    delete saved.answers.country;
+    Object.assign(saved, { step: 2, reached: 2, language: 'en' });
+    localStorage.setItem('fibr0.state.v1', JSON.stringify(saved));
+    localStorage.removeItem('vugge.state.v1');
+  });
+  await page.goto('/#/plans');
+  await page.reload();
+  await ready(page, 'plans');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  const stored = await page.evaluate(() => ({ old: localStorage.getItem('fibr0.state.v1'), now: JSON.parse(localStorage.getItem('vugge.state.v1')) }));
+  expect(stored.old).toBe(null);
+  expect(stored.now.answers.country).toBe('NO');
+  expect(stored.now.answers.date).toBe('2027-03-10');
+  // The country question was added in front, so the question the person was on moves one on.
+  expect(stored.now.step).toBe(3);
+  await expect(page.locator('.plan-card').first()).toBeVisible();
 });
 
 test('partial leave in decimals and unpaid leave during the leave change the plans, last, and can be reset', async ({ page }) => {

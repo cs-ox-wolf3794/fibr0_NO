@@ -1,6 +1,8 @@
-# Fibr0: Norwegian Parental Leave Optimizer
+# Vugge (by fibr0): Nordic parental leave optimizer
 
-Fibr0 is a public, static web app on GitHub Pages that helps Norwegian residents plan
+Vugge (https://vugge.fibr0.com, by the company fibr0) is a public, static web app on GitHub
+Pages. It started as a Norwegian app and is organised in country packs so that Finland, Sweden,
+Denmark and Iceland can follow. For Norway it helps residents plan
 parental leave (foreldrepenger) so that household pay and days off are both as high as the
 rules allow. Everything runs on GitHub: Actions test, deploy, save scenarios and refresh
 rule data; all data is JSON in the repository.
@@ -22,17 +24,21 @@ These are settled. Do not reopen them without the user.
 | Stack | Plain HTML, CSS and JavaScript (ES modules). No build step, no runtime dependencies. |
 | Dev tooling | Node allowed in CI only: Node built-in test runner for the engine, Playwright for browser tests. |
 | Rule data | Versioned JSON in the repo. Every value carries its NAV / Lovdata / Skatteetaten source URL and a `checkedOn` date. |
-| User data | Local-first (localStorage), JSON export/import, shareable URL. Optional public save: a prefilled GitHub issue that an Action turns into `data/scenarios/<id>.json`. |
-| Save privacy | Saved scenarios are public and hold figures only. The issue shows the saver's GitHub username (pseudonymous, not anonymous); the committed JSON never contains it. The app must say this before the user saves. |
+| User data | Local-first (localStorage), JSON export/import, and a share link that holds the scenario in the URL fragment. No server-side saving. |
+| Save privacy | Nothing is saved anywhere but the user's own device. A share link carries the figures in the URL fragment (after `#`), which browsers do not send to the server. |
 | Family situations | All in v1: two entitled parents; only mother / only father or co-mother entitled; single parent; engangsstønad; adoption; multiples; premature birth; self-employed, freelance, mixed income, dagpenger/AAP as basis. |
 | Levers | Holiday and public holidays; graded leave, part-time and simultaneous leave; employer top-up above 6G, unpaid leave and omsorgspermisjon; kontantstøtte and barnehage timing. |
 | Optimizer | Money-versus-time slider over the full trade-off frontier, showing 3 to 5 ranked plans with a week-by-week timeline and the rule behind every line. |
 | Tax | Gross is the verifiable figure and drives ranking by default. Estimated net is shown beside it, labelled as an estimate. |
-| Languages | Bokmål and English with a toggle. NAV terms stay in Norwegian with an English explanation. |
+| Languages | Bokmål (nb), English (en), Finnish (fi) and Swedish (sv) with a selector. NAV terms stay in Norwegian with an explanation in the chosen language. |
 | Rule updates | Scheduled Action auto-commits a changed value only if it parses, sits inside sanity bounds and the full test suite passes. Otherwise it opens an issue and the site keeps the old value. |
-| Design | Revolut-like design language (dark-first, large numerals, rounded cards, pill buttons, bottom tab bar, smooth transitions) under the name **Fibr0**, with its own logo mark and an open-licensed font. No Revolut name, logo, font or assets. |
+| Design | Revolut-like design language (dark-first, large numerals, rounded cards, pill buttons, bottom tab bar, smooth transitions) under the name **Vugge**, with its own logo mark (a cradle) and an open-licensed font. No Revolut name, logo, font or assets. |
 | Repository | https://github.com/cs-ox-wolf3794/fibr0_NO (created by the user). Agents commit and push to `main` after each phase passes its Verification Plan. The user sets Pages source to GitHub Actions. |
 | Licence | None (all rights reserved). Do not add a `LICENSE` file. |
+| Name (2026-12-08) | **Vugge**, served at https://vugge.fibr0.com. fibr0 is the company: zero login, zero data, zero cookies. The footer says "Vugge by fibr0". |
+| Structure (2026-12-08) | One app. The first question is the country. Each country is a pack: its rule data in `data/rules/<code>/` and its engine in `js/engine/<code>/`, reached through `js/engine/countries.js`. |
+| Pricing (2026-12-08) | All free. |
+| Public save (2026-12-08) | Dropped. The public save (GitHub issue to `data/scenarios/`) will be removed in Phase 8. |
 
 ### Hard constraints (ethical and privacy)
 - No sick leave (sykepenger), pregnancy-related sick leave or svangerskapspenger as an
@@ -41,7 +47,7 @@ These are settled. Do not reopen them without the user.
   entered, and each line of a plan cites the rule id and source URL that permits it.
 - No fields for fødselsnummer / D-number, name, phone, email, address, employer name or bank
   details. Free-text inputs are not accepted anywhere.
-- Every screen with figures carries a notice: Fibr0 is not NAV and gives no official advice;
+- Every screen with figures carries a notice: Vugge is not NAV and gives no official advice;
   the application itself is made at nav.no.
 - Rule figures are never written from memory. They come from the official source, with URL.
 
@@ -49,22 +55,32 @@ These are settled. Do not reopen them without the user.
 
 ```
 index.html                     single-page app shell
-css/                           tokens.css, base.css, components.css
-js/app/                        UI: router, views, timeline, i18n, storage
-js/engine/                     pure ES modules, no DOM: rules, entitlement, basis,
-                               plan, validate, pay, tax, optimize
-data/rules/                    foreldrepenger.json, uttak.json, beregning.json, permisjon.json,
+CNAME                          vugge.fibr0.com (copied into the site by deploy.yml)
+favicon.svg                    cradle mark
+css/                           tokens.css, base.css, components.css, game.css
+js/app/                        UI: router, views, components, i18n, format, storage, worker
+js/engine/countries.js         country registry: COUNTRIES, countryPack, validateHousehold,
+                               rulePath, loadCountryRules
+js/engine/core/                country-neutral, no DOM: rules.js (createRules, RuleError,
+                               loadRules), dates.js
+js/engine/no/                  Norwegian pack, no DOM: index.js (the pack), household,
+                               entitlement, basis, quota, plan, validate, pay, tax, daysoff,
+                               holidays, kindergarten, income-dates, explain, reconcile,
+                               benefits, optimize
+js/engine/<code>/              later packs (fi, se, dk, is)
+data/rules/no/                 foreldrepenger.json, uttak.json, beregning.json, permisjon.json,
                                grunnbelop.json, kontantstotte.json, barnehage.json,
-                               holidays.json, tax.json, sources.json (generated)
+                               holidays.json, tax.json, stotte.json, sources.json (generated)
+data/rules/<code>/             later packs, same layout
 data/schema/                   JSON Schemas for rules and scenarios
-data/scenarios/                <id>.json, written only by the save workflow
-data/i18n/                     nb.json, en.json
-scripts/                       Node scripts used by Actions (validate, save, check rules)
+data/i18n/                     nb.json, en.json, fi.json, sv.json
+scripts/                       Node scripts used by Actions (validate, sources, i18n, bench);
+                               they process only countries registered in countries.js
 tests/engine/                  Node test runner
+tests/app/                     Node tests for the interface model
 tests/e2e/                     Playwright
-.github/workflows/             ci.yml, deploy.yml, save-scenario.yml, rules-check.yml
-.github/ISSUE_TEMPLATE/        save-scenario.yml
-plans/                         this file
+.github/workflows/             ci.yml, deploy.yml
+plans/                         this file (vugge.md)
 ```
 
 ## Phase 1: Repository scaffold and pipelines
@@ -437,6 +453,51 @@ Five points from the user.
 - The other benefits are information only: eligibility is not checked beyond household type, number of children, tax zone and income.
 - Foreldrefradrag is shown with the latest adopted limits when the year's limits are not adopted.
 - The net figures are estimates with the standard deductions, as before.
+
+## Phase 7: Rename to Vugge and country packs
+Status: Complete
+
+- [x] Brand: `APP_NAME = 'Vugge'`, `COMPANY_NAME = 'fibr0'`, `COMPANY_URL` in `js/app/config.js`; footer "Vugge by fibr0" (translated, link with `rel="noopener noreferrer"`); new cradle mark in `js/app/dom.js` and `favicon.svg`; `<title>`, README, `package.json` name `vugge`.
+- [x] Domain: root `CNAME` (`vugge.fibr0.com`) copied into `_site` by `deploy.yml`; README section "Domain" with the owner's DNS, Pages and repository-rename steps.
+- [x] Rule data per country: `data/rules/*.json` moved to `data/rules/no/`; `sources.json` generated per country; every script and test loader works per registered country.
+- [x] Engine split: `js/engine/core/` (country-neutral `rules.js`, `dates.js`), `js/engine/no/` (the Norwegian modules and the pack `index.js`), registry `js/engine/countries.js`. App and worker go through the registry by `household.country`.
+- [x] Household `country` (`'NO'`; missing means NO; unknown is rejected with `unknownCountry`).
+- [x] Onboarding starts with the country: Norway selectable; Finland, Sweden, Denmark, Iceland shown but disabled with "coming soon".
+- [x] Languages nb, en, fi, sv; `check:i18n` enforces identical key sets for all four; locale per language; amounts in the country's currency.
+- [x] Storage key `vugge.state.v1`, with a one-time move from `fibr0.state.v1`.
+- [x] Tests: core must not import from a pack; registry tests; migration e2e test; existing tests updated for the name, the country step and the currency format.
+
+### Verification Plan
+- `npm run validate:data`, `npm run check:sources`, `npm run check:i18n`, `npm run test:coverage` (thresholds 90 % lines, 80 % branches over `js/engine/**`), `npm run bench`, `npm run test:e2e` (including the axe scans): all pass. Optimizer figures unchanged (bench and engine tests unchanged).
+
+### Verification Results (2026-12-08)
+- `npm run validate:data`: 11 data file(s) valid.
+- `npm run check:sources`: 133 rule values checked, 0 rules without source; data/rules/no/sources.json is up to date (30 pages).
+- `npm run check:i18n`: nb, en, fi and sv have identical key sets (686 keys); every key the app uses has a text.
+- `npm run test:coverage`: 172 tests pass, 0 fail; all files 99.05 % lines, 96.52 % branches.
+- `npm run bench`: slowest median 135 ms (limit 500 ms).
+- `npm run test:e2e`: 62 pass (31 tests at phone and desktop size), including both axe scans.
+
+### Phase Summary
+**What moved where.**
+- `data/rules/*.json` → `data/rules/no/` (incl. the generated `sources.json`). Scripts (`validate-data`, `build-sources`, `check-sources`, `check-i18n`, `bench-optimize`, `scripts/lib/rule-files.mjs`) and `tests/engine/helpers.mjs` iterate `Object.values(COUNTRIES)` and read `data/rules/<code>/<ruleFiles>`; folders of unregistered countries (such as a `data/rules/fi/` in progress) are ignored.
+- `js/engine/rules.js`, `dates.js` → `js/engine/core/`. `core/rules.js` no longer has a global `RULE_FILES`; `loadRules(readJson, names)` takes the names from the pack. A test (`tests/engine/countries.test.mjs`) fails if any file in `core/` imports from a pack folder.
+- All other engine modules → `js/engine/no/`; `js/engine/no/index.js` exports the pack `NO`.
+- The plan file was renamed from `plans/fibr0-parental-leave-optimizer.md` to `plans/vugge.md`.
+
+**Registry interface** (`js/engine/countries.js`): `COUNTRIES` (frozen, `{ NO }`), `DEFAULT_COUNTRY = 'NO'`, `isCountry(id)`, `countryOf(household)` (missing → `'NO'`), `countryPack(id)` (throws `RuleError('unknownCountry')`), `validateHousehold(household)` (unknown country → `{ ok: false, errors: [{ path: 'country', code: 'unknownCountry' }] }`, else the pack's own), `rulePath(id, name)` → `data/rules/<code>/<name>.json`, `loadCountryRules(id, readJson)` → `{ pack, files, rules }`.
+
+A pack is `{ id, code, currency, ruleFiles, benefitWeekdays, createRules, validateHousehold, eventDate, createContext, optimize, rank, validatePlan, explainPlan, reconcilePlan, otherBenefits, computePay, countDaysOff, estimateTax, incomeDates, incomeBetween, benefitSpans, expectedKindergartenStart, defaultStartDate, assessEntitlement, quotaFor, segmentWeekdays, pausedPublicHolidays, splitAtPublicHolidays }`. NO: `code 'no'`, `currency 'NOK'`, `benefitWeekdays [1,2,3,4,5]`. A new country adds `js/engine/<code>/index.js` with the same shape, its rule files in `data/rules/<code>/`, and one line in `COUNTRIES`; then `COUNTRY_CHOICES` in `js/app/model.js` enables it automatically (an option is disabled while `isCountry` is false). The interface views still assume Norwegian concepts (quotas, barnehage, NAV); a new pack must either provide the same helpers or the views must branch on the pack.
+
+**App.** `js/app/engine.js` picks the pack from `state.answers.country` and caches loaded rules per country; the worker (`js/app/optimizer.worker.js`) uses `countryPack(household.country)` and `loadCountryRules`. `js/app/model.js`: `COUNTRY_CHOICES = ['NO','FI','SE','DK','IS']`, first step `country`, `choice(path, values, disabled)`, `toHousehold` passes `country`. Disabled choices are styled in `css/components.css` without opacity (axe contrast) and show `opt.country.soon`.
+
+**Formatting.** `js/app/format.js`: `locale()` maps nb→nb-NO, en→en-GB, fi→fi-FI, sv→sv-FI; `kr(n)` formats in the current country's currency with `Intl` (narrow symbol, no decimals; nb shows `600 000 kr` with no-break spaces); `currencySymbol()` is used wherever a unit was written as "kr". Source quotes keep `lang="nb"`.
+
+**Storage.** `js/app/store.js` uses `vugge.state.v1`. On load, if it is absent and `fibr0.state.v1` exists, the old state is copied with `answers.country = 'NO'` and `step`/`reached` + 1 (the country question was added in front), and the old key is removed. An unknown saved country falls back to NO.
+
+**Languages.** `data/i18n/fi.json` and `sv.json` (Finland-Swedish) have the same 686 keys as nb/en; NAV terms stay Norwegian with a gloss. On a 360 px phone the topbar's language buttons are narrower (`css/base.css`) so four fit.
+
+**Left for later.** Finland pack (another agent is preparing `data/rules/fi/`); removing the public save (Phase 8); the GitHub repository rename and DNS/Pages settings are the owner's (see README "Domain").
 
 ## Phase 7: Saving and sharing
 Status: Not started

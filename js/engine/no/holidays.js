@@ -1,4 +1,4 @@
-// Public holiday dates, computed from the definitions in data/rules/holidays.json.
+// Public holiday dates, computed from the definitions in data/rules/no/holidays.json.
 // Pure functions: no DOM, no I/O. Dates are ISO strings (YYYY-MM-DD) in the Norwegian calendar.
 
 const pad = (n) => String(n).padStart(2, '0');

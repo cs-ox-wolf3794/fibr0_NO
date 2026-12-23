@@ -1,5 +1,5 @@
 // App shell: header, navigation, routing between views, language and theme.
-import { APP_NAME, NAV_APPLY_URL } from './config.js';
+import { APP_NAME, COMPANY_NAME, COMPANY_URL, NAV_APPLY_URL } from './config.js';
 import { h, icon, logo } from './dom.js';
 import { t, setLanguage, LANGUAGES } from './i18n.js';
 import { date } from './format.js';
@@ -106,8 +106,16 @@ function buildShell() {
       h('footer', { class: 'footer' },
         h('p', {}, t('notice.notNav'), ' ', h('a', { href: NAV_APPLY_URL, target: '_blank', rel: 'noopener noreferrer' }, t('notice.navLink'))),
         h('p', {}, t('footer.privacy')),
-        h('p', { id: 'rules-verified' }, t('footer.verified', { date: date(checkedOn) }), ' ', h('a', { href: '#/rules' }, t('footer.seeRules'))))),
+        h('p', { id: 'rules-verified' }, t('footer.verified', { date: date(checkedOn) }), ' ', h('a', { href: '#/rules' }, t('footer.seeRules'))),
+        byline())),
     h('div', { id: 'toast', class: 'toast', role: 'status' }));
+}
+
+// "Vugge by fibr0", with the company name as a link. The text keeps {company} so the link can sit
+// wherever the language puts it.
+function byline() {
+  const [before, after = ''] = t('footer.by', { app: APP_NAME }).split('{company}');
+  return h('p', { class: 'byline' }, before, h('a', { href: COMPANY_URL, target: '_blank', rel: 'noopener noreferrer' }, COMPANY_NAME), after);
 }
 
 async function start() {

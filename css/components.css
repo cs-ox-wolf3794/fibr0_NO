@@ -43,6 +43,8 @@
 .choice-body small { color: var(--text-2); font-size: var(--fs-s); }
 .choice input:checked + .choice-body { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); }
 .choice input:focus-visible + .choice-body { outline: 3px solid var(--accent); outline-offset: 2px; }
+.choice input:disabled + .choice-body { background: transparent; box-shadow: inset 0 0 0 1px var(--line); color: var(--text-2); cursor: not-allowed; }
+.choice input:disabled + .choice-body:active { transform: none; }
 
 /* --- inputs --------------------------------------------------------------------------------- */
 .field { display: grid; gap: var(--s-1); }

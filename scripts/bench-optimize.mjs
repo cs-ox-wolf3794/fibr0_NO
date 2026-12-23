@@ -1,14 +1,13 @@
 // Times the optimizer on the fixture households. Exits 1 if any household's median run is
 // over the limit. Usage: node scripts/bench-optimize.mjs [limitMs]
 import { readFile } from 'node:fs/promises';
-import { loadRules } from '../js/engine/rules.js';
-import { createContext } from '../js/engine/plan.js';
-import { optimize } from '../js/engine/optimize.js';
+import { loadCountryRules } from '../js/engine/countries.js';
 import { FIXTURES } from '../tests/engine/optimize-fixtures.mjs';
 
 const limit = Number(process.argv[2]) || 500;
 const RUNS = 7;
-const rules = await loadRules(async (name) => JSON.parse(await readFile(new URL(`../data/rules/${name}.json`, import.meta.url), 'utf8')));
+const { pack, rules } = await loadCountryRules('NO', async (path) => JSON.parse(await readFile(new URL(`../${path}`, import.meta.url), 'utf8')));
+const { createContext, optimize } = pack;
 
 const median = (values) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
 let worst = 0;

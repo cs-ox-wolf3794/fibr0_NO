@@ -1,9 +1,10 @@
 // Shared test helpers: load the real rule data and build household fixtures.
 import { readFile } from 'node:fs/promises';
-import { loadRules } from '../../js/engine/rules.js';
+import { loadCountryRules } from '../../js/engine/countries.js';
 
-export const loadTestRules = () =>
-  loadRules(async (name) => JSON.parse(await readFile(new URL(`../../data/rules/${name}.json`, import.meta.url), 'utf8')));
+// The rules of a registered country (default Norway), read from data/rules/<code>/.
+export const loadTestRules = async (country = 'NO') =>
+  (await loadCountryRules(country, async (path) => JSON.parse(await readFile(new URL(`../../${path}`, import.meta.url), 'utf8')))).rules;
 
 export const G_2026 = 136549; // nav.no/grunnbelopet, from 1 May 2026
 
@@ -35,7 +36,7 @@ export const notEarned = { monthsWithIncomeLast10: 2, income: { employee: 40_000
 export const bucketDays = (quota) => Object.fromEntries(quota.buckets.map((b) => [b.id, b.days]));
 
 // --- plan building -----------------------------------------------------------------------
-import { addDays as _addDays, addBenefitDays as _addBenefitDays, isBenefitDay as _isBenefitDay } from '../../js/engine/dates.js';
+import { addDays as _addDays, addBenefitDays as _addBenefitDays, isBenefitDay as _isBenefitDay } from '../../js/engine/core/dates.js';
 
 // A benefit segment of `days` weekdays starting at `from` (graded segments stretch accordingly).
 export function benefitSeg(parent, bucket, from, days, benefitPercent = 100) {

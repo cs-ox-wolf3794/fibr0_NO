@@ -5,8 +5,7 @@ import { t, hasText, sentence } from '../i18n.js';
 import { state, save, reset, session } from '../store.js';
 import { steps, getPath, setPath } from '../model.js';
 import { button, choiceGroup, stepper, amountInput, dateInput, openSheet, toast } from '../components/controls.js';
-import { loadEngine } from '../engine.js';
-import { estimateTax } from '../../engine/tax.js';
+import { loadEngine, pack } from '../engine.js';
 import { kr } from '../format.js';
 import { collectedPot, chapters } from '../pot.js';
 import { createScene } from '../components/pot.js';
@@ -98,7 +97,7 @@ export function renderOnboarding(root) {
       let text = '';
       try {
         const { rules } = await loadEngine();
-        const tax = estimateTax(gross, { year: new Date().getFullYear(), selfEmployedOnly: p.work === 'selfEmployed', taxZone: a.taxZone }, rules);
+        const tax = pack().estimateTax(gross, { year: new Date().getFullYear(), selfEmployedOnly: p.work === 'selfEmployed', taxZone: a.taxZone }, rules);
         if (gross > 0) text = t('income.netHint', { gross: kr(gross), net: kr(tax.net), month: kr(tax.net / 12) });
       } catch { /* no estimate without tax rates */ }
       netHint.textContent = text;
@@ -122,7 +121,11 @@ export function renderOnboarding(root) {
       if (field.type === 'choice') {
         return choiceGroup({
           legend: title, hideLegend: true, name: id, value,
-          options: field.values.map((v) => ({ value: v, picture: picture(key, v), label: t(`opt.${key}.${v}`), hint: hasText(`opt.${key}.${v}.hint`) ? t(`opt.${key}.${v}.hint`) : undefined })),
+          options: field.values.map((v) => {
+            const disabled = field.disabled?.includes(v);
+            const hint = disabled ? t(`opt.${key}.soon`) : hasText(`opt.${key}.${v}.hint`) ? t(`opt.${key}.${v}.hint`) : undefined;
+            return { value: v, picture: picture(key, v), label: t(`opt.${key}.${v}`), hint, disabled };
+          }),
           onChange: (v) => change(field, v),
         });
       }

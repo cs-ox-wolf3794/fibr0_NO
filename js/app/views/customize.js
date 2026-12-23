@@ -4,7 +4,7 @@ import { h } from '../dom.js';
 import { t, sentence } from '../i18n.js';
 import { num, num2, signedNum, weeks, date } from '../format.js';
 import { state, save } from '../store.js';
-import { rank } from '../../engine/optimize.js';
+import { packOf } from '../engine.js';
 import { toHousehold, optionsFor, isCustomized, withoutCustom, earliestBreak, canTakeUnpaid } from '../model.js';
 import { compute } from '../engine.js';
 import { button, segmented, decimalInput, notice } from '../components/controls.js';
@@ -154,7 +154,7 @@ export async function customizeCard({ ctx, result }, onChange) {
     active,
     update(plan) {
       const other = automatic?.result?.frontier ?? [];
-      if (other.length) compared.replaceChildren(...comparison(plan, rank(other, state.weight / 100)[0], ctx));
+      if (other.length) compared.replaceChildren(...comparison(plan, packOf(ctx).rank(other, state.weight / 100)[0], ctx));
     },
   };
 }

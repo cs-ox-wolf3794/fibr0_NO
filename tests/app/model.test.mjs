@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { steps, defaultAnswers, toHousehold, isComplete, optionsFor, isCustomized, withoutCustom, WORK, getPath, setPath } from '../../js/app/model.js';
-import { validateHousehold } from '../../js/engine/household.js';
-import { createContext } from '../../js/engine/plan.js';
+import { validateHousehold } from '../../js/engine/no/household.js';
+import { createContext } from '../../js/engine/no/plan.js';
 import { loadTestRules } from '../engine/helpers.mjs';
 
 const rules = await loadTestRules();
@@ -67,7 +67,7 @@ test('every combination of answers gives a household the engine accepts', () => 
 
 test('the household holds nothing but numbers, dates, yes/no and fixed choices', () => {
   const a = filled((x) => { x.p0.partTime = 40; x.p0.returnMode = 'date'; x.barnehageMode = 'month'; });
-  const allowedText = /^(\d{4}-\d{2}(-\d{2})?|birth|adoption|twoParents|single|mother|father|coMother|standard|finnmarkAndNordTroms)$/;
+  const allowedText = /^(\d{4}-\d{2}(-\d{2})?|birth|adoption|twoParents|single|mother|father|coMother|standard|finnmarkAndNordTroms|NO)$/;
   const walk = (value) => {
     if (typeof value === 'string') assert.match(value, allowedText);
     else if (value && typeof value === 'object') Object.values(value).forEach(walk);

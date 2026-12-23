@@ -18,7 +18,7 @@ import { assessEntitlement } from './entitlement.js';
 import { calculationBasis } from './basis.js';
 import { quotaFor } from './quota.js';
 import { holidaysForYear } from './holidays.js';
-import { addDays, addYears, addBenefitDays, createCalendar } from './dates.js';
+import { addDays, addYears, addBenefitDays, createCalendar } from '../core/dates.js';
 
 export const SEGMENT_TYPES = Object.freeze({
   benefit: 'benefit', // foreldrepenger

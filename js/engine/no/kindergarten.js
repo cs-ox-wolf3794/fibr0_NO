@@ -1,6 +1,6 @@
 // When the child can be expected to start in barnehage (kindergarten).
 
-import { addDays, addYears } from './dates.js';
+import { addDays, addYears } from '../core/dates.js';
 
 const pad = (n) => String(n).padStart(2, '0');
 

@@ -3,10 +3,7 @@
 //
 // "Extra" is counted strictly. A public holiday is extra only when pausing the benefit on it
 // saved a benefit day; other public holidays inside the leave are days off with any plan.
-import { pausedPublicHolidays } from '../engine/plan.js';
-import { assessEntitlement } from '../engine/entitlement.js';
-import { quotaFor } from '../engine/quota.js';
-import { validateHousehold } from '../engine/household.js';
+import { countryPack, countryOf, validateHousehold } from '../engine/countries.js';
 import { steps, toHousehold } from './model.js';
 
 export const EXTRA_KINDS = ['paused', 'holiday', 'careLeave', 'unpaid'];
@@ -23,7 +20,7 @@ function pot(parents, shared = 0) {
 
 // The days of a finished plan. The total is the plan's time at home (daysOff.planDays).
 export function planPot(plan, ctx, daysOff) {
-  const paused = pausedPublicHolidays(plan, ctx);
+  const paused = countryPack(countryOf(ctx.household)).pausedPublicHolidays(plan, ctx);
   return pot(Object.entries(daysOff.parents).map(([parent, d]) => ({
     parent,
     role: ctx.people[parent].role,
@@ -62,7 +59,8 @@ export function collectedPot(a, reached, rules) {
   if (!dated || !validateHousehold(household).ok) return finish(0);
 
   const rate = answered.has(':rate') && a.rate === 'reduced' ? 'reduced' : 'full';
-  const quota = quotaFor(assessEntitlement(household, rules).case, household, rules, rate);
+  const country = countryPack(countryOf(household));
+  const quota = country.quotaFor(country.assessEntitlement(household, rules).case, household, rules, rate);
   const settled = (key) => answered.has(`${key}:months`) || (a[key].work === 'none' && answered.has(`${key}:work`));
   const daysOf = (owner) => sum(quota.buckets.filter((b) => b.owner === owner).map((b) => b.days));
 

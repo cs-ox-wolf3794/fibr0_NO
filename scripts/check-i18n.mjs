@@ -1,18 +1,24 @@
-// Checks the translation files: both languages have the same keys and the same placeholders,
+// Checks the translation files: every language has the same keys and the same placeholders,
 // every key the app code asks for exists, and every code the engine can produce has a text.
 import { readFile, readdir } from 'node:fs/promises';
+import { LANGUAGES } from '../js/app/i18n.js';
+import { COUNTRIES } from '../js/engine/countries.js';
 
 const root = new URL('../', import.meta.url);
 const read = async (path) => readFile(new URL(path, root), 'utf8');
-const nb = JSON.parse(await read('data/i18n/nb.json'));
-const en = JSON.parse(await read('data/i18n/en.json'));
+const texts = Object.fromEntries(await Promise.all(LANGUAGES.map(async (l) => [l, JSON.parse(await read(`data/i18n/${l}.json`))])));
+const nb = texts.nb;
 const problems = [];
 
-for (const key of Object.keys(nb)) if (!(key in en)) problems.push(`en is missing ${key}`);
-for (const key of Object.keys(en)) if (!(key in nb)) problems.push(`nb is missing ${key}`);
 const placeholders = (text) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(',');
-for (const key of Object.keys(nb)) {
-  if (key in en && placeholders(nb[key]) !== placeholders(en[key])) problems.push(`${key}: placeholders differ between nb and en`);
+for (const lang of LANGUAGES.filter((l) => l !== 'nb')) {
+  const other = texts[lang];
+  for (const key of Object.keys(nb)) if (!(key in other)) problems.push(`${lang} is missing ${key}`);
+  for (const key of Object.keys(other)) if (!(key in nb)) problems.push(`nb is missing ${key} (found in ${lang})`);
+  for (const key of Object.keys(nb)) {
+    if (key in other && placeholders(nb[key]) !== placeholders(other[key])) problems.push(`${key}: placeholders differ between nb and ${lang}`);
+    if (key in other && typeof other[key] === 'string' && other[key].trim() === '' && nb[key].trim() !== '') problems.push(`${lang} has an empty text for ${key}`);
+  }
 }
 
 async function files(dir) {
@@ -32,8 +38,9 @@ for (const file of await files('js/app/')) {
   for (const m of source.matchAll(/'((?:nav|plan|timeline)\.[A-Za-z.]+)'/g)) need(m[1], file);
 }
 
-// Keys built from codes. Each list is read from the code that produces the codes.
-const engine = Object.fromEntries(await Promise.all((await files('js/engine/')).map(async (f) => [f.split('/').at(-1), await read(f)])));
+// Keys built from codes. Each list is read from the code that produces the codes (the
+// Norwegian pack in js/engine/no/).
+const engine = Object.fromEntries(await Promise.all((await files('js/engine/no/')).map(async (f) => [f.split('/').at(-1), await read(f)])));
 const all = (source, pattern) => [...new Set([...source.matchAll(pattern)].map((m) => m[1]))];
 const groups = {
   violation: [...all(engine['validate.js'], /(?:add|addOnce)\(\s*'([A-Za-z]+)'/g), ...all(engine['validate.js'], /code: '([A-Za-z]+)'/g),
@@ -45,7 +52,7 @@ const groups = {
   unsupported: all(engine['entitlement.js'], /reason: '([A-Za-z]+)'/g),
   label: all(engine['optimize.js'], /add\('([A-Za-z]+)'/g),
   bucket: all(engine['quota.js'], /\sadd\('([A-Za-z]+)'/g),
-  rulefile: all(engine['rules.js'], /'(foreldrepenger|uttak|beregning|permisjon|grunnbelop|kontantstotte|barnehage|holidays|tax|stotte)'/g),
+  rulefile: all(engine['index.js'], /'(foreldrepenger|uttak|beregning|permisjon|grunnbelop|kontantstotte|barnehage|holidays|tax|stotte)'/g),
   role: all(engine['household.js'], /'(mother|father|coMother)'/g),
 };
 for (const [prefix, codes] of Object.entries(groups)) {
@@ -75,13 +82,15 @@ for (const a of variants) {
       const key = field.path.replace(/^p[01]\./, '');
       if (field.type === 'choice') for (const value of field.values) need(`opt.${key}.${value}`, 'model');
       else need(`field.${key}`, 'model');
+      if (field.disabled?.length) need(`opt.${key}.soon`, 'model');
     }
   }
 }
 
-// The rules view: every name, fixed value and unit in the rule data has a text.
-for (const entry of await readdir(new URL('data/rules/', root))) {
-  if (!entry.endsWith('.json')) continue;
+// The rules view: every name, fixed value and unit in the rule data of every registered country
+// has a text.
+for (const { code, ruleFiles } of Object.values(COUNTRIES)) for (const name of ruleFiles) {
+  const entry = `${code}/${name}.json`;
   const data = JSON.parse(await read(`data/rules/${entry}`));
   const walk = (value) => {
     if (Array.isArray(value)) value.forEach(walk);
@@ -100,4 +109,5 @@ if (problems.length) {
   console.error([...new Set(problems)].join('\n'));
   process.exit(1);
 }
-console.log(`nb and en have identical key sets (${Object.keys(nb).length} keys); every key the app uses has a text`);
+const listed = `${LANGUAGES.slice(0, -1).join(', ')} and ${LANGUAGES.at(-1)}`;
+console.log(`${listed} have identical key sets (${Object.keys(nb).length} keys); every key the app uses has a text`);

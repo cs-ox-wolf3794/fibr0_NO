@@ -2,7 +2,7 @@
 // All figures are stønadsdager (benefit days), five per week.
 
 import { eventDate } from './household.js';
-import { addDays, addYears, benefitDaysBetween, daysBetween } from './dates.js';
+import { addDays, addYears, benefitDaysBetween, daysBetween } from '../core/dates.js';
 
 export const RATES = ['full', 'reduced'];
 

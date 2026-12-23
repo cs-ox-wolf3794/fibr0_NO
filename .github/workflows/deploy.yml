@@ -31,7 +31,7 @@ jobs:
       - name: Assemble site (only files the browser needs)
         run: |
           mkdir _site
-          cp index.html favicon.svg _site/
+          cp index.html favicon.svg CNAME _site/
           cp -r css js data fonts _site/
           find _site -name .gitkeep -delete
           touch _site/.nojekyll

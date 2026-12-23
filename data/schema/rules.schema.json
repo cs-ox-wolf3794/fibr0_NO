@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "rules.schema.json",
-  "title": "Fibr0 rule file",
+  "title": "Vugge rule file",
   "description": "One file of rules. Every value is versioned by validity date and carries the official page it was read from.",
   "type": "object",
   "additionalProperties": false,

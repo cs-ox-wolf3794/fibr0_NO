@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { APP_NAME } from '../../js/app/config.js';
 
 test('app name is defined in one place', () => {
-  assert.equal(APP_NAME, 'Fibr0');
+  assert.equal(APP_NAME, 'Vugge');
 });
 
 test('index.html has a same-origin Content Security Policy and no inline script', async () => {

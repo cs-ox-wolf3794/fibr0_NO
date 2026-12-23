@@ -4,7 +4,7 @@
 // a date, a yes/no or a fixed choice. There is nowhere to put a name, an ID number, a phone
 // number, an address or any other free text, and unknown fields are rejected.
 
-import { isIsoDate, daysBetween } from './dates.js';
+import { isIsoDate, daysBetween } from '../core/dates.js';
 
 export const ROLES = ['mother', 'father', 'coMother'];
 export const EVENT_TYPES = ['birth', 'adoption'];
@@ -118,7 +118,9 @@ export function validateHousehold(h) {
   const errors = [];
   const { fail, onlyKeys } = checker(errors);
   if (!isPlainObject(h)) return { ok: false, errors: [{ path: '', code: 'notAnObject' }] };
-  onlyKeys(h, ['event', 'householdType', 'parents', 'barnehageStart', 'taxZone'], '');
+  onlyKeys(h, ['country', 'event', 'householdType', 'parents', 'barnehageStart', 'taxZone'], '');
+  // A household saved before there were country packs has no country: it is Norwegian.
+  if (h.country !== undefined && h.country !== 'NO') fail('country', 'unknownCountry');
 
   const e = h.event;
   if (!isPlainObject(e)) fail('event', 'notAnObject');

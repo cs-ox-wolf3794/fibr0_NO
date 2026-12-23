@@ -1,9 +1,9 @@
 // Tests for the engine's foundations: dates, rule lookup and input validation.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import * as d from '../../js/engine/dates.js';
-import { createRules, RuleError } from '../../js/engine/rules.js';
-import { validateHousehold, eventDate } from '../../js/engine/household.js';
+import * as d from '../../js/engine/core/dates.js';
+import { createRules, RuleError } from '../../js/engine/core/rules.js';
+import { validateHousehold, eventDate } from '../../js/engine/no/household.js';
 import { loadTestRules, household, single } from './helpers.mjs';
 
 const rules = await loadTestRules();

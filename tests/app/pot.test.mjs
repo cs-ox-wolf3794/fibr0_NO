@@ -2,8 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { planPot, collectedPot, chapters } from '../../js/app/pot.js';
 import { steps, defaultAnswers, toHousehold } from '../../js/app/model.js';
-import { createContext } from '../../js/engine/plan.js';
-import { optimize } from '../../js/engine/optimize.js';
+import { createContext } from '../../js/engine/no/plan.js';
+import { optimize } from '../../js/engine/no/optimize.js';
 import { loadTestRules } from '../engine/helpers.mjs';
 
 const rules = await loadTestRules();

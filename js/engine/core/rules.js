@@ -1,13 +1,10 @@
-// Access to the rule data in data/rules. Pure: the caller supplies the parsed JSON files.
+// Access to a country's rule data in data/rules/<country>/. Pure and country-neutral: the
+// caller supplies the parsed JSON files (each country pack lists its own file names).
 //
 //   const rules = createRules(files);
 //   rules.get('foreldrepenger.quotaDays', { birthOrTakeover: '2027-03-01' }).value
 //
 // Every lookup returns the value together with its source, so results can cite it.
-
-export const RULE_FILES = [
-  'foreldrepenger', 'uttak', 'beregning', 'permisjon', 'grunnbelop', 'kontantstotte', 'barnehage', 'holidays', 'tax', 'stotte',
-];
 
 export class RuleError extends Error {
   constructor(code, message, detail = {}) {
@@ -18,9 +15,11 @@ export class RuleError extends Error {
   }
 }
 
-// readJson(name) -> parsed data/rules/<name>.json. Works with fetch in the browser and fs in Node.
-export async function loadRules(readJson) {
-  return createRules(await Promise.all(RULE_FILES.map((name) => readJson(name))));
+// readJson(name) -> parsed data/rules/<country>/<name>.json for each name in `names`.
+// Works with fetch in the browser and fs in Node.
+export async function loadRules(readJson, names) {
+  if (!Array.isArray(names) || names.length === 0) throw new RuleError('noRuleFiles', 'loadRules needs the list of rule files');
+  return createRules(await Promise.all(names.map((name) => readJson(name))));
 }
 
 const isInForce = (v) => (v.status ?? 'inForce') === 'inForce';
@@ -88,13 +87,10 @@ export function createRules(files) {
     }));
   }
 
-  // Grunnbeløpet on a given calendar date.
-  const g = (date) => get('grunnbelop.amount', { date });
-
   const ref = (id, when) => {
     const r = get(id, when);
     return { ruleId: r.id, sourceUrl: r.sourceUrl };
   };
 
-  return { get, proposed, g, ref, has: (id) => byId.has(id), ids: () => [...byId.keys()] };
+  return { get, proposed, ref, has: (id) => byId.has(id), ids: () => [...byId.keys()] };
 }

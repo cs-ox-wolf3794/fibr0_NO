@@ -60,4 +60,4 @@ server.on('error', (err) => {
   process.exit(1);
 });
 
-server.listen(port, () => console.log(`Fibr0 serving ${root} at http://localhost:${port}/`));
+server.listen(port, () => console.log(`Vugge serving ${root} at http://localhost:${port}/`));

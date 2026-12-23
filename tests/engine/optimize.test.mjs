@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createContext, segmentWeekdays } from '../../js/engine/plan.js';
-import { explainPlan } from '../../js/engine/explain.js';
-import { validateHousehold } from '../../js/engine/household.js';
-import { validatePlan } from '../../js/engine/validate.js';
-import { optimize, buildPlan, paretoFrontier, rank, selectPlans } from '../../js/engine/optimize.js';
+import { createContext, segmentWeekdays } from '../../js/engine/no/plan.js';
+import { explainPlan } from '../../js/engine/no/explain.js';
+import { validateHousehold } from '../../js/engine/no/household.js';
+import { validatePlan } from '../../js/engine/no/validate.js';
+import { optimize, buildPlan, paretoFrontier, rank, selectPlans } from '../../js/engine/no/optimize.js';
 import { loadTestRules, household, single, notEarned } from './helpers.mjs';
 import { FIXTURES } from './optimize-fixtures.mjs';
 

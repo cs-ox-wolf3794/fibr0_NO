@@ -1,23 +1,23 @@
-// Validates every JSON file in data/rules and data/scenarios against its schema in data/schema.
+// Validates every JSON file in data/rules/<country> (for each registered country) and
+// data/scenarios against its schema in data/schema.
 // Exits non-zero on any invalid file, unparseable JSON, or data without a schema.
 import { readdir, readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
+import { COUNTRY_CODES } from './lib/rule-files.mjs';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 
 // data directory -> schema file used for every *.json in it
 const TARGETS = [
-  { dir: 'data/rules', schema: 'data/schema/rules.schema.json' },
+  ...COUNTRY_CODES.map((code) => ({ dir: `data/rules/${code}`, schema: 'data/schema/rules.schema.json' })),
   { dir: 'data/scenarios', schema: 'data/schema/scenario.schema.json' },
 ];
 
 // files that use a schema of their own instead of their directory's
-const OWN_SCHEMA = {
-  'data/rules/sources.json': 'data/schema/sources.schema.json',
-};
+const OWN_SCHEMA = Object.fromEntries(COUNTRY_CODES.map((code) => [`data/rules/${code}/sources.json`, 'data/schema/sources.schema.json']));
 
 async function readJson(path) {
   return JSON.parse(await readFile(path, 'utf8'));

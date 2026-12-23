@@ -8,7 +8,7 @@ import { SEGMENT_TYPES } from './plan.js';
 import { validatePlan, kontantstotteWindow, holidayAllowance, holidayCarriedOver } from './validate.js';
 import { computePay } from './pay.js';
 import { countDaysOff } from './daysoff.js';
-import { addDays, isBenefitDay } from './dates.js';
+import { addDays, isBenefitDay } from '../core/dates.js';
 
 const { benefit, holiday, unpaidLeave, careLeave } = SEGMENT_TYPES;
 

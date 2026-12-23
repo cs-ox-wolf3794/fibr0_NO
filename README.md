@@ -1,18 +1,21 @@
-# Fibr0
+# Vugge
 
-Fibr0 helps people living in Norway plan parental leave (foreldrepenger) for the best
-balance of household pay and time at home, using only what the rules allow.
+Vugge, by [fibr0](https://fibr0.com), is a Nordic parental leave optimizer. It helps parents
+plan parental leave for the best balance of household pay and time at home, using only what
+the rules allow. Norway (foreldrepenger) is supported today; Finland, Sweden, Denmark and
+Iceland are planned as country packs. The app is available in Norwegian, English, Finnish
+and Swedish.
 
-**Fibr0 is not NAV and gives no official advice.** It is a planning aid. Applications are
+**Vugge is not NAV and gives no official advice.** It is a planning aid. Applications are
 made at [nav.no](https://www.nav.no/foreldrepenger), and NAV's decision is what counts.
 
-Status: under development. See `plans/fibr0-parental-leave-optimizer.md`.
+Status: under development. See `plans/vugge.md`.
 
 ## Principles
 
 - **Honest plans only.** No sick leave as a lever, and no plan that depends on a statement
   that is not true. Every line of a plan points to the rule that permits it.
-- **No personal identifiers.** Fibr0 never asks for a national ID number, name, phone,
+- **No personal identifiers.** Vugge never asks for a national ID number, name, phone,
   email, address or employer name.
 - **Your figures stay on your device** unless you choose to save a scenario publicly.
 - **Sourced rules.** Every rule value is stored with a link to the official page it came
@@ -49,14 +52,16 @@ published to GitHub Pages by Actions. All data is JSON in this repository.
 | Path | Contents |
 |---|---|
 | `index.html`, `css/`, `js/app/` | The interface |
-| `js/engine/` | The rules engine (no DOM) |
-| `data/rules/` | Rule values with source links |
+| `js/engine/core/` | Country-neutral engine parts: rule loading, dates (no DOM) |
+| `js/engine/no/` | The Norwegian country pack: household, entitlement, optimizer, explanations |
+| `js/engine/countries.js` | The country registry the app and worker go through |
+| `data/rules/<country>/` | Rule values with source links, one folder per country (`no`) |
 | `data/scenarios/` | Publicly saved scenarios |
 | `scripts/`, `tests/` | Tooling used by Actions; not shipped to the site |
 
 ## Rule data
 
-Rule values live in `data/rules/`. Each value has the official page it was read from, a
+Rule values live in `data/rules/<country>/` (for Norway `data/rules/no/`). Each value has the official page it was read from, a
 word-for-word quote from that page, and the date it was last checked. Nothing is entered
 from memory.
 
@@ -67,7 +72,7 @@ npm run check:sources:live
 
 The first command checks that every value has a source. The second requests every source
 page and confirms that each quote is still on it. After editing a rule file, run
-`node scripts/build-sources.mjs` to refresh the source index.
+`node scripts/build-sources.mjs` to refresh the source index (`data/rules/<country>/sources.json`, one per registered country).
 
 Values that are only proposed (for example in a government budget) are stored with
 `"status": "proposed"` and are never used in calculations.
@@ -99,7 +104,7 @@ npm test
 npm run test:e2e
 ```
 
-Check that the Norwegian and English texts match and that nothing the app shows lacks a text:
+Check that the Norwegian, English, Finnish and Swedish texts match and that nothing the app shows lacks a text:
 
 ```
 npm run check:i18n
@@ -110,6 +115,18 @@ Time the optimizer on the sample households (fails if the slowest takes more tha
 ```
 npm run bench
 ```
+
+## Domain
+
+The site is served at https://vugge.fibr0.com. The `CNAME` file in the repository root holds
+the domain and is copied into the published site by `.github/workflows/deploy.yml`. The owner
+must, once:
+
+1. Add a DNS `CNAME` record for `vugge` (in the `fibr0.com` zone) pointing to
+   `cs-ox-wolf3794.github.io`.
+2. In the repository's Settings > Pages, set the custom domain to `vugge.fibr0.com` and turn on
+   *Enforce HTTPS* once the certificate is issued.
+3. Rename the GitHub repository from `fibr0_NO` to `vugge`.
 
 ## Font
 

@@ -1,6 +1,6 @@
 {
   "file": "holidays",
-  "description": "Public holidays and the statutory holiday (ferie) rules that interact with parental leave. Holiday dates are computed from these definitions by js/engine/holidays.js, not stored per year.",
+  "description": "Public holidays and the statutory holiday (ferie) rules that interact with parental leave. Holiday dates are computed from these definitions by js/engine/no/holidays.js, not stored per year.",
   "rules": [
     {
       "id": "holidays.publicHolidays",
@@ -62,7 +62,7 @@
           "sourceUrl": "https://lovdata.no/lov/1988-04-29-21",
           "sourceQuote": "Arbeidsgiver plikter å sørge for at arbeidstaker gis feriefritid på 25 virkedager hvert ferieår. [...] Som virkedager regnes alle dager som ikke er søndager eller lovbestemte helge- eller høytidsdager.",
           "checkedOn": "2026-12-07",
-          "note": "Counted in virkedager, which include Saturdays: six per week. For a Monday-to-Friday job 25 virkedager is four weeks and one day, which is 21 working days. Many employees have a fifth week by agreement; Fibr0 asks for the user's own number."
+          "note": "Counted in virkedager, which include Saturdays: six per week. For a Monday-to-Friday job 25 virkedager is four weeks and one day, which is 21 working days. Many employees have a fifth week by agreement; Vugge asks for the user's own number."
         }
       ]
     },
@@ -95,7 +95,7 @@
           "sourceUrl": "https://lovdata.no/lov/1988-04-29-21",
           "sourceQuote": "Arbeidstaker har rett til feriepenger fra arbeidsgiver med 10,2 prosent av feriepengegrunnlaget (jf nr. 1).",
           "checkedOn": "2026-12-07",
-          "note": "The statutory minimum. Employees with a fifth holiday week by agreement usually have a higher agreed rate; Fibr0 asks for it."
+          "note": "The statutory minimum. Employees with a fifth holiday week by agreement usually have a higher agreed rate; Vugge asks for it."
         }
       ]
     },

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createContext, SEGMENT_TYPES } from '../../js/engine/plan.js';
-import { validatePlan, kontantstotteWindow, holidayAllowance } from '../../js/engine/validate.js';
+import { createContext, SEGMENT_TYPES } from '../../js/engine/no/plan.js';
+import { validatePlan, kontantstotteWindow, holidayAllowance } from '../../js/engine/no/validate.js';
 import { loadTestRules, household, single, notEarned, standardPlan, benefitSeg, other, after } from './helpers.mjs';
 
 const rules = await loadTestRules();

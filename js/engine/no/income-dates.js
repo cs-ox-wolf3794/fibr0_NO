@@ -3,7 +3,7 @@
 
 import { computePay } from './pay.js';
 import { SEGMENT_TYPES } from './plan.js';
-import { addDays } from './dates.js';
+import { addDays } from '../core/dates.js';
 
 const { benefit, holiday, careLeave } = SEGMENT_TYPES;
 const SOURCE_ORDER = ['work', 'benefit', 'topUp', 'holiday', 'careLeave', 'navHolidayPay', 'lessHolidayPay', 'kontantstotte', 'engangsstonad'];

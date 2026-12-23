@@ -1,7 +1,7 @@
 // Form controls and small building blocks shared by the views.
 import { h, icon } from '../dom.js';
 import { t } from '../i18n.js';
-import { num, num2 } from '../format.js';
+import { num, num2, currencySymbol } from '../format.js';
 
 let counter = 0;
 const uid = (prefix) => { counter += 1; return `${prefix}-${counter}`; };
@@ -9,13 +9,14 @@ const uid = (prefix) => { counter += 1; return `${prefix}-${counter}`; };
 export const button = (label, { variant = '', ...props } = {}) => h('button', { type: 'button', class: `btn ${variant}`.trim(), ...props }, label);
 export const linkButton = (label, href, variant = '') => h('a', { class: `btn ${variant}`.trim(), href }, label);
 
-// options: [{ value, label, hint?, picture? }]. Values may be strings, numbers or booleans.
+// options: [{ value, label, hint?, picture?, disabled? }]. Values may be strings, numbers or booleans.
+// A disabled option is shown but cannot be chosen.
 export function choiceGroup({ legend, name, options, value, onChange, hideLegend = false }) {
   return h('fieldset', { class: 'choices' },
     h('legend', { class: hideLegend ? 'visually-hidden' : '' }, legend),
-    options.map((option, index) => h('label', { class: 'choice' },
+    options.map((option, index) => h('label', { class: option.disabled ? 'choice is-disabled' : 'choice' },
       h('input', {
-        type: 'radio', class: 'visually-hidden', name, id: `${name}-${index}`, value: String(index), checked: option.value === value,
+        type: 'radio', class: 'visually-hidden', name, id: `${name}-${index}`, value: String(index), checked: option.value === value, disabled: Boolean(option.disabled),
         onChange: () => onChange(option.value),
       }),
       h('span', { class: option.picture ? 'choice-body with-icon' : 'choice-body' },
@@ -72,7 +73,7 @@ export function decimalInput({ label, id, value, min, max, step, unit, hint, onI
     hint && h('span', { class: 'hint', id: `${id}-hint` }, hint));
 }
 
-// A whole-kroner amount. Typed digits only; shown with thousands separators.
+// A whole amount in the country's currency. Typed digits only; shown with thousands separators.
 export function amountInput({ label, id, value, onChange, hint }) {
   const input = h('input', { type: 'text', id, inputmode: 'numeric', autocomplete: 'off', value: value === null || value === undefined ? '' : num(value), 'aria-describedby': hint ? `${id}-hint` : undefined });
   input.addEventListener('input', () => {
@@ -82,7 +83,7 @@ export function amountInput({ label, id, value, onChange, hint }) {
   });
   return h('div', { class: 'field' },
     h('label', { for: id }, label),
-    h('div', { class: 'input-wrap' }, input, h('span', { class: 'unit' }, 'kr')),
+    h('div', { class: 'input-wrap' }, input, h('span', { class: 'unit' }, currencySymbol())),
     hint && h('span', { class: 'hint', id: `${id}-hint` }, hint));
 }
 

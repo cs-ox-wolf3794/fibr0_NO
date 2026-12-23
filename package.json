@@ -1,8 +1,8 @@
 {
-  "name": "fibr0",
+  "name": "vugge",
   "version": "0.1.0",
   "private": true,
-  "description": "Fibr0: Norwegian parental leave optimizer. Static site; this file holds developer tooling only.",
+  "description": "Vugge by fibr0: Nordic parental leave optimizer (Norway first). Static site; this file holds developer tooling only.",
   "type": "module",
   "engines": {
     "node": ">=22"

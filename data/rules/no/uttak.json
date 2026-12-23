@@ -145,7 +145,7 @@
           "sourceUrl": "https://www.nav.no/foreldrepenger",
           "sourceQuote": "være i arbeid [...] ta offentlig godkjent utdanning på heltid [...] kombinere offentlig godkjent utdanning med arbeid som til sammen blir heltid [...] være helt avhengig av hjelp til å ta seg av barnet på grunn av sykdom [...] være innlagt på helseinstitusjon [...] delta i kvalifiseringsprogrammet [...] delta på heltid i introduksjonsprogrammet etter kapittel 4 for nyankomne innvandrere",
           "checkedOn": "2026-12-07",
-          "note": "Legal basis: folketrygdloven § 14-13. Fibr0 only plans around work and education the user states as true; illness-based grounds are never suggested."
+          "note": "Legal basis: folketrygdloven § 14-13. Vugge only plans around work and education the user states as true; illness-based grounds are never suggested."
         }
       ]
     },
@@ -165,7 +165,7 @@
           "sourceUrl": "https://www.nav.no/foreldrepenger",
           "sourceQuote": "Aktivitetskrav betyr at mor må være i godkjent aktivitet når du skal ha foreldrepenger. Kravet om aktivitet starter 7 uker etter fødsel.",
           "checkedOn": "2026-12-07",
-          "note": "NAV elsewhere writes \"fra uke 7 etter fødselen\". Fibr0 applies the requirement from the start of week 7, the stricter reading."
+          "note": "NAV elsewhere writes \"fra uke 7 etter fødselen\". Vugge applies the requirement from the start of week 7, the stricter reading."
         }
       ]
     },

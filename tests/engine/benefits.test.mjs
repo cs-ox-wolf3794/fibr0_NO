@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { otherBenefits } from '../../js/engine/benefits.js';
-import { createContext } from '../../js/engine/plan.js';
+import { otherBenefits } from '../../js/engine/no/benefits.js';
+import { createContext } from '../../js/engine/no/plan.js';
 import { loadTestRules } from './helpers.mjs';
 
 const rules = await loadTestRules();

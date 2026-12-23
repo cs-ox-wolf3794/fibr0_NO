@@ -59,7 +59,9 @@ const ICONS = {
 export const icon = (name) => svg('svg', { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', focusable: 'false' },
   svg('path', { d: ICONS[name] }));
 
-// The Fibr0 mark: a zero with a thread through it.
+// The Vugge mark: a cradle with a hood, on rockers.
+const LOGO_STROKE = { stroke: 'currentColor', 'stroke-width': 3, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
 export const logo = () => svg('svg', { viewBox: '0 0 32 32', fill: 'none', 'aria-hidden': 'true', focusable: 'false' },
-  svg('circle', { cx: 16, cy: 16, r: 10, stroke: 'currentColor', 'stroke-width': 4 }),
-  svg('path', { d: 'M7 27 25 5', stroke: 'currentColor', 'stroke-width': 4, 'stroke-linecap': 'round' }));
+  svg('path', { d: 'M5 14h22a11 7 0 0 1-22 0Z', ...LOGO_STROKE }),
+  svg('path', { d: 'M5 14A9 9 0 0 1 14 5v9', ...LOGO_STROKE }),
+  svg('path', { d: 'M4 26q12 5 24 0M11 20l-1.5 7.5M21 20l1.5 7.5', ...LOGO_STROKE }));

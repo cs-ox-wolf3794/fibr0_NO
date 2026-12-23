@@ -3,11 +3,11 @@
 // explained line by line with a rule and an official link.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createContext, SEGMENT_TYPES } from '../../js/engine/plan.js';
-import { validatePlan } from '../../js/engine/validate.js';
-import { explainPlan } from '../../js/engine/explain.js';
-import { computePay } from '../../js/engine/pay.js';
-import { addDays } from '../../js/engine/dates.js';
+import { createContext, SEGMENT_TYPES } from '../../js/engine/no/plan.js';
+import { validatePlan } from '../../js/engine/no/validate.js';
+import { explainPlan } from '../../js/engine/no/explain.js';
+import { computePay } from '../../js/engine/no/pay.js';
+import { addDays } from '../../js/engine/core/dates.js';
 import { loadTestRules, household, notEarned, benefitSeg, other, after } from './helpers.mjs';
 
 const rules = await loadTestRules();

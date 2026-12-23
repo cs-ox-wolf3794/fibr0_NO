@@ -1,7 +1,7 @@
 // Translations. Text lives in data/i18n/<language>.json; a missing key shows up as
 // [missing:key] so that tests can find it.
 
-export const LANGUAGES = ['nb', 'en'];
+export const LANGUAGES = ['nb', 'en', 'fi', 'sv'];
 const dictionaries = {};
 let current = 'nb';
 

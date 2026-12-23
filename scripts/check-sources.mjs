@@ -1,22 +1,22 @@
-// Checks that every rule value is backed by an official source.
+// Checks that every rule value of every registered country is backed by an official source.
 //   --offline  every version has an allowed sourceUrl, a quote and a checkedOn date (default)
 //   --links    also request every source URL and report the ones that do not answer 200
 //   --quotes   also check that each sourceQuote appears in the text of its page
 // Exits non-zero when anything fails.
-import { loadAllVersions, publisherOf, htmlToText, normaliseText } from './lib/rule-files.mjs';
+import { COUNTRY_CODES, loadAllVersions, publisherOf, htmlToText, normaliseText } from './lib/rule-files.mjs';
 
 const args = new Set(process.argv.slice(2));
 const wantLinks = args.has('--links') || args.has('--quotes');
 const wantQuotes = args.has('--quotes');
 
-const versions = await loadAllVersions();
+const versions = (await Promise.all(COUNTRY_CODES.map((code) => loadAllVersions(code)))).flat();
 let failed = false;
 
 // --- offline -----------------------------------------------------------------------------
 const unsourced = [];
-for (const { file, ruleId, version: v } of versions) {
+for (const { country, file, ruleId, version: v } of versions) {
   const why = [];
-  if (!v.sourceUrl || !publisherOf(v.sourceUrl)) why.push('sourceUrl missing or not an official domain');
+  if (!v.sourceUrl || !publisherOf(v.sourceUrl, country)) why.push('sourceUrl missing or not an official domain');
   if (!v.sourceQuote || v.sourceQuote.trim().length < 10) why.push('sourceQuote missing');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(v.checkedOn ?? '')) why.push('checkedOn missing');
   if (why.length) unsourced.push(`${file} ${ruleId}: ${why.join('; ')}`);
@@ -34,7 +34,7 @@ async function fetchPage(url) {
     try {
       const res = await fetch(pageUrl, {
         redirect: 'follow',
-        headers: { 'User-Agent': 'fibr0-rules-check/1.0', 'Accept-Language': 'nb,no;q=0.9' },
+        headers: { 'User-Agent': 'vugge-rules-check/1.0', 'Accept-Language': 'nb,no;q=0.9' },
         signal: AbortSignal.timeout(30_000),
       });
       if (res.status === 429 || res.status >= 500) throw new Error(`HTTP ${res.status}`);

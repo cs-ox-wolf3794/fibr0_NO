@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { easterSunday, holidaysForYear, weekdayHolidaysForYear, isoWeekday } from '../../js/engine/holidays.js';
+import { easterSunday, holidaysForYear, weekdayHolidaysForYear, isoWeekday } from '../../js/engine/no/holidays.js';
 
-const file = JSON.parse(await readFile(new URL('../../data/rules/holidays.json', import.meta.url), 'utf8'));
+const file = JSON.parse(await readFile(new URL('../../data/rules/no/holidays.json', import.meta.url), 'utf8'));
 const valueOf = (id) => file.rules.find((r) => r.id === id).versions[0].value;
 const definitions = [...valueOf('holidays.publicHolidays'), ...valueOf('holidays.nationalDays')];
 
