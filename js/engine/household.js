@@ -28,6 +28,11 @@ function checker(errors) {
   return { fail, onlyKeys };
 }
 
+const UNPAID_PLACEMENTS = ['none', 'after', 'during'];
+const isWeeks = (n) => typeof n === 'number' && Number.isFinite(n) && n >= 0.2 && n <= 156;
+// A share of full time or full benefit in percent, with at most two decimals.
+export const isPercent = (n) => typeof n === 'number' && n >= 1 && n <= 100 && Math.abs(n * 100 - Math.round(n * 100)) < 1e-6;
+
 function validateParent(p, path, errors) {
   const { fail, onlyKeys } = checker(errors);
   if (!isPlainObject(p)) return fail(path, 'notAnObject');
@@ -35,6 +40,7 @@ function validateParent(p, path, errors) {
     'role', 'monthsWithIncomeLast10', 'income', 'incomeLast12Months', 'militaryServiceInEarningPeriod',
     'employerTopUpAbove6G', 'employerPaysCareLeave', 'holidayDaysPerYear', 'holidayPayPercent',
     'partTime', 'returnToWork', 'activityPercent', 'holidayDaysCarriedOver', 'paidOnPublicHolidays',
+    'leavePercent', 'unpaidLeave',
   ], `${path}.`);
 
   if (!ROLES.includes(p.role)) fail(`${path}.role`, 'invalidChoice');
@@ -76,6 +82,22 @@ function validateParent(p, path, errors) {
       onlyKeys(p.partTime, ['minWorkPercent', 'maxWorkPercent'], `${path}.partTime.`);
       const { minWorkPercent: lo, maxWorkPercent: hi } = p.partTime;
       if (!isIntIn(lo, 0, 99) || !isIntIn(hi, 0, 99) || lo > hi) fail(`${path}.partTime`, 'invalidRange');
+    }
+  }
+  // leavePercent: the exact share of full time the parent wants to be on leave, with up to two
+  // decimals. It replaces the shares the optimizer would otherwise try.
+  if (p.leavePercent !== undefined && !isPercent(p.leavePercent)) fail(`${path}.leavePercent`, 'outOfRange');
+  // unpaidLeave: exactly this much unpaid leave, or none, in place of what the optimizer would
+  // try. 'during' puts it inside the parent's leave after `afterWeeks` weeks; the benefit is
+  // paused and continues afterwards. Weeks may be fractions; a fifth of a week is one weekday.
+  if (p.unpaidLeave !== undefined) {
+    if (!isPlainObject(p.unpaidLeave)) fail(`${path}.unpaidLeave`, 'notAnObject');
+    else {
+      onlyKeys(p.unpaidLeave, ['placement', 'weeks', 'afterWeeks'], `${path}.unpaidLeave.`);
+      const { placement, weeks, afterWeeks } = p.unpaidLeave;
+      if (!UNPAID_PLACEMENTS.includes(placement)) fail(`${path}.unpaidLeave.placement`, 'invalidChoice');
+      if (placement !== 'none' && !isWeeks(weeks)) fail(`${path}.unpaidLeave.weeks`, 'outOfRange');
+      if (placement === 'during' && !isWeeks(afterWeeks)) fail(`${path}.unpaidLeave.afterWeeks`, 'outOfRange');
     }
   }
   if (p.returnToWork !== undefined) {

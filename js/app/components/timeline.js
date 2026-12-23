@@ -3,7 +3,7 @@
 // each end that can be dragged or moved with the arrow keys.
 import { h } from '../dom.js';
 import { t, sentence } from '../i18n.js';
-import { date as formatDate, month as formatMonth } from '../format.js';
+import { date as formatDate, month as formatMonth, num2 } from '../format.js';
 import { addDays, daysBetween, weekday } from '../../engine/dates.js';
 import { pausedPublicHolidays, splitAtPublicHolidays } from '../../engine/plan.js';
 
@@ -28,7 +28,7 @@ export const segmentClass = (seg) => (seg.type === 'benefit' ? (seg.benefitPerce
 
 export function segmentText(seg, roleOf) {
   const what = seg.type === 'benefit'
-    ? t('segment.benefitWithPercent', { percent: seg.benefitPercent, bucket: t(`bucket.${seg.bucket}`) })
+    ? t('segment.benefitWithPercent', { percent: num2(seg.benefitPercent), bucket: t(`bucket.${seg.bucket}`) })
     : t(`segment.${seg.type}`);
   const text = t('segment.describe', { role: roleOf(seg.parent), what, from: formatDate(seg.from), to: formatDate(seg.to) });
   return seg.paused ? `${text}. ${t('segment.pausedNote')}` : text;

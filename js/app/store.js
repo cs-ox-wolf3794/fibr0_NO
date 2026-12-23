@@ -12,12 +12,15 @@ function read() {
   return null;
 }
 
-export const state = { answers: defaultAnswers(), step: 0, done: false, language: 'nb', theme: 'dark', weight: 50, ...read() };
+export const state = { answers: defaultAnswers(), step: 0, reached: 0, done: false, language: 'nb', theme: 'dark', weight: 50, kindergarten: null, ...read() };
 // Answers saved by an earlier version get the defaults for questions added since.
 {
   const fresh = defaultAnswers();
   state.answers = { ...fresh, ...state.answers, p0: { ...fresh.p0, ...state.answers.p0 }, p1: { ...fresh.p1, ...state.answers.p1 } };
 }
+
+// Only for this visit: the questions were just finished, so the pot celebrates once.
+export const session = { celebrate: false };
 
 export function save() {
   try {
@@ -26,6 +29,6 @@ export function save() {
 }
 
 export function reset() {
-  Object.assign(state, { answers: defaultAnswers(), step: 0, done: false });
+  Object.assign(state, { answers: defaultAnswers(), step: 0, reached: 0, done: false, kindergarten: null });
   save();
 }

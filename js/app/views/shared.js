@@ -4,9 +4,13 @@ import { t, language } from '../i18n.js';
 import { state } from '../store.js';
 import { toHousehold, isComplete, optionsFor } from '../model.js';
 import { compute, loadEngine } from '../engine.js';
+import { expectedKindergartenStart } from '../../engine/kindergarten.js';
+import { numberTable } from '../components/data-table.js';
+import { date, num, signedNum } from '../format.js';
 import { NAV_APPLY_URL } from '../config.js';
 import { notice, linkButton } from '../components/controls.js';
 import { computePay } from '../../engine/pay.js';
+import { incomeDates, incomeBetween, benefitSpans } from '../../engine/income-dates.js';
 import { daysBetween } from '../../engine/dates.js';
 import { estimateTax } from '../../engine/tax.js';
 import { defaultStartDate } from '../../engine/entitlement.js';
@@ -44,11 +48,18 @@ export function payOver(plan, ctx, years) {
   return shown.get(plan).pay;
 }
 
+const dated = new WeakMap();
+export function datesOver(plan, ctx, years) {
+  const key = `${years.fromYear}-${years.toYear}`;
+  if (dated.get(plan)?.key !== key) dated.set(plan, { key, rows: incomeDates(plan, ctx, years) });
+  return dated.get(plan).rows;
+}
+
 // Each parent's ordinary salary for a year, before tax and estimated after tax.
 export function ordinarySalary(ctx) {
   return Object.entries(ctx.people).filter(([, person]) => person).map(([parent, person]) => {
     const basis = ctx.basisFor(parent, defaultStartDate(ctx.household, person));
-    const tax = estimateTax(basis.totalIncome, { year: Number(ctx.arrival.slice(0, 4)), selfEmployedOnly: basis.selfEmployedOnly, taxZone: ctx.household.taxZone }, ctx.rules);
+    const tax = estimateTax(basis.usualIncome, { year: Number(ctx.arrival.slice(0, 4)), selfEmployedOnly: basis.selfEmployedOnly, taxZone: ctx.household.taxZone }, ctx.rules);
     return { parent, role: person.role, gross: tax.income, net: tax.net };
   });
 }
@@ -60,17 +71,64 @@ export function incomeByYear(pay, ctx) {
   const rows = [];
   for (let year = pay.years.fromYear; year <= pay.years.toYear; year += 1) {
     const sum = (from, key) => Object.values(from.parents).reduce((n, p) => n + (p.byYear.find((y) => y.year === year)?.[key] ?? 0), 0);
-    const taxFree = pay.monthly.filter((m) => m.month.startsWith(`${year}-`)).reduce((n, m) => n + m.kontantstotte, 0)
-      + (ctx.arrival.startsWith(`${year}-`) ? pay.totals.engangsstonad : 0);
-    rows.push({ year, gross: sum(pay, 'gross') + taxFree, net: sum(pay, 'estimatedNet') + taxFree, taxFree, workingGross: sum(base, 'gross'), workingNet: sum(base, 'estimatedNet') });
+    const grant = (from) => (ctx.arrival.startsWith(`${year}-`) ? from.totals.engangsstonad : 0);
+    const taxFree = pay.monthly.filter((m) => m.month.startsWith(`${year}-`)).reduce((n, m) => n + m.kontantstotte, 0) + grant(pay);
+    rows.push({ year, gross: sum(pay, 'gross') + taxFree, net: sum(pay, 'estimatedNet') + taxFree, taxFree, workingGross: sum(base, 'gross') + grant(base), workingNet: sum(base, 'estimatedNet') + grant(base) });
   }
   return rows;
 }
-export const monthsIn = (pay) => (pay.years.toYear - pay.years.fromYear + 1) * 12;
-// What the leave itself costs after tax against ordinary work, leaving out the tax-free payments.
-export function netCost(pay, ctx) {
+// A plan's yearly average before and after tax, comparable with the yearly incomes entered, and
+// the same for ordinary work without leave.
+export function yearlyMoney(pay, ctx) {
   const base = workingBaseline(ctx, pay.years);
-  return Math.round((base.estimatedNet - base.totals.engangsstonad) - (pay.estimatedNet - pay.totals.kontantstotte - pay.totals.engangsstonad));
+  const n = pay.years.toYear - pay.years.fromYear + 1;
+  return { gross: pay.gross / n, net: pay.estimatedNet / n, workingGross: (base.gross - base.totals.engangsstonad) / n, workingNet: (base.estimatedNet - base.totals.engangsstonad) / n };
+}
+export const monthsIn = (pay) => (pay.years.toYear - pay.years.fromYear + 1) * 12;
+// What a plan pays after tax compared with ordinary work: the total of the yearly differences.
+export function netDifference(pay, ctx) {
+  return incomeByYear(pay, ctx).reduce((sum, y) => sum + y.net - y.workingNet, 0);
+}
+// The day the child starts in barnehage: the date chosen on the plan page, else the expected one.
+// A chosen date is dropped when the answers behind the expected date change.
+export function kindergartenStart(ctx) {
+  const expected = expectedKindergartenStart(ctx);
+  const own = state.kindergarten;
+  return own && own.expected === expected.date && canStartOn(own.date, ctx) ? { date: own.date, basis: 'chosen', refs: [], expected } : { ...expected, expected };
+}
+export const canStartOn = (day, ctx) => ctx.cal.idx(day) > ctx.cal.idx(ctx.arrival);
+
+// The income from the birth or takeover until the child starts in barnehage, for a plan and for
+// ordinary work without leave.
+const between = new WeakMap();
+export function incomeUntilKindergarten(plan, ctx, until = kindergartenStart(ctx).date) {
+  if (between.get(plan)?.until !== until) {
+    between.set(plan, { until, pay: incomeBetween(plan, ctx, ctx.arrival, until), working: incomeBetween({ rate: 'full', segments: [] }, ctx, ctx.arrival, until) });
+  }
+  return between.get(plan);
+}
+
+// The money of a plan as one table. Rows with a period show its dates under the label.
+export function moneyTable(plan, pay, ctx, caption) {
+  const year = yearlyMoney(pay, ctx);
+  const base = workingBaseline(ctx, pay.years);
+  const until = incomeUntilKindergarten(plan, ctx).pay;
+  const spans = Object.entries(benefitSpans(datesOver(plan, ctx, pay.years), ctx));
+  const label = (text, from, to, breaks) => ({ text, sub: t(breaks ? 'dates.spanBreaks' : 'dates.span', { from: date(from), to: date(to) }), copy: [text, from, to].join('\t') });
+  const [first, last] = [`${pay.years.fromYear}-01-01`, `${pay.years.toYear}-12-31`];
+  return numberTable({
+    caption,
+    head: [{ text: 'kr', copy: ['kr', t('timeline.col.from'), t('timeline.col.to')].join('\t') }, t('plan.beforeTax'), t('plan.afterTax')],
+    strong: (row) => row.main,
+    groups: [[
+      Object.assign([label(t('money.perYear'), first, last), num(year.gross), num(year.net)], { main: true }),
+      [label(t('money.working'), first, last), num(year.workingGross), num(year.workingNet)],
+      [label(t('money.perMonth'), first, last), num(year.gross / 12), num(year.net / 12)],
+      [label(t('money.difference'), first, last), signedNum(pay.gross - base.gross), signedNum(netDifference(pay, ctx))],
+      Object.assign([label(t(ctx.isBirth ? 'until.title.birth' : 'until.title.adoption'), until.from, until.to), num(until.gross), num(until.net)], { main: true }),
+      ...spans.map(([parent, s]) => [label(t('money.benefit', { role: t(`role.${ctx.people[parent].role}`) }), s.from, s.to, s.breaks), num(s.amount), '–']),
+    ]],
+  });
 }
 // Weeks from the birth or takeover to the last day the benefit can be taken.
 export const windowWeeks = (ctx, latestUseDate) => Math.round((daysBetween(ctx.arrival, latestUseDate) + 1) / 7);

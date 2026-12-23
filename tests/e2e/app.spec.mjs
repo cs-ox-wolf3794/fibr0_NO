@@ -70,6 +70,47 @@ test('moving the slider changes the plan at the top', async ({ page }) => {
   await expect(page.locator('#top-plan .chip')).toHaveText('Mest penger');
 });
 
+test('the pot fills while the questions are answered, and the parent being asked about is active', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/#/start');
+  const balls = page.locator('.scene .ball');
+  await expect(page.locator('.person')).toHaveCount(2);
+  await expect(balls).toHaveCount(0);
+  const seen = {};
+  for (let i = 0; i < 60 && !page.url().includes('#/plans'); i += 1) {
+    const form = page.locator('form.step');
+    const parent = await form.getAttribute('data-parent');
+    if (parent) {
+      await expect(page.locator('.person.active')).toHaveAttribute('data-role', parent === 'p0' ? 'mother' : 'father');
+      seen[parent] = await balls.count();
+    }
+    for (const input of await form.locator('input[type="date"]').all()) await input.fill('2027-03-10');
+    for (const input of await form.locator('input[inputmode="numeric"][type="text"]').all()) await input.fill('600000');
+    await form.locator('button.primary').click();
+  }
+  expect(seen.p0).toBeGreaterThan(0);
+  expect(seen.p1).toBeGreaterThan(seen.p0);
+});
+
+test('extra days are drawn apart from ordinary leave and match the list for every kind of plan', async ({ page }) => {
+  await answerQuestions(page);
+  const number = async (locator) => Number((await locator.innerText()).replace(/[^\d,]/g, '').replace(',', '.'));
+  const extras = [];
+  for (const key of ['Home', 'End']) {
+    await page.locator('#weight').focus();
+    await page.keyboard.press(key);
+    const total = await number(page.locator('[data-group="extra"] h3 span').last());
+    let listed = 0;
+    for (const row of await page.locator('[data-group="extra"] li > strong').all()) listed += await number(row);
+    expect(listed).toBe(total);
+    expect(await number(page.locator('#pot .extra-pill'))).toBe(total);
+    expect(await page.locator('#pot .ball-extra, #pot .ball-unpaid').count()).toBe(Math.round(total));
+    expect(await page.locator('#pot .ball').count()).toBe(Math.round(total + await number(page.locator('[data-group="base"] h3 span').last())));
+    extras.push(total);
+  }
+  expect(extras[0]).toBeGreaterThan(extras[1]);
+});
+
 test('two plans can be compared side by side', async ({ page }) => {
   await answerQuestions(page);
   const toggles = page.locator('.plan-card button[aria-pressed]');
@@ -303,22 +344,74 @@ test('salary and plan totals are shown before and after tax, with income year by
   await expect(salary.first().locator('td').first()).toHaveText(/^600\s000 kr$/);
   await expect(salary.first().locator('td').nth(1)).toHaveText(/^4\d\d\s\d{3} kr$/);
   await expect(page.locator('#total-explained')).toContainText('fra januar 2027 til desember 2029 (36 måneder)');
-  await expect(page.locator('#top-plan .money-pair .label')).toHaveText(['Før skatt', 'Etter skatt (anslag)']);
+  await expect(page.locator('#top-plan .money-pair .label')).toHaveText(['Før skatt per år', 'Etter skatt per år (anslag)']);
+  // Every tile shows what the two incomes of 600 000 come to without leave.
+  const working = page.locator('#top-plan .figures tr, .plan-card .figures tr', { hasText: 'Uten permisjon, per år' });
+  expect(await working.count()).toBeGreaterThan(1);
+  for (const line of await working.all()) await expect(line).toContainText(/1\.\sjan\.\s2027\s–\s31\.\sdes\.\s2029\s*1\s200\s000/);
 
   await page.locator('#top-plan a.btn').click();
   await ready(page, 'plan');
   const rows = page.locator('#income-years tbody tr');
   await expect(rows).toHaveCount(4);
   await expect(page.locator('#income-years thead th')).toHaveText(['År', 'Før skatt', 'Etter skatt (anslag)', 'Full jobb, etter skatt', 'Forskjell']);
-  // The yearly figures add up to the totals at the top.
+  // The yearly figures add up to the total, and the figures at the top are their average.
   const digits = (text) => Number(text.replace(/[^\d]/g, ''));
   const cells = await rows.evaluateAll((trs) => trs.map((tr) => [...tr.querySelectorAll('td')].map((td) => td.textContent)));
   const heroes = await page.locator('#figures .money-pair .amount').allInnerTexts();
   for (const column of [0, 1]) {
     const sum = cells.slice(0, 3).reduce((n, row) => n + digits(row[column]), 0);
     expect(Math.abs(sum - digits(cells[3][column]))).toBeLessThanOrEqual(3);
-    expect(Math.abs(digits(heroes[column]) - digits(cells[3][column]))).toBeLessThanOrEqual(3);
+    expect(Math.abs(digits(heroes[column]) * 3 - digits(cells[3][column]))).toBeLessThanOrEqual(3);
   }
+  // The dated rows are grouped by year and end up at the same yearly amounts.
+  const dated = page.locator('#dated-income tbody');
+  await expect(dated).toHaveCount(3);
+  for (const n of [0, 1, 2]) {
+    expect(Math.abs(digits(await dated.nth(n).locator('tr.total td').last().innerText()) - digits(cells[n][0]))).toBeLessThanOrEqual(15);
+  }
+  await expect(dated.first().locator('tr').first()).toContainText('1. jan. 2027');
+  // The difference in the tile is the one the table ends with.
+  const difference = page.locator('#figures-money tr', { hasText: 'Forskjell fra full jobb' });
+  await expect(difference).toContainText(cells[3][3].replace(/\s*kr$/, ''));
+  await noMissingText(page);
+  expect(await page.evaluate(() => document.scrollingElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test('the income from birth to kindergarten follows the start date, and tables are copied as plain numbers', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await answerQuestions(page);
+  // Born 10 March 2027: a right to a place from August 2028.
+  await expect(page.locator('#top-plan .figures')).toContainText('10. mars 2027 – 31. juli 2028');
+  await page.locator('#top-plan a.btn').click();
+  await ready(page, 'plan');
+  const section = page.locator('#until-kindergarten');
+  await expect(section.locator('#kindergarten-date')).toHaveValue('2028-08-01');
+  await expect(section.locator('#until-months tbody tr')).toHaveCount(18); // 17 months and the total
+
+  await section.locator('.data-table', { has: page.locator('#until-months') }).getByRole('button').click();
+  await expect(section.locator('.data-table', { has: page.locator('#until-months') }).getByRole('button')).toContainText('Kopiert');
+  const copied = await page.evaluate(async () => {
+    const [item] = await navigator.clipboard.read();
+    const read = async (type) => (await item.getType(type)).text();
+    return { text: await read('text/plain'), html: await read('text/html') };
+  });
+  const rows = copied.text.split(/\r?\n/).map((line) => line.split('\t'));
+  expect(rows).toHaveLength(19);
+  expect(new Set(rows.map((r) => r.length)).size).toBe(1);
+  for (const row of rows.slice(1)) for (const cell of row.slice(1)) expect(cell).toMatch(/^-?\d+$/);
+  const before = rows[0].indexOf('Før skatt');
+  const sum = rows.slice(1, -1).reduce((n, r) => n + Number(r[before]), 0);
+  expect(Math.abs(sum - Number(rows.at(-1)[before]))).toBeLessThanOrEqual(10);
+  expect(copied.html).toContain('<table>');
+
+  // An earlier start gives a shorter period, in the figures at the top too, and is remembered.
+  await section.locator('#kindergarten-date').fill('2028-03-15');
+  await expect(section.locator('#until-months tbody tr')).toHaveCount(14);
+  await expect(page.locator('#figures-money')).toContainText('10. mars 2027 – 14. mars 2028');
+  await page.reload();
+  await ready(page, 'plan');
+  await expect(section.locator('#kindergarten-date')).toHaveValue('2028-03-15');
   await noMissingText(page);
   expect(await page.evaluate(() => document.scrollingElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
@@ -481,4 +574,65 @@ test('the questions can be reset: asks first, then deletes the answers and start
   await ready(page, 'plans');
   await expect(page.getByRole('link', { name: 'Til spørsmålene' })).toBeVisible();
   await noMissingText(page);
+});
+
+test('partial leave in decimals and unpaid leave during the leave change the plans, last, and can be reset', async ({ page }) => {
+  await answerQuestions(page);
+  const card = page.locator('#customize');
+  const mother = card.locator('[data-parent="mother"]');
+  const partner = card.locator('[data-parent="partner"]');
+  await expect(page.locator('#custom-comparison')).toHaveCount(0);
+
+  await partner.getByText('Velg andel').click();
+  await page.locator('#custom-p1-percent').fill('37,5');
+  await expect(partner.getByText(/1,88 dager permisjon og 3,13 dager jobb/)).toBeVisible();
+  await expect(partner.getByText(/Kan ikke kombineres med delvis permisjon/)).toBeVisible();
+  await mother.getByText('Underveis').click();
+  await page.locator('#custom-p0-weeks').fill('4.4');
+  await page.locator('#custom-p0-after').fill('3');
+  await page.locator('#custom-p0-after').blur();
+  await expect(page.locator('#custom-p0-after')).toHaveValue('6'); // the first six weeks cannot be paused
+  await page.locator('#custom-p0-after').fill('10');
+  await card.getByRole('button', { name: 'Oppdater planene' }).click();
+
+  const table = page.locator('#custom-comparison');
+  await expect(table).toBeVisible();
+  await expect(page.locator('#customize-status')).toBeFocused();
+  await expect(table.locator('tbody tr')).toHaveCount(6);
+  await noMissingText(page);
+  expect(await page.evaluate(() => document.scrollingElement.scrollWidth <= window.innerWidth)).toBe(true);
+  // main clips what sticks out, so the page never scrolls: look at the parts of the card themselves.
+  expect(await card.evaluate((el) => {
+    const right = el.getBoundingClientRect().right;
+    return [...el.querySelectorAll('*')].filter((x) => !x.closest('.visually-hidden') && x.getBoundingClientRect().right > right).map((x) => x.className || x.tagName);
+  })).toEqual([]);
+  const { violations } = await new AxeBuilder({ page }).include('#customize').analyze();
+  expect(violations.filter((v) => ['serious', 'critical'].includes(v.impact)).map((v) => v.id)).toEqual([]);
+
+  await page.reload();
+  await ready(page, 'plans');
+  await expect(page.locator('#custom-p1-percent')).toHaveValue('37,5');
+  await expect(table).toBeVisible();
+  await page.locator('#top-plan a.btn').click();
+  await ready(page, 'plan');
+  await expect(page.locator('.explain-line', { hasText: '37,5 % foreldrepenger og jobber 62,5 %' }).first()).toBeVisible();
+  await expect(page.locator('.explain-line', { hasText: 'Foreldrepengene settes på pause' })).toHaveCount(1);
+  await noMissingText(page);
+
+  await page.goto('/#/plans');
+  await ready(page, 'plans');
+  await card.getByRole('button', { name: 'Tilbake til automatisk' }).click();
+  await expect(page.locator('#customize-status')).toHaveText('Planene er helt automatiske.');
+  await expect(table).toHaveCount(0);
+});
+
+test('choices no plan can meet are explained, and can be changed on the spot', async ({ page }) => {
+  await answerQuestions(page);
+  await page.locator('#customize [data-parent="partner"]').getByText('Velg andel').click();
+  await page.locator('#custom-p1-percent').fill('2');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#customize-status')).toContainText('Ingen plan passer med disse valgene');
+  await page.locator('#custom-p1-percent').fill('80');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#custom-comparison')).toBeVisible();
 });

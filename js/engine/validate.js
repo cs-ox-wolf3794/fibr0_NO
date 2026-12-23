@@ -3,6 +3,7 @@
 
 import { SEGMENT_TYPES, PLAN_PARENTS, bucketOf, layout, benefitDaysUsed, segmentWeekdays } from './plan.js';
 import { addDays, addBenefitDays, daysBetween, isBenefitDay, isIsoDate } from './dates.js';
+import { isPercent } from './household.js';
 
 const EPS = 1e-6;
 const { benefit, holiday, unpaidLeave, careLeave } = SEGMENT_TYPES;
@@ -70,7 +71,7 @@ export function validatePlan(plan, ctx) {
     if (!PLAN_PARENTS.includes(s.parent) || !ctx.people[s.parent]) bad('unknownParent');
     if (!isIsoDate(s.from) || !isIsoDate(s.to) || s.from > s.to) bad('invalidDates');
     if (s.type === benefit) {
-      if (!Number.isInteger(s.benefitPercent) || s.benefitPercent < 1 || s.benefitPercent > 100) bad('invalidBenefitPercent');
+      if (!isPercent(s.benefitPercent)) bad('invalidBenefitPercent');
       if (!bucketOf(ctx, plan, s.bucket)) bad('unknownBucket');
     } else if (s.bucket !== undefined || s.benefitPercent !== undefined) bad('bucketOnlyForBenefit');
   }
@@ -243,6 +244,12 @@ export function validatePlan(plan, ctx) {
       const start = isBenefitDay(s.from) ? s.from : nextWeekday(s.from);
       const follows = ownEnds.includes(start) || (lastBenefitDay && nextWeekday(lastBenefitDay) === start);
       if (!follows) add('unpaidLeaveNotDirectlyAfterLeave', 'permisjon.additionalLeaveMonthsPerParent', { parent, date: s.from });
+    }
+    // Unpaid leave with benefit left to take is a postponement. When only the partner is
+    // entitled, the mother must be in activity then too, or the days are lost.
+    if (ctx.case === 'onlyPartner' && !motherStated) {
+      const paused = segs.find((s) => benefits.some((b) => b.parent === parent && b.from > s.to));
+      if (paused) add('postponementNeedsMotherActivity', 'uttak.postponement.fatherOnlyNeedsMotherActivity', { parent, date: paused.from });
     }
   }
 

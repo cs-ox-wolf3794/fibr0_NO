@@ -65,7 +65,7 @@ export function otherBenefits(ctx) {
       if (!person) continue;
       const basis = ctx.basisFor(parent, defaultStartDate(household, person));
       amount = Math.round(v.basisG * basis.g);
-      if (basis.totalIncome < amount) below.push({ parent, role: person.role });
+      if (basis.usualIncome < amount) below.push({ parent, role: person.role });
     }
     return amount === null ? null : { amount, parentsBelow: below, twoParents: !single };
   });

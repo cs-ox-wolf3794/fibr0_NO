@@ -28,6 +28,18 @@ Status: under development. See `plans/fibr0-parental-leave-optimizer.md`.
 - Paid holiday, including days carried over from the previous year.
 - A reconciliation of every plan: weeks entitled, used and left, public holidays, and paid
   holiday year by year.
+- A pot of days: ordinary leave as round balls, and the extra days the plan adds as stars
+  above a dashed line. Extra means public holidays that save a benefit day, paid holiday next
+  to the leave, care leave around the birth, and unpaid leave. Unpaid days are outlined and
+  stated separately because they lower the income. NAV gives no more days than before.
+- The income with the dates it covers, and the income from the birth until the child starts in
+  barnehage. The start date is the month given in the questions, or else the date the child
+  has a right to a place, and can be changed on the plan page. Every table of figures can be
+  copied to a spreadsheet.
+- The parents’ own choices, set on the plans page: an exact share of partial leave in decimals
+  (37.5 %, for example), and unpaid leave after the leave or during it. During the leave the
+  benefit is paused and continues afterwards. A table shows what the choices change compared
+  with the automatic plan. They spread the benefit days over a longer time; they do not add any.
 
 ## How it runs
 

@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { createContext } from '../../js/engine/plan.js';
 import { validatePlan } from '../../js/engine/validate.js';
 import { computePay } from '../../js/engine/pay.js';
+import { expectedKindergartenStart } from '../../js/engine/kindergarten.js';
+import { incomeDates, incomeBetween, benefitSpans } from '../../js/engine/income-dates.js';
 import { estimateTax } from '../../js/engine/tax.js';
 import { countDaysOff } from '../../js/engine/daysoff.js';
 import { explainPlan } from '../../js/engine/explain.js';
@@ -14,8 +16,26 @@ const ctx = createContext(household(), rules);
 const YEARS = { fromYear: 2027, toYear: 2028 };
 const near = (actual, expected, tolerance = 15) => assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} is within ${tolerance} of ${expected}`);
 const weekdaysIn = (year) => benefitDaysBetween(`${year}-01-01`, `${year + 1}-01-01`);
-const M = 600_000 / 260; // the mother's daily pay
+const M = 600_000 / 260; // the mother's daily benefit
 const P = 650_000 / 260; // the partner's
+// What an employer pays for the weekdays of a segment: the yearly pay spread over each year's weekdays.
+const employerPay = (yearly, { from, to }) => [2027, 2028].reduce((sum, year) => {
+  const start = from > `${year}-01-01` ? from : `${year}-01-01`;
+  const end = after({ to }) < `${year + 1}-01-01` ? after({ to }) : `${year + 1}-01-01`;
+  return sum + (start < end ? benefitDaysBetween(start, end) : 0) * yearly / weekdaysIn(year);
+}, 0);
+
+test('pay: a year without leave pays exactly the yearly income entered, for every kind of work', () => {
+  const none = { rate: 'full', segments: [] };
+  for (const [income, yearly] of [
+    [{ employee: 600_000 }, 600_000], [{ employee: 1_000_000 }, 1_000_000], [{ freelance: 700_000 }, 700_000],
+    [{ selfEmployedLastThreeYears: [1_500_000, 1_500_000, 1_500_000] }, 1_500_000], // above NAV's limits
+    [{ employee: 500_000, selfEmployedLastThreeYears: [700_000, 700_000, 700_000] }, 700_000],
+  ]) {
+    const c = createContext(household({ mother: { income } }), rules);
+    for (const year of [2027, 2028]) assert.equal(computePay(none, c, { fromYear: year, toYear: year }).parents.mother.gross, yearly);
+  }
+});
 
 test('tax: a worked example on the adopted 2026 rates', () => {
   // 600 000 kr: bracket tax 1 567.40 + 11 268.00, national insurance 7.6 %, 22 % of income after
@@ -43,17 +63,18 @@ test('tax: thresholds, the self-employed rate, the northern zone and later years
   assert.equal(later.usesEarlierYearRates, true);
 });
 
-test('pay: at 100 % below 6G every weekday pays the same, so leave costs nothing before holiday pay', () => {
+test('pay: at 100 % below 6G every weekday pays benefit or salary, so leave costs only holiday pay', () => {
   const pay = computePay(standardPlan('full'), ctx, YEARS);
   // 245 benefit days: 170 for the mother, 75 for the partner.
   near(pay.totals.navBenefit, 170 * M + 75 * P);
   assert.equal(pay.totals.employerTopUp, 0);
   const mother = pay.parents.mother;
   near(mother.navHolidayPay, 60 * M * 0.102, 1); // the first 12 weeks are all hers
-  near(mother.employerHolidayPayLost, 170 * M * 0.102, 1);
+  const salary = 170 * 600_000 / 261; // her 170 days are all in 2027, which has 261 weekdays
+  near(mother.employerHolidayPayLost, salary * 0.102, 1);
   assert.equal(pay.parents.partner.navHolidayPay, 0);
-  near(mother.byYear[0].gross, weekdaysIn(2027) * M, 1);
-  near(mother.gross, (weekdaysIn(2027) + weekdaysIn(2028)) * M + 60 * M * 0.102 - 170 * M * 0.102, 2);
+  near(mother.byYear[0].gross, 600_000 - salary + 170 * M, 1);
+  near(mother.gross, 2 * 600_000 - salary + 170 * M + 60 * M * 0.102 - salary * 0.102, 2);
   assert.equal(pay.gross, mother.gross + pay.parents.partner.gross);
   assert.ok(pay.estimatedNet < pay.gross);
   assert.equal(pay.netIsEstimate, true);
@@ -78,15 +99,15 @@ test('pay: above 6G the employer\'s top-up decides whether leave costs money', (
   const high = (extra) => createContext(household({ partner: { income: { employee: 1_000_000 }, ...extra } }), rules);
   const without = computePay(plan, high({}), YEARS);
   const withTop = computePay(plan, high({ employerTopUpAbove6G: true }), YEARS);
-  const gap = (1_000_000 - 6 * G_2026) / 260; // per day above the cap
+  const topUp = employerPay(1_000_000 - 6 * G_2026, plan.segments[3]); // everything above the cap
   assert.equal(without.totals.employerTopUp, 0);
-  near(withTop.totals.employerTopUp, 75 * gap, 5);
+  near(withTop.totals.employerTopUp, topUp, 5);
   near(without.totals.navBenefit, withTop.totals.navBenefit, 1);
   assert.equal(without.parents.partner.annualBasis, 819_294);
   assert.ok(withTop.notes.includes('employerTopUpAssumedToFollowCoverageRate'));
   // With the top-up the employer keeps paying everything above 6G, so less holiday pay is lost.
   assert.ok(withTop.parents.partner.employerHolidayPayLost < without.parents.partner.employerHolidayPayLost);
-  near(withTop.gross - without.gross, 75 * gap * (1 + 0.102), 10);
+  near(withTop.gross - without.gross, topUp * (1 + 0.102), 10);
 });
 
 test('pay: part-time, holiday, unpaid leave, care leave and kontantstøtte', () => {
@@ -111,15 +132,16 @@ test('pay: part-time, holiday, unpaid leave, care leave and kontantstøtte', () 
   };
   assert.deepEqual(validatePlan(extras, ctx).violations, []);
   const unpaidCare = computePay(extras, ctx, YEARS);
-  near(unpaidCare.totals.holiday, 10 * M, 2);
+  near(unpaidCare.totals.holiday, employerPay(600_000, extras.segments.find((s) => s.type === 'holiday')), 2);
   assert.equal(unpaidCare.totals.careLeave, 0);
   assert.equal(unpaidCare.totals.kontantstotte, 15_000);
   assert.equal(unpaidCare.monthly.find((m) => m.month === '2028-04').kontantstotte, 7_500);
   const paidCare = computePay(extras, createContext(household({ partner: { employerPaysCareLeave: true } }), rules), YEARS);
-  near(paidCare.totals.careLeave, 10 * P, 2);
+  const partner = (type) => employerPay(650_000, extras.segments.find((s) => s.type === type && s.parent === 'partner'));
+  near(paidCare.totals.careLeave, partner('careLeave'), 2);
   // Unpaid days earn nothing and also cost holiday pay.
-  near(paidCare.parents.partner.employerHolidayPayLost, (75 + 20) * P * 0.102, 1);
-  near(unpaidCare.parents.partner.employerHolidayPayLost, (75 + 20 + 10) * P * 0.102, 1);
+  near(paidCare.parents.partner.employerHolidayPayLost, (partner('benefit') + partner('unpaidLeave')) * 0.102, 1);
+  near(unpaidCare.parents.partner.employerHolidayPayLost, (partner('benefit') + partner('unpaidLeave') + partner('careLeave')) * 0.102, 1);
   // Kontantstøtte is tax-free: it adds the same to gross and to net.
   const noKs = computePay({ ...extras, kontantstotteMonths: [] }, ctx, YEARS);
   assert.equal(unpaidCare.gross - noKs.gross, 15_000);
@@ -138,7 +160,7 @@ test('pay: self-employed and benefit-based parents get no holiday pay from NAV; 
   const none = createContext(household({ mother: notEarned, partner: notEarned }), rules);
   const grant = computePay({ rate: 'full', segments: [] }, none, YEARS);
   assert.equal(grant.totals.engangsstonad, 92_648);
-  near(grant.gross, 92_648 + 2 * (weekdaysIn(2027) + weekdaysIn(2028)) * 40_000 / 260, 3);
+  assert.equal(grant.gross, 92_648 + 2 * 2 * 40_000);
   assert.equal(computePay({ rate: 'full', segments: [] }, none, { fromYear: 2028, toYear: 2028 }).totals.engangsstonad, 0);
   const uncertain = createContext(single({ role: 'father', ...notEarned }), rules);
   assert.equal(computePay({ rate: 'full', segments: [] }, uncertain, YEARS).totals.engangsstonad, 0);
@@ -247,4 +269,70 @@ test('explain: the other cases cite their own rules', () => {
   const d = explainPlan({ rate: 'full', segments: [benefitSeg('partner', 'withActivityRequirement', '2027-06-01', 10)] }, onlyDad);
   assert.ok(d.lines[1].rules.some((r) => r.ruleId === 'uttak.activityRequirement.daysLostWhenNotMet'));
   assert.ok(d.checklist.some((x) => x.code === 'documentMothersActivity'));
+});
+
+test('income dates: every year adds up to the pay, each day is covered once, and holiday pay comes the year after', () => {
+  const base = standardPlan('full');
+  const plan = { rate: 'full', segments: [...base.segments, other('partner', 'unpaidLeave', after(base.segments[3]), 20)], kontantstotteMonths: ['2028-04', '2028-05'] };
+  const years = { fromYear: 2027, toYear: 2029 };
+  const pay = computePay(plan, ctx, years);
+  const dated = incomeDates(plan, ctx, years);
+  for (const { year, total } of dated) {
+    const ks = pay.monthly.filter((m) => m.month.startsWith(String(year))).reduce((n, m) => n + m.kontantstotte, 0);
+    near(total, Object.values(pay.parents).reduce((n, p) => n + p.byYear.find((y) => y.year === year).gross, ks), 8);
+  }
+  for (const parent of ['mother', 'partner']) {
+    for (const { year, rows } of dated) {
+      const periods = rows.filter((r) => r.parent === parent && r.from);
+      assert.equal(periods[0].from, `${year}-01-01`);
+      assert.equal(periods.at(-1).to, `${year}-12-31`);
+      for (let i = 1; i < periods.length; i += 1) assert.equal(periods[i].from, after(periods[i - 1]));
+    }
+  }
+  const nav = dated.flatMap((y) => y.rows.map((r) => ({ year: y.year, ...r }))).find((r) => r.kind === 'navHolidayPay');
+  assert.deepEqual([nav.year, nav.to, nav.laterYear], [2028, '2028-05-31', false]);
+  assert.deepEqual(dated[1].rows.find((r) => r.kind === 'kontantstotte'), { kind: 'kontantstotte', parent: null, from: '2028-04-01', to: '2028-05-31', amount: 15_000 });
+  const spans = benefitSpans(dated, ctx);
+  assert.deepEqual([spans.partner.from, spans.partner.to], [base.segments[3].from, base.segments[3].to]);
+  near(spans.mother.amount, 170 * M, 3);
+
+  // With only 2027 shown the holiday pay is paid too late to be in a year of its own, and says so.
+  const short = incomeDates(plan, ctx, { fromYear: 2027, toYear: 2027 })[0].rows.find((r) => r.kind === 'navHolidayPay');
+  assert.deepEqual([short.to, short.laterYear], ['2028-05-31', true]);
+});
+
+test('kindergarten start: the statutory right by birth month, a stated month, and adoption', () => {
+  const start = (event, extra = {}) => expectedKindergartenStart(createContext(household({ event, ...extra }), rules));
+  const birth = (dueDate) => ({ type: 'birth', dueDate, children: 1 });
+  assert.deepEqual([start(birth('2027-03-10')).date, start(birth('2027-03-10')).basis], ['2028-08-01', 'right']);
+  assert.equal(start(birth('2027-08-31')).date, '2028-08-01');
+  assert.equal(start(birth('2027-09-01')).date, '2028-09-30');
+  assert.equal(start(birth('2027-11-30')).date, '2028-11-30');
+  assert.equal(start(birth('2027-12-01')).date, '2029-08-01'); // no right until the next August
+  assert.deepEqual([start(birth('2027-03-10'), { barnehageStart: '2028-04' }).date, start(birth('2027-03-10'), { barnehageStart: '2028-04' }).basis], ['2028-04-01', 'stated']);
+  assert.equal(start({ type: 'adoption', takeoverDate: '2027-03-10', children: 1 }).basis, 'takeover');
+});
+
+test('income between two dates: only the days inside count, and the parts add up', () => {
+  const plan = { ...standardPlan('full'), kontantstotteMonths: ['2028-04', '2028-05', '2028-06', '2028-07', '2028-08'] };
+  const got = incomeBetween(plan, ctx, '2027-03-10', '2028-08-01');
+  assert.equal(got.to, '2028-07-31');
+  assert.equal(got.months.length, 17);
+  const source = (kind) => got.sources.find((s) => s.kind === kind);
+  assert.equal(source('kontantstotte').shared, 4 * 7_500); // not August, when the child has started
+  // The mother has had 15 of her 170 benefit days when the child is born.
+  near(source('benefit').mother, 155 * M, 1);
+  near(source('navHolidayPay').mother, 60 * M * 0.102, 1); // paid by 31 May 2028
+  near(got.gross, got.sources.reduce((n, s) => n + s.mother + s.partner + s.shared, 0), 1);
+  near(got.gross, got.byParent.mother.gross + got.byParent.partner.gross + got.taxFree, 1);
+  assert.ok(got.net < got.gross);
+
+  // Up to 1 May the holiday pay has not been paid yet.
+  assert.equal(incomeBetween(plan, ctx, '2027-03-10', '2028-05-01').sources.some((s) => s.kind === 'navHolidayPay'), false);
+  // Two whole calendar years are the two yearly figures, before and after tax.
+  const none = { rate: 'full', segments: [] };
+  const whole = incomeBetween(none, ctx, '2027-01-01', '2029-01-01');
+  const pay = computePay(none, ctx, YEARS);
+  near(whole.gross, pay.gross, 1);
+  near(whole.net, pay.estimatedNet, 3);
 });

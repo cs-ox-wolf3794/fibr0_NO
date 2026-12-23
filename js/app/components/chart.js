@@ -3,6 +3,7 @@
 // arrow keys, and the same figures are available as a table.
 import { h } from '../dom.js';
 import { t } from '../i18n.js';
+import { copyable } from './data-table.js';
 import { kr, num, thousands, month as formatMonth, monthLong } from '../format.js';
 
 export const SERIES = ['employer', 'nav', 'topUp', 'kontantstotte'];
@@ -58,11 +59,12 @@ export function incomeChart(monthly, from, to) {
 
   const table = h('details', {},
     h('summary', {}, t('chart.showTable')),
-    h('div', { class: 'scroll-x', tabindex: 0, role: 'group', 'aria-label': t('chart.tableLabel') },
+    copyable(
       h('table', {},
         h('caption', { class: 'visually-hidden' }, t('chart.tableLabel')),
         h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, t('chart.month')), used.map((s) => h('th', { scope: 'col', class: 'num' }, t(`series.${s}`))), h('th', { scope: 'col', class: 'num' }, t('chart.total')))),
-        h('tbody', {}, rows.map((r) => h('tr', {}, h('th', { scope: 'row' }, formatMonth(r.month)), used.map((s) => h('td', { class: 'num' }, num(r[s]))), h('td', { class: 'num' }, num(totalOf(r)))))))));
+        h('tbody', {}, rows.map((r) => h('tr', {}, h('th', { scope: 'row' }, formatMonth(r.month)), used.map((s) => h('td', { class: 'num' }, num(r[s]))), h('td', { class: 'num' }, num(totalOf(r))))))),
+      t('chart.tableLabel')));
 
   return h('figure', { class: 'chart' },
     h('ul', { class: 'legend' }, used.map((s) => h('li', {}, h('span', { class: `swatch s${SERIES.indexOf(s) + 1}` }), t(`series.${s}`)))),

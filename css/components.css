@@ -103,8 +103,6 @@ dialog.sheet::backdrop { background: rgb(0 0 0 / 0.6); }
 .scroll-x { overflow-x: auto; }
 
 /* --- onboarding ----------------------------------------------------------------------------- */
-.progress { height: 6px; border-radius: var(--r-pill); background: var(--surface-2); overflow: hidden; }
-.progress > div { height: 100%; border-radius: var(--r-pill); background: var(--accent); transition: width var(--t-med) var(--ease); }
 .step { display: grid; gap: var(--s-5); }
 .step-actions { display: flex; gap: var(--s-3); justify-content: space-between; }
 .step-actions .btn.primary { flex: 1; max-width: 280px; margin-left: auto; }

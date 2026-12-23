@@ -1,7 +1,7 @@
 // Form controls and small building blocks shared by the views.
 import { h, icon } from '../dom.js';
 import { t } from '../i18n.js';
-import { num } from '../format.js';
+import { num, num2 } from '../format.js';
 
 let counter = 0;
 const uid = (prefix) => { counter += 1; return `${prefix}-${counter}`; };
@@ -9,7 +9,7 @@ const uid = (prefix) => { counter += 1; return `${prefix}-${counter}`; };
 export const button = (label, { variant = '', ...props } = {}) => h('button', { type: 'button', class: `btn ${variant}`.trim(), ...props }, label);
 export const linkButton = (label, href, variant = '') => h('a', { class: `btn ${variant}`.trim(), href }, label);
 
-// options: [{ value, label, hint? }]. Values may be strings, numbers or booleans.
+// options: [{ value, label, hint?, picture? }]. Values may be strings, numbers or booleans.
 export function choiceGroup({ legend, name, options, value, onChange, hideLegend = false }) {
   return h('fieldset', { class: 'choices' },
     h('legend', { class: hideLegend ? 'visually-hidden' : '' }, legend),
@@ -18,7 +18,9 @@ export function choiceGroup({ legend, name, options, value, onChange, hideLegend
         type: 'radio', class: 'visually-hidden', name, id: `${name}-${index}`, value: String(index), checked: option.value === value,
         onChange: () => onChange(option.value),
       }),
-      h('span', { class: 'choice-body' }, h('strong', {}, option.label), option.hint && h('small', {}, option.hint)))));
+      h('span', { class: option.picture ? 'choice-body with-icon' : 'choice-body' },
+        option.picture && h('span', { class: 'choice-icon', 'aria-hidden': 'true' }, option.picture),
+        h('span', { class: 'choice-text' }, h('strong', {}, option.label), option.hint && h('small', {}, option.hint))))));
 }
 
 export function segmented({ label, name, options, value, onChange }) {
@@ -44,6 +46,30 @@ export function stepper({ label, id, value, min, max, unit, onChange, hideLabel 
       input,
       button('+', { 'aria-label': t('control.increase'), onClick: () => set(Number(input.value) + 1) }),
       unit && h('span', { class: 'muted' }, unit)));
+}
+
+// A number with decimals, typed with a comma or a full stop. Kept within its limits and rounded
+// to `step` when the field is left; onInput gets each valid number while typing.
+export function decimalInput({ label, id, value, min, max, step, unit, hint, onInput }) {
+  const input = h('input', { type: 'text', id, inputmode: 'decimal', autocomplete: 'off', maxlength: 6, value: num2(value), 'aria-describedby': hint ? `${id}-hint` : undefined });
+  let current = value;
+  const parse = () => {
+    const text = input.value.trim().replace(',', '.');
+    const n = Number(text);
+    if (text === '' || !Number.isFinite(n)) return null;
+    return Math.round(Math.min(max, Math.max(min, Math.round(n / step) * step)) * 100) / 100;
+  };
+  input.addEventListener('input', () => {
+    const clean = input.value.replace(/[^\d.,]/g, '');
+    if (clean !== input.value) input.value = clean;
+    const n = parse();
+    if (n !== null) { current = n; onInput(n); }
+  });
+  input.addEventListener('change', () => { input.value = num2(current); });
+  return h('div', { class: 'field' },
+    h('label', { for: id }, label),
+    h('div', { class: 'input-wrap' }, input, h('span', { class: 'unit' }, unit)),
+    hint && h('span', { class: 'hint', id: `${id}-hint` }, hint));
 }
 
 // A whole-kroner amount. Typed digits only; shown with thousands separators.

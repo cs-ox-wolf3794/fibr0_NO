@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { steps, defaultAnswers, toHousehold, isComplete, optionsFor, WORK, getPath, setPath } from '../../js/app/model.js';
+import { steps, defaultAnswers, toHousehold, isComplete, optionsFor, isCustomized, withoutCustom, WORK, getPath, setPath } from '../../js/app/model.js';
 import { validateHousehold } from '../../js/engine/household.js';
 import { createContext } from '../../js/engine/plan.js';
 import { loadTestRules } from '../engine/helpers.mjs';
@@ -117,4 +117,33 @@ test('coverage rate, carried-over holiday and pay on public holidays reach the e
   const ids = steps(a).map((s) => `${s.parent ?? ''}:${s.id}`);
   assert.ok(ids.includes('p0:carryOver') && ids.includes('p0:publicHolidays') && ids.includes(':rate'));
   assert.ok(!ids.includes('p1:carryOver') && !ids.includes('p1:publicHolidays'));
+});
+
+test('a job and a business: the business income is added to the salary, not swallowed by it', () => {
+  const a = defaultAnswers();
+  a.date = '2027-03-10';
+  Object.assign(a.p0, { work: 'employeeAndSelf', employee: 500_000, self0: 200_000, self1: 100_000, self2: 0 });
+  a.p1.employee = 600_000;
+  assert.deepEqual(toHousehold(a).parents[0].income, { employee: 500_000, selfEmployedLastThreeYears: [700_000, 600_000, 500_000] });
+  Object.assign(a.p0, { work: 'selfEmployed' });
+  assert.deepEqual(toHousehold(a).parents[0].income, { selfEmployedLastThreeYears: [200_000, 100_000, 0] });
+});
+
+test('partial and unpaid leave from the plans page reach the engine, and can be taken away again', () => {
+  const a = filled((x) => { x.p0.partTime = 40; x.p1.partTime = 40; });
+  const before = toHousehold(a);
+  Object.assign(a.p0, { leaveMode: 'exact', leavePercent: 62.5, unpaid: 'during' });
+  Object.assign(a.p1, { unpaid: 'during', unpaidWeeks: 2.4, unpaidAfter: 5 });
+  const [mother, partner] = toHousehold(a).parents;
+  // The exact share replaces the answer about part-time work, and rules out unpaid leave.
+  assert.equal(mother.leavePercent, 62.5);
+  assert.equal(mother.partTime, undefined);
+  assert.equal(mother.unpaidLeave, undefined);
+  assert.deepEqual(partner.unpaidLeave, { placement: 'during', weeks: 2.4, afterWeeks: 5 });
+  assert.deepEqual(validateHousehold(toHousehold(a)).errors, []);
+  Object.assign(a.p0, { leavePercent: 100, unpaidAfter: 2 });
+  assert.equal(toHousehold(a).parents[0].unpaidLeave.afterWeeks, 6);
+  assert.equal(isCustomized(a), true);
+  assert.equal(isCustomized(withoutCustom(a)), false);
+  assert.deepEqual(toHousehold(withoutCustom(a)), before);
 });

@@ -1,0 +1,237 @@
+/* The parents, the pot of days and the playful questionnaire. Movement uses transform only, so
+   text keeps its contrast while things move. All of it stops with prefers-reduced-motion. */
+
+:root {
+  --mother: #ff8a9b;
+  --partner: #58a9ff;
+  --shared: #a99cff;
+  --anyway: #7d8594;
+  --extra: #ffc83d;
+  --extra-edge: #fff0bf;
+  --extra-ink: #1d1500;
+  --extra-soft: #302710;
+  --extra-line: #ffc83d;
+}
+:root[data-theme="light"] {
+  --mother: #e2566c;
+  --partner: #257de0;
+  --shared: #6a4ce2;
+  --anyway: #8b93a1;
+  --extra: #ffbf1f;
+  --extra-edge: #8f5f00;
+  --extra-soft: #fff5d6;
+  --extra-line: #a86f00;
+}
+
+main { overflow-x: clip; }
+
+/* --- the scene: parent, pot, parent --------------------------------------------------------- */
+.scene {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr); align-items: end; gap: var(--s-1);
+  padding: var(--s-3); border-radius: var(--r-card);
+  background: radial-gradient(120% 90% at 50% 100%, var(--accent-soft), var(--surface) 72%);
+}
+.scene.solo { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); max-width: 420px; width: 100%; justify-self: center; }
+.scene.large { padding: 0; background: none; grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr) minmax(0, 1fr); }
+.scene.large.solo { grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr); }
+.scene-foot { grid-column: 1 / -1; display: grid; justify-items: center; gap: 2px; margin-top: var(--s-1); text-align: center; }
+.scene-pot { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: var(--s-1); text-align: center; }
+.scene-caption { font-size: var(--fs-s); font-weight: 650; line-height: 1.3; }
+.scene.large .scene-caption { font-size: var(--fs-l); }
+.scene-note { color: var(--text-2); font-size: var(--fs-xs); line-height: 1.25; }
+.scene-note[hidden] { display: none; }
+.pot-box { position: relative; width: 100%; max-width: 160px; }
+.scene.large .pot-box { max-width: 330px; }
+
+.person { display: grid; justify-items: center; font-size: var(--fs-s); line-height: 1.25; text-align: center; }
+.person-figure { position: relative; width: 100%; max-width: 92px; transform-origin: 50% 100%; transition: transform var(--t-med) var(--ease); }
+.scene.large .person-figure { max-width: 120px; }
+.person.active .person-figure { transform: scale(1.1); }
+.person-days { color: var(--text-2); font-size: var(--fs-xs); }
+.person-ready {
+  position: absolute; right: 0; top: 8%; display: grid; place-items: center; width: 24px; height: 24px;
+  border-radius: 50%; background: var(--extra); color: var(--extra-ink); transform: scale(0); transition: transform var(--t-med) var(--ease);
+}
+.person-ready svg { width: 16px; height: 16px; stroke-width: 3; }
+.person.ready .person-ready { transform: none; }
+
+/* --- avatars -------------------------------------------------------------------------------- */
+.avatar { display: block; width: 100%; height: auto; overflow: visible; }
+/* The second parent is mirrored, so that both reach towards the pot. */
+.scene-pot ~ .person .avatar { transform: scaleX(-1); }
+.av-skin { fill: #e9b48d; }
+.av-neck { fill: #d99f77; }
+.av-cheek { fill: #e27d6b; opacity: 0.45; }
+.av-eyes { fill: #2a1d17; transform-box: fill-box; transform-origin: center; animation: blink 4.6s infinite; }
+.av-smile, .av-sleep { fill: none; stroke: #5b2a20; stroke-width: 2.6; stroke-linecap: round; }
+.av-sleep { stroke-width: 1.6; }
+.av-laugh { fill: #7a2b26; visibility: hidden; }
+.av-wrap { fill: #fff3dc; stroke: #e5cfa6; stroke-width: 1.5; }
+.av-arm { fill: none; stroke: var(--top); stroke-width: 15; stroke-linecap: round; transform-origin: 96px 118px; transform: rotate(68deg); transition: transform var(--t-med) var(--ease); }
+.av-top { fill: var(--top); }
+.av-hair { fill: var(--hair); }
+.avatar-mother { --top: var(--mother); --hair: #6b3a24; }
+.avatar-coMother { --top: var(--partner); --hair: #b9602f; }
+.avatar-father { --top: var(--partner); --hair: #3a2a22; }
+.avatar-father .av-smile, .avatar-coMother .av-smile { stroke: #4a1f18; }
+.avatar-father .av-smile { stroke: #f6d9c4; }
+.av-body { transform-origin: 60px 150px; animation: breathe 3.8s ease-in-out infinite; }
+.scene-pot ~ .person .av-body, .scene-pot ~ .person .av-eyes { animation-delay: -1.7s; }
+.person.active .av-arm { transform: none; animation: wave 1.1s ease-in-out 3; }
+.person.active .av-smile, .person.ready .av-smile { visibility: hidden; }
+.person.active .av-laugh, .person.ready .av-laugh { visibility: visible; }
+.avatar-father .av-laugh { fill: #fff1e6; }
+
+@keyframes blink { 0%, 94%, 100% { transform: none; } 97% { transform: scaleY(0.1); } }
+@keyframes breathe { 50% { transform: scaleY(1.018) translateY(-1px); } }
+@keyframes wave { 50% { transform: rotate(-22deg); } }
+
+/* --- the pot -------------------------------------------------------------------------------- */
+.pot { display: block; width: 100%; height: auto; overflow: visible; }
+.pot-body { fill: color-mix(in srgb, var(--text) 7%, transparent); stroke: var(--text-2); stroke-width: 3; }
+.pot-handle { fill: none; stroke: var(--text-2); stroke-width: 7; stroke-linecap: round; }
+.pot-rim { fill: var(--surface-2); stroke: var(--text-2); stroke-width: 3; }
+.pot-shine { fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; opacity: 0.22; }
+.pot-divider { fill: none; stroke: var(--text); stroke-width: 1.6; stroke-dasharray: 5 4; }
+.ball-mother { fill: var(--mother); }
+.ball-partner { fill: var(--partner); }
+.ball-shared { fill: var(--shared); }
+.ball-anyway { fill: var(--anyway); }
+.ball-extra, .star path { fill: var(--extra); stroke: var(--extra-edge); stroke-width: 0.5; stroke-linejoin: round; }
+.ball-unpaid, .star.outline path { fill: none; stroke: var(--extra-line); stroke-width: 1; stroke-linejoin: round; }
+.star.outline path { stroke-width: 1.8; }
+.drop { animation: drop 560ms cubic-bezier(0.3, 0.7, 0.4, 1) backwards; }
+@keyframes drop {
+  0% { transform: translateY(-190px); opacity: 0; }
+  12% { opacity: 1; }
+  68% { transform: none; }
+  82% { transform: translateY(-7px); }
+  100% { transform: none; }
+}
+
+.extra-pill {
+  position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px 2px 5px; white-space: nowrap; border-radius: var(--r-pill);
+  background: var(--extra); color: var(--extra-ink); font-size: var(--fs-xs); font-weight: 750;
+}
+.extra-pill[hidden] { display: none; }
+.scene.large .extra-pill { font-size: var(--fs-s); }
+.star { width: 18px; height: 18px; flex: none; }
+.extra-pill .star path { fill: var(--extra-ink); stroke: none; }
+.plan-card .extra-pill { justify-self: start; font-size: var(--fs-s); }
+
+.gain {
+  position: absolute; left: 50%; top: 0; padding: 2px 10px; border-radius: var(--r-pill); white-space: nowrap;
+  background: var(--strong); color: var(--on-strong); font-size: var(--fs-s); font-weight: 750;
+  visibility: hidden; animation: gain 1.5s var(--ease);
+}
+.gain-extra { background: var(--extra); color: var(--extra-ink); }
+@keyframes gain {
+  0% { visibility: visible; transform: translate(-50%, 30px) scale(0.6); }
+  30%, 80% { visibility: visible; transform: translate(-50%, -6px) scale(1); }
+  100% { visibility: visible; transform: translate(-50%, -26px) scale(0.9); }
+}
+
+.burst { position: absolute; left: 50%; top: 22%; pointer-events: none; }
+.burst i { position: absolute; transform: scale(0); animation: burst 1.3s cubic-bezier(0.15, 0.7, 0.4, 1) both; }
+@keyframes burst {
+  0% { transform: scale(0); }
+  60% { transform: translate(var(--x), var(--y)) scale(1.2) rotate(150deg); }
+  100% { transform: translate(var(--x), calc(var(--y) + 90px)) scale(0) rotate(300deg); }
+}
+
+/* --- what is in the pot --------------------------------------------------------------------- */
+.pot-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: var(--s-3); }
+.pot-group { display: grid; align-content: start; gap: var(--s-3); padding: var(--s-4); border-radius: var(--r-control); background: var(--surface-2); }
+.pot-group.extra { background: var(--extra-soft); box-shadow: inset 0 0 0 2px var(--extra); }
+.pot-group h3 { display: flex; justify-content: space-between; gap: var(--s-3); }
+.pot-group h3 span:last-child, .pot-group li strong { white-space: nowrap; }
+.pot-group ul { display: grid; gap: var(--s-2); }
+.pot-group li { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: var(--s-2); align-items: start; font-size: var(--fs-s); }
+.pot-group small { display: block; color: var(--text-2); font-size: var(--fs-xs); }
+.dot { width: 14px; height: 14px; margin: 3px 2px; border-radius: 50%; }
+.dot-mother { background: var(--mother); }
+.dot-partner { background: var(--partner); }
+.dot-anyway { background: var(--anyway); }
+
+/* --- the questionnaire ---------------------------------------------------------------------- */
+.game { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-3); }
+.trail { display: flex; gap: var(--s-2); }
+.trail-part { flex: 1 1 0; min-width: 0; display: grid; gap: var(--s-1); color: var(--text-2); font-size: var(--fs-xs); font-weight: 650; }
+.trail-part > span { display: flex; align-items: center; gap: 4px; min-width: 0; white-space: nowrap; }
+.trail-part svg { width: 16px; height: 16px; flex: none; }
+.trail-part.current { color: var(--text); }
+.trail-bar { height: 8px; border-radius: var(--r-pill); background: var(--surface-2); overflow: hidden; }
+.trail-bar i { display: block; height: 100%; border-radius: var(--r-pill); background: var(--accent); transition: width 420ms var(--ease); }
+.trail-part.complete .trail-bar i { background: var(--extra); }
+
+/* The buttons stay still, so the next tap never has to wait. */
+.step.enter > :not(.step-actions) { animation: step-in 260ms var(--ease); }
+.step.enter-back > :not(.step-actions) { animation: step-in-back 260ms var(--ease); }
+@keyframes step-in { from { transform: translateX(48px); } to { transform: none; } }
+@keyframes step-in-back { from { transform: translateX(-48px); } to { transform: none; } }
+
+.choice-body.with-icon { grid-template-columns: 44px minmax(0, 1fr); column-gap: var(--s-4); align-items: center; padding: var(--s-3) var(--s-4); }
+.choice-text { display: grid; gap: 2px; }
+.choice-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: var(--surface-2); color: var(--text-2); overflow: hidden; transition: background var(--t-fast), color var(--t-fast); }
+.choice-icon > svg:not(.avatar) { width: 24px; height: 24px; }
+.choice-icon .avatar { width: 40px; align-self: start; margin-top: 2px; }
+.choice-icon .av-body, .choice-icon .av-eyes { animation: none; }
+.choice input:checked + .choice-body .choice-icon { background: var(--accent); color: var(--bg); }
+.choice-body:active { transform: scale(0.98); }
+.step.changed .choice input:checked + .choice-body { animation: picked 300ms var(--ease); }
+@keyframes picked { 40% { transform: scale(1.025); } }
+
+@media (min-width: 900px) {
+  .scene { padding: var(--s-4) var(--s-6); }
+  .scene.large { padding: 0 var(--s-5); }
+  .scene.large .extra-pill { font-size: var(--fs-m); padding: 4px 14px 4px 8px; }
+  .pot-box { max-width: 190px; }
+  .person-figure { max-width: 112px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .av-eyes, .av-body, .person.active .av-arm, .drop, .step.enter > :not(.step-actions), .step.enter-back > :not(.step-actions),
+  .step.changed .choice input:checked + .choice-body { animation: none; }
+  .trail-bar i { transition: none; }
+  .choice-body:active { transform: none; }
+  .gain, .burst { display: none; }
+}
+
+/* Tables of figures: dates as a second line under the label, totals in bold, a copy button below. */
+.data-table { display: grid; justify-items: start; gap: 0.5rem; min-width: 0; }
+.data-table > .scroll-x { width: 100%; min-width: 0; }
+.figures .num { font-variant-numeric: tabular-nums; }
+.figures thead .num { white-space: normal; vertical-align: bottom; }
+.figures th[scope="row"], .figures td { font-size: var(--fs-s); }
+.figures th[scope="row"] { color: var(--text); }
+.figures .sub { display: block; font-weight: 400; color: var(--text-2); }
+.figures .total > * { font-weight: 700; }
+/* The first column stays in view when a wide table is scrolled. */
+.card:not(.hero) .figures tr > :first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); }
+@media (max-width: 480px) {
+  .figures th, .figures td { padding-inline: 0.375rem; }
+  #dated-income th, #dated-income td { font-size: 0.75rem; }
+  #dated-income tr:not(.total) > th[scope="row"] { font-weight: 450; }
+}
+.figures tr > :first-child { padding-left: 0; }
+.figures tr > :last-child { padding-right: 0; }
+.plan-card .figures th, .plan-card .figures td, #top-plan .figures th, #top-plan .figures td { padding-inline: 0 0.5rem; }
+
+/* The card for partial and unpaid leave: one block per parent, side by side on wide screens. */
+.custom-parents { display: grid; gap: var(--s-5); grid-template-columns: minmax(0, 1fr); }
+#customize form, .custom-parent, .custom-parent .stack-s, .custom-parent .field { grid-template-columns: minmax(0, 1fr); }
+.custom-parent { align-content: start; }
+.custom-parent .label { font-weight: 650; margin: 0; }
+.custom-parent .segmented { flex-wrap: wrap; border-radius: var(--r-control); justify-self: start; }
+.custom-parent .input-wrap { background: var(--surface-2); min-height: 48px; }
+#customize-status:focus { outline: none; }
+@media (min-width: 900px) { .custom-parents { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* On a phone each row shows its name above the three figures, so that no column is hidden. */
+@media (max-width: 599px) {
+  #custom-comparison, #custom-comparison :is(thead, tbody) { display: block; }
+  #custom-comparison tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #custom-comparison :is(th, td) { white-space: normal; padding-inline: 0 4px; }
+  #custom-comparison tr > :first-child { grid-column: 1 / -1; }
+  #custom-comparison thead tr > :first-child { display: none; }
+  #custom-comparison tbody th { border-bottom: 0; padding-bottom: 0; }
+}

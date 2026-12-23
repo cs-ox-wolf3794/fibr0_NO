@@ -2,17 +2,21 @@
 // behind every line, and what has to be applied for or agreed.
 import { h, icon } from '../dom.js';
 import { t, tCode, sentence } from '../i18n.js';
-import { kr, num, num1, date, weeks, month as formatMonth } from '../format.js';
+import { kr, num, signedNum, signedKr, monthLong, num1, num2, date, weeks, month as formatMonth } from '../format.js';
 import { reconcilePlan } from '../../engine/reconcile.js';
 import { validatePlan } from '../../engine/validate.js';
 import { countDaysOff } from '../../engine/daysoff.js';
 import { explainPlan } from '../../engine/explain.js';
 import { segmentWeekdays } from '../../engine/plan.js';
-import { button, linkButton, stat, notice, sourceLinks, toast } from '../components/controls.js';
+import { button, linkButton, stat, notice, sourceLinks, toast, dateInput } from '../components/controls.js';
 import { timeline, timelineLegend } from '../components/timeline.js';
+import { numberTable } from '../components/data-table.js';
+import { state, save } from '../store.js';
 import { incomeChart } from '../components/chart.js';
-import { currentComputation, ruleLabeller, notNavNotice, needsAnswers, daysAtHome, parentDaysAtHome, ownerLabel, incomeByYear, monthsIn, netCost, yearsCovering, payOver } from './shared.js';
+import { currentComputation, ruleLabeller, notNavNotice, needsAnswers, daysAtHome, parentDaysAtHome, ownerLabel, incomeByYear, monthsIn, yearlyMoney, yearsCovering, payOver, datesOver, moneyTable, kindergartenStart, canStartOn, incomeUntilKindergarten } from './shared.js';
 import { amount } from '../components/controls.js';
+import { planPot } from '../pot.js';
+import { createScene, potDetails } from '../components/pot.js';
 
 export async function renderPlan(root, isCurrent, index) {
   const heading = h('h1', { tabindex: -1 }, t('plan.title'));
@@ -27,15 +31,84 @@ export async function renderPlan(root, isCurrent, index) {
   const roleOf = (parent) => t(`role.${ctx.people[parent].role}`);
   const pick = result.picks.find((p) => JSON.stringify(p.recipe) === JSON.stringify(candidate.recipe));
   const violationText = (v) => tCode('violation', v.code, { ...v, role: v.parent && ctx.people[v.parent] ? roleOf(v.parent) : '' });
-  const segmentWhat = (s) => (s.type === 'benefit' ? t('segment.benefitWithPercent', { percent: s.benefitPercent, bucket: t(`bucket.${s.bucket}`) }) : t(`segment.${s.type}`));
+  const segmentWhat = (s) => (s.type === 'benefit' ? t('segment.benefitWithPercent', { percent: num2(s.benefitPercent), bucket: t(`bucket.${s.bucket}`) }) : t(`segment.${s.type}`));
+  const datesText = (r) => {
+    if (r.kind === 'navHolidayPay') return t('dates.by', { date: date(r.to) });
+    if (r.kind === 'lessHolidayPay') return t('dates.during', { year: r.paidYear });
+    if (r.kind === 'engangsstonad') return t('dates.after', { date: date(r.from) });
+    return r.from === r.to ? date(r.from) : t('dates.span', { from: date(r.from), to: date(r.to) });
+  };
+  // --- the income from the birth until the child starts in barnehage, with a start date to adjust ---
+  const kind = ctx.isBirth ? 'birth' : 'adoption';
+  const untilKindergarten = (plan) => {
+    const body = h('div', { class: 'stack' });
+    const fill = () => {
+      const start = kindergartenStart(ctx);
+      const { pay, working } = incomeUntilKindergarten(plan, ctx, start.date);
+      const { parents } = pay;
+      const names = parents.map((p) => sentence(roleOf(p)));
+      const cells = (row) => parents.map((p) => num(row[p]));
+      const total = (row, key) => parents.map((p) => num(row.byParent[p][key]));
+      const main = (row) => Object.assign(row, { main: true });
+      const anyTaxFree = pay.taxFree > 0;
+      const monthLabel = (m, i) => {
+        const from = i === 0 ? pay.from : `${m.month}-01`;
+        const lastDay = new Date(Date.UTC(Number(m.month.slice(0, 4)), Number(m.month.slice(5)), 0)).toISOString().slice(0, 10);
+        const to = i === pay.months.length - 1 ? pay.to : lastDay;
+        const whole = from.endsWith('-01') && to === lastDay;
+        return { text: sentence(monthLong(m.month)), sub: whole ? null : t('dates.span', { from: date(from), to: date(to) }), copy: m.month };
+      };
+      body.replaceChildren(
+        h('p', {}, t('until.period', { from: date(pay.from), to: date(pay.to), start: date(start.date) })),
+        h('p', { class: 'small muted' }, t(`until.basis.${start.basis}`, { expected: date(start.expected.date) }), ' ', start.refs.length > 0 && sourceLinks(start.refs, labelOf)),
+        h('h3', {}, t('until.bySource')),
+        numberTable({
+          id: 'until-sources', caption: t('until.bySource'), strong: (row) => row.main,
+          head: ['kr', t('recon.total'), ...names, anyTaxFree && t('until.taxFree')].filter(Boolean),
+          groups: [[
+            ...pay.sources.map((s) => [sentence(t(`until.source.${s.kind}`)), num(parents.reduce((n, p) => n + s[p], s.shared)), ...cells(s), ...(anyTaxFree ? [num(s.shared)] : [])]),
+            main([t('plan.beforeTax'), num(pay.gross), ...total(pay, 'gross'), ...(anyTaxFree ? [num(pay.taxFree)] : [])]),
+            main([t('plan.afterTax'), num(pay.net), ...total(pay, 'net'), ...(anyTaxFree ? [num(pay.taxFree)] : [])]),
+            [t('until.working'), num(working.net), ...total(working, 'net'), ...(anyTaxFree ? [num(working.taxFree)] : [])],
+            [t('years.difference'), signedNum(pay.net - working.net), ...parents.map((p) => signedNum(pay.byParent[p].net - working.byParent[p].net)), ...(anyTaxFree ? [signedNum(pay.taxFree - working.taxFree)] : [])],
+          ]],
+        }),
+        h('h3', {}, t('until.byMonth')),
+        numberTable({
+          id: 'until-months', caption: t('until.byMonth'), strong: (row) => row.main,
+          head: [t('chart.month'), t('plan.beforeTax'), t('plan.afterTax'), ...names, anyTaxFree && t('until.taxFree')].filter(Boolean),
+          groups: [[
+            ...pay.months.map((m, i) => [monthLabel(m, i), num(m.gross), num(m.net), ...cells(m.parents), ...(anyTaxFree ? [num(m.taxFree)] : [])]),
+            main([t('recon.total'), num(pay.gross), num(pay.net), ...total(pay, 'gross'), ...(anyTaxFree ? [num(pay.taxFree)] : [])]),
+          ]],
+        }),
+        h('p', { class: 'small muted' }, t('until.help')));
+    };
+    const field = dateInput({
+      label: t('until.start'), id: 'kindergarten-date', value: kindergartenStart(ctx).date, hint: t('until.startHint'),
+      onChange: (value) => {
+        const valid = canStartOn(value, ctx);
+        field.querySelector('input').setAttribute('aria-invalid', String(!valid));
+        if (!valid) return;
+        state.kindergarten = { date: value, expected: kindergartenStart(ctx).expected.date };
+        save();
+        fill();
+        document.getElementById('figures-money')?.replaceChildren(figuresMoney(plan));
+      },
+    });
+    const input = field.querySelector('input');
+    input.min = ctx.cal.dates[ctx.cal.idx(ctx.arrival) + 1];
+    input.max = ctx.window.to;
+    fill();
+    return h('section', { class: 'card', id: 'until-kindergarten', 'aria-labelledby': 'until-h' }, h('h2', { id: 'until-h' }, t(`until.title.${kind}`)), field, body);
+  };
+  const payFor = (plan) => payOver(plan, ctx, yearsCovering([...result.frontier.map((c) => c.plan), plan], ctx));
+  const figuresMoney = (plan) => moneyTable(plan, payFor(plan), ctx, t('money.caption', { plan: t(pick ? `label.${pick.label}` : 'label.between') }));
   let adjust = false;
+  const scene = createScene({ large: true, baby: true, capacity: Math.max(...result.frontier.map((c) => c.daysOff.planDays)) });
 
   // --- reconciliation: what the plan uses against what the household is entitled to ---
-  const table = (id, caption, head, body) => h('div', { class: 'scroll-x', tabindex: 0, role: 'group', 'aria-label': caption },
-    h('table', { id },
-      h('caption', { class: 'visually-hidden' }, caption),
-      h('thead', {}, h('tr', {}, head.map((text, i) => h('th', { scope: 'col', class: i === 0 ? '' : 'num' }, text)))),
-      h('tbody', {}, body.map((row) => h('tr', {}, row.map((text, i) => (i === 0 ? h('th', { scope: 'row' }, text) : h('td', { class: 'num' }, text))))))));
+  const table = (id, caption, head, body) => numberTable({ id, caption, head, groups: [body] });
   const reconciliation = (r, off) => {
     const names = Object.keys(r.parents);
     const perParent = (label, value) => [label, ...names.map((p) => value(r.parents[p], p))];
@@ -64,7 +137,7 @@ export async function renderPlan(root, isCurrent, index) {
         [
           perParent(t('recon.row.span'), (p) => (p.firstDay ? `${date(p.firstDay)} – ${date(p.lastDay)}` : '–')),
           perParent(t('recon.row.benefit'), (p) => weeks(p.benefitDays)),
-          perParent(t('recon.row.percent'), (p) => (p.averageBenefitPercent === null ? '–' : `${num1(p.averageBenefitPercent)} %`)),
+          perParent(t('recon.row.percent'), (p) => (p.averageBenefitPercent === null ? '–' : `${num2(p.averageBenefitPercent)} %`)),
           perParent(t('recon.row.graded'), (p) => weeks(p.gradedWeekdays)),
           perParent(t('recon.row.holiday'), (p) => weeks(p.holidayWeekdays)),
           perParent(t('recon.row.unpaid'), (p) => weeks(p.unpaidWeekdays)),
@@ -90,7 +163,7 @@ export async function renderPlan(root, isCurrent, index) {
     const plan = edits.get(index) ?? candidate.plan;
     const check = validatePlan(plan, ctx);
     // Amounts are shown for the years the plans have leave in (and this plan, if it was moved further).
-    const pay = check.ok ? payOver(plan, ctx, yearsCovering([...result.frontier.map((c) => c.plan), plan], ctx)) : null;
+    const pay = check.ok ? payFor(plan) : null;
     const off = check.ok ? (edited ? countDaysOff(plan, ctx) : candidate.daysOff) : null;
     const explained = check.ok ? explainPlan(plan, ctx) : null;
     const scrollLeft = root.querySelector('.timeline-scroll')?.scrollLeft ?? null;
@@ -101,25 +174,24 @@ export async function renderPlan(root, isCurrent, index) {
     let figures;
     if (check.ok) {
       const time = daysAtHome(off);
+      const year = yearlyMoney(pay, ctx);
       const years = incomeByYear(pay, ctx);
       const total = (key) => years.reduce((n, y) => n + y[key], 0);
-      const signed = (n) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${kr(Math.abs(n))}`;
       figures = h('section', { class: 'card hero', id: 'figures', 'aria-label': t('plan.figures') },
         h('div', { class: 'row' }, h('span', { class: 'chip' }, t(pick ? `label.${pick.label}` : 'label.between')), edited && h('span', { class: 'chip' }, t('adjust.edited'))),
         h('p', { class: 'small muted' }, t('plan.totalExplained', { months: monthsIn(pay), from: pay.years.fromYear, to: pay.years.toYear })),
         h('div', { class: 'money-pair' },
-          h('div', { class: 'stat' }, h('span', { class: 'label' }, t('plan.beforeTax')), amount(num(pay.gross), 'kr', 'hero')),
-          h('div', { class: 'stat' }, h('span', { class: 'label' }, t('plan.afterTax')), amount(num(pay.estimatedNet), 'kr', 'hero'))),
+          h('div', { class: 'stat' }, h('span', { class: 'label' }, t('plan.beforeTaxYear')), amount(num(year.gross), 'kr', 'hero')),
+          h('div', { class: 'stat' }, h('span', { class: 'label' }, t('plan.afterTaxYear')), amount(num(year.net), 'kr', 'hero'))),
         h('div', { class: 'stats' },
           h('div', { class: 'stat' }, h('span', { class: 'label' }, t('plan.timeAtHome')), h('strong', {}, weeks(time))),
-          stat(t('plan.daysAtHome'), num1(time), t('unit.days')),
-          stat(t('plan.netPerMonth'), num(pay.estimatedNet / monthsIn(pay)), 'kr'),
-          stat(t('plan.netCostVersusWorking'), num(netCost(pay, ctx)), 'kr')),
+          stat(t('plan.daysAtHome'), num1(time), t('unit.days'))),
+        h('div', { id: 'figures-money' }, figuresMoney(plan)),
         h('h3', {}, t('years.title')),
         table('income-years', t('years.title'),
           [t('recon.col.year'), t('plan.beforeTax'), t('plan.afterTax'), t('years.workingNet'), t('years.difference')],
-          [...years.map((y) => [String(y.year), kr(y.gross), kr(y.net), kr(y.workingNet), signed(Math.round(y.net - y.workingNet))]),
-            [t('recon.total'), kr(total('gross')), kr(total('net')), kr(total('workingNet')), signed(Math.round(total('net') - total('workingNet')))]]),
+          [...years.map((y) => [String(y.year), kr(y.gross), kr(y.net), kr(y.workingNet), signedKr(Math.round(y.net - y.workingNet))]),
+            [t('recon.total'), kr(total('gross')), kr(total('net')), kr(total('workingNet')), signedKr(Math.round(total('net') - total('workingNet')))]]),
         h('p', { class: 'small muted' }, t('years.help'), ' ', t('plan.netIsEstimate'), pay.usesEarlierYearTaxRates ? ` ${t('plan.earlierTaxRates')}` : ''));
     } else {
       figures = h('section', { class: 'card', id: 'violations', 'aria-labelledby': 'violations-h' },
@@ -156,7 +228,30 @@ export async function renderPlan(root, isCurrent, index) {
               h('td', {}, sentence(roleOf(s.parent))), h('td', {}, sentence(segmentWhat(s))),
               h('td', {}, date(s.from)), h('td', {}, date(s.to)), h('td', { class: 'num' }, num(segmentWeekdays(s, ctx.cal))))))))));
 
-    const sections = [figures, timelineCard];
+    const sections = [figures];
+    if (check.ok) {
+      sections.push(untilKindergarten(plan), h('section', { class: 'card', id: 'income-dates', 'aria-labelledby': 'dates-h' },
+        h('h2', { id: 'dates-h' }, t('dates.title')),
+        h('p', { class: 'small muted' }, t('dates.help')),
+        numberTable({
+          id: 'dated-income', caption: t('dates.title'), labels: 2, strong: (row) => row.main,
+          head: [{ text: t('dates.col.when'), copy: [t('timeline.col.from'), t('timeline.col.to')].join('\t') }, { text: t('dates.col.what'), copy: [t('recon.col.who'), t('dates.col.what')].join('\t') }, t('dates.col.amount')],
+          groups: datesOver(plan, ctx, pay.years).map((y) => [
+            ...y.rows.map((r) => {
+              const role = r.parent ? sentence(roleOf(r.parent)) : '';
+              const what = t(`dates.kind.${r.kind}`, { percent: r.percent === null || r.percent === undefined ? '' : num2(r.percent) });
+              const dates = r.kind === 'lessHolidayPay' ? `${r.paidYear}\t${r.paidYear}` : `${r.from ?? ''}\t${r.to ?? ''}`;
+              return [{ text: datesText(r), copy: dates }, { text: role ? `${role}: ${what}` : sentence(what), sub: r.laterYear && t('dates.laterYear', { year: y.year }), copy: `${role}\t${sentence(what)}` }, r.amount < 0 ? signedNum(r.amount) : num(r.amount)];
+            }),
+            Object.assign([{ text: String(y.year), copy: `${y.year}-01-01\t${y.year}-12-31` }, { text: t('recon.total'), copy: `\t${t('recon.total')}` }, num(y.total)], { main: true }),
+          ]),
+        })));
+      const days = planPot(plan, ctx, off);
+      scene.update(days);
+      sections.push(h('section', { class: 'card', id: 'pot', 'aria-labelledby': 'pot-h' },
+        h('h2', { id: 'pot-h' }, t('pot.title')), scene.el, h('p', { class: 'small muted' }, t('pot.key')), potDetails(days)));
+    }
+    sections.push(timelineCard);
     if (check.ok) sections.push(reconciliation(reconcilePlan(plan, ctx), off));
 
     if (check.ok) {
@@ -176,11 +271,12 @@ export async function renderPlan(root, isCurrent, index) {
           role: line.parent ? roleOf(line.parent) : '', from: line.from && date(line.from), to: line.to && date(line.to),
           bucket: line.bucket && t(`bucket.${line.bucket}`),
         };
-        if (line.kind === 'benefit') return t(line.workPercent > 0 ? 'line.benefitGraded' : 'line.benefit', { ...vars, used: t('line.used', { weeks: weeks(line.benefitDaysUsed), days: num1(line.benefitDaysUsed) }) });
+        if (line.kind === 'benefit') return t(line.workPercent > 0 ? 'line.benefitGraded' : 'line.benefit', { ...vars, benefitPercent: num2(line.benefitPercent), workPercent: num2(line.workPercent), used: t('line.used', { weeks: weeks(line.benefitDaysUsed), days: num1(line.benefitDaysUsed) }) });
         if (line.kind === 'publicHolidayPause') return t('line.publicHolidayPause', { role: vars.role, count: line.count, dates: line.dates.map(date).join(', ') });
         if (line.kind === 'careLeave') return t(line.paidByEmployer ? 'line.careLeavePaid' : 'line.careLeaveUnpaid', vars);
         if (line.kind === 'kontantstotte') return t('line.kontantstotte', { count: line.months.length, first: formatMonth(line.months[0]), last: formatMonth(line.months.at(-1)), monthly: kr(line.monthlyAmount), total: kr(line.total) });
         if (line.kind === 'engangsstonad') return t(line.certain ? 'line.engangsstonad' : 'line.engangsstonadUncertain', { total: kr(line.total), role: t(`role.${line.toRole}`) });
+        if (line.kind === 'unpaidLeave' && line.during) return t('line.unpaidLeaveDuring', vars);
         return t(`line.${line.kind}`, vars);
       };
       sections.push(h('section', { class: 'card', 'aria-labelledby': 'lines-h' },

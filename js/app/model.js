@@ -14,6 +14,8 @@ const hasBusiness = (p) => p.work === 'selfEmployed' || p.work === 'employeeAndS
 const defaultParent = (role) => ({
   role, work: 'employee', employee: null, self0: null, self1: null, self2: null, freelance: null, benefit: null,
   months: 10, topUp: false, carePaid: false, holidayDays: 25, carried: 0, redPay: false, partTime: 0, returnMode: 'none', returnDate: '', activity: 100,
+  // Set on the plans page, not in the questions: an exact share of leave, and unpaid leave.
+  leaveMode: 'auto', leavePercent: 80, unpaid: 'auto', unpaidWeeks: 4, unpaidAfter: 10,
 });
 
 export const defaultAnswers = () => ({
@@ -92,12 +94,28 @@ export function steps(a) {
 
 export const isComplete = (a) => steps(a).every((s) => s.valid());
 
+// The first week after which a parent can break off the benefit for unpaid leave. The first six
+// weeks after a birth are the mother's.
+export const EARLIEST_BREAK_MOTHER = 6;
+export const earliestBreak = (a, key) => (isBirth(a) && !isPartner(a, key) ? EARLIEST_BREAK_MOTHER : 1);
+// Someone on partial leave has no right to unpaid leave as well.
+export const canTakeUnpaid = (p) => !(p.leaveMode === 'exact' && p.leavePercent < 100);
+const isExact = (p) => p.leaveMode === 'exact' || p.unpaid !== 'auto';
+export const isCustomized = (a) => (isSingle(a) ? [a.p0] : [a.p0, a.p1]).some((p) => p.work !== 'none' && isExact(p));
+// The same answers without what was set on the plans page.
+export const withoutCustom = (a) => {
+  const { leaveMode, unpaid } = defaultParent('mother');
+  return { ...a, p0: { ...a.p0, leaveMode, unpaid }, p1: { ...a.p1, leaveMode, unpaid } };
+};
+
 function toParent(a, key) {
   const p = a[key];
   const role = isSingle(a) ? p.role : (key === 'p0' ? 'mother' : p.role);
   const out = { role, monthsWithIncomeLast10: p.work === 'none' ? 0 : p.months, income: {} };
   if (hasEmployer(p)) out.income.employee = p.employee;
-  if (hasBusiness(p)) out.income.selfEmployedLastThreeYears = [p.self0, p.self1, p.self2];
+  // The form asks for the business income alone. The engine, like NAV, wants all income of each
+  // year, so for someone with a job as well the salary is added, taken to be the same each year.
+  if (hasBusiness(p)) out.income.selfEmployedLastThreeYears = [p.self0, p.self1, p.self2].map((n) => n + (hasEmployer(p) ? p.employee : 0));
   if (p.work === 'freelance') out.income.freelance = p.freelance;
   if (p.work === 'dagpenger') out.income.dagpenger = p.benefit;
   if (p.work === 'aap') out.income.aap = p.benefit;
@@ -111,7 +129,15 @@ function toParent(a, key) {
     out.holidayDaysPerYear = 0; // paid holiday is only planned for employees
   }
   if (p.work !== 'none') {
-    if (p.partTime > 0) out.partTime = { minWorkPercent: 0, maxWorkPercent: p.partTime };
+    if (p.leaveMode === 'exact') out.leavePercent = p.leavePercent;
+    else if (p.partTime > 0) out.partTime = { minWorkPercent: 0, maxWorkPercent: p.partTime };
+    if (p.unpaid !== 'auto' && canTakeUnpaid(p)) {
+      out.unpaidLeave = {
+        placement: p.unpaid,
+        ...(p.unpaid === 'none' ? {} : { weeks: p.unpaidWeeks }),
+        ...(p.unpaid === 'during' ? { afterWeeks: Math.max(earliestBreak(a, key), p.unpaidAfter) } : {}),
+      };
+    }
     if (p.returnMode === 'date') out.returnToWork = { latest: p.returnDate };
   }
   if (key === 'p0' && asksActivity(a)) out.activityPercent = p.activity;

@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createContext } from '../../js/engine/plan.js';
+import { createContext, segmentWeekdays } from '../../js/engine/plan.js';
+import { explainPlan } from '../../js/engine/explain.js';
+import { validateHousehold } from '../../js/engine/household.js';
 import { validatePlan } from '../../js/engine/validate.js';
 import { optimize, buildPlan, paretoFrontier, rank, selectPlans } from '../../js/engine/optimize.js';
 import { loadTestRules, household, single, notEarned } from './helpers.mjs';
@@ -167,4 +169,77 @@ test('buildPlan refuses combinations that make no sense', () => {
 
   const adoption = createContext(household({ event: { type: 'adoption', dueDate: undefined, takeoverDate: '2027-03-10' } }), rules);
   assert.equal(buildPlan(adoption, { ...base, aroundBirth: 'careLeave' }), null);
+});
+
+const ofParent = (c, parent, type) => c.plan.segments.filter((s) => s.parent === parent && s.type === type);
+
+test('an exact share in decimals: only that share is used, and the days last accordingly', () => {
+  const partner = run(household({ partner: { leavePercent: 37.5 } }));
+  assert.ok(partner.frontier.length >= 1);
+  for (const c of partner.frontier) {
+    // His two weeks at the birth are taken in full; the rest at the share asked for.
+    for (const s of ofParent(c, 'partner', 'benefit')) assert.equal(s.benefitPercent, s.from < '2027-03-24' ? 100 : 37.5);
+    assert.equal(ofParent(c, 'partner', 'unpaidLeave').length, 0);
+  }
+  const mother = run(household({ mother: { leavePercent: 62.5 } }));
+  assert.ok(mother.frontier.length >= 1);
+  for (const c of mother.frontier) {
+    // Six weeks from Wednesday 10 March 2027 are reserved for full leave.
+    for (const s of ofParent(c, 'mother', 'benefit')) assert.equal(s.benefitPercent, s.from < '2027-04-21' ? 100 : 62.5);
+  }
+  // So low a share that the days cannot be used within three years.
+  assert.deepEqual(run(household({ partner: { leavePercent: 5 } })).frontier, []);
+});
+
+test('unpaid leave during the leave: the benefit is paused, then every day left is used', () => {
+  const during = (extra) => household({ mother: { unpaidLeave: { placement: 'during', weeks: 4.4, afterWeeks: 10 }, ...extra } });
+  const usedDays = (c, ctx) => ofParent(c, 'mother', 'benefit').reduce((n, s) => n + segmentWeekdays(s, ctx.cal), 0);
+  for (const extra of [{}, { paidOnPublicHolidays: true }]) {
+    const ctx = createContext(during(extra), rules);
+    const { frontier } = optimize(ctx);
+    assert.ok(frontier.length >= 1);
+    for (const c of frontier) {
+      const [unpaid, ...more] = ofParent(c, 'mother', 'unpaidLeave');
+      assert.equal(more.length, 0);
+      assert.equal(unpaid.from, '2027-05-19');
+      assert.equal(segmentWeekdays(unpaid, ctx.cal), 22);
+      const resumed = ofParent(c, 'mother', 'benefit').find((s) => s.from > unpaid.to);
+      assert.equal(resumed.from, '2027-06-18');
+      const plain = buildPlan(ctx, { ...c.recipe, motherUnpaidWeeks: 0, motherUnpaidAfter: undefined });
+      assert.equal(usedDays(c, ctx), usedDays({ plan: plain }, ctx));
+      const { lines, checklist } = explainPlan(c.plan, ctx);
+      assert.equal(lines.find((l) => l.kind === 'unpaidLeave' && l.parent === 'mother').during, true);
+      assert.ok(checklist.some((x) => x.code === 'leaveUnpaidPeriodOutOfNavApplication'));
+    }
+  }
+  // Inside the first six weeks, or after the leave is over, there is nothing to pause.
+  for (const afterWeeks of [5.8, 120]) {
+    assert.deepEqual(run(household({ mother: { unpaidLeave: { placement: 'during', weeks: 4, afterWeeks } } })).frontier, []);
+  }
+});
+
+test('unpaid leave as asked for: that amount and no other, while the other parent still varies', () => {
+  const after = run(household({ mother: { unpaidLeave: { placement: 'none' } }, partner: { unpaidLeave: { placement: 'after', weeks: 8 } } }));
+  assert.ok(after.frontier.length >= 1);
+  for (const c of after.frontier) assert.deepEqual([c.recipe.motherUnpaidWeeks, c.recipe.partnerUnpaidWeeks], [0, 8]);
+  const other = run(household({ mother: { unpaidLeave: { placement: 'none' } } }));
+  assert.ok(new Set(other.frontier.map((c) => c.recipe.partnerUnpaidWeeks)).size > 1);
+});
+
+test('only the father is entitled: pausing for unpaid leave needs the mother in activity', () => {
+  const h = (activityPercent) => household({ mother: { ...notEarned, activityPercent }, partner: { unpaidLeave: { placement: 'during', weeks: 4, afterWeeks: 5 } } });
+  assert.deepEqual(run(h(0)).frontier, []);
+  const ctx = createContext(h(100), rules);
+  const { frontier } = optimize(ctx);
+  assert.ok(frontier.length >= 1);
+  const { violations } = validatePlan(frontier[0].plan, createContext(h(0), rules));
+  assert.ok(violations.some((v) => v.code === 'postponementNeedsMotherActivity'));
+});
+
+test('exact choices outside their limits are refused', () => {
+  const codes = (mother) => validateHousehold(household({ mother })).errors.map((e) => e.path.split('.').slice(1).join('.'));
+  for (const leavePercent of [0.5, 100.5, 33.333, '50']) assert.deepEqual(codes({ leavePercent }), ['leavePercent']);
+  assert.deepEqual(codes({ unpaidLeave: { placement: 'before', weeks: 4 } }), ['unpaidLeave.placement']);
+  assert.deepEqual(codes({ unpaidLeave: { placement: 'after' } }), ['unpaidLeave.weeks']);
+  assert.deepEqual(codes({ unpaidLeave: { placement: 'during', weeks: 4 } }), ['unpaidLeave.afterWeeks']);
 });

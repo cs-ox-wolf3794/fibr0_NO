@@ -1,7 +1,9 @@
 // Household income under a plan, month by month, over whole calendar years.
 //
 // Whole years are used so that plans are compared on the same footing and tax can be
-// estimated per income year. Any weekday without a segment is an ordinary working day.
+// estimated per income year. Any weekday without a segment is an ordinary working day. A year
+// of ordinary work pays exactly the yearly income, whether it has 260, 261 or 262 weekdays;
+// NAV's daily rate is always 1/260 of the basis.
 
 import { SEGMENT_TYPES, PLAN_PARENTS, layout, firstBenefitDay } from './plan.js';
 import { defaultStartDate } from './entitlement.js';
@@ -22,7 +24,8 @@ function taxFor(ctx, year, selfEmployedOnly) {
 }
 
 // years: { fromYear, toYear } inclusive, inside the context's planning window.
-export function computePay(plan, ctx, years = ctx.years) {
+// onDay(parent, dayIndex, segment, { salary, nav, topUp }) is called for every weekday when given.
+export function computePay(plan, ctx, years = ctx.years, onDay = null) {
   const { rules, household, cal } = ctx;
   if (years.fromYear < ctx.years.fromYear || years.toYear > ctx.years.toYear || years.fromYear > years.toYear) {
     throw new Error(`Years ${years.fromYear}-${years.toYear} are outside the planning window ${ctx.years.fromYear}-${ctx.years.toYear}`);
@@ -46,8 +49,11 @@ export function computePay(plan, ctx, years = ctx.years) {
   };
   const divisor = cite('beregning.dailyDivisor', { date: from });
 
+  const weekdays = new Array(yearCount).fill(0);
+  for (let i = i0; i <= i1; i += 1) if (cal.isWeekday[i]) weekdays[cal.year[i] - years.fromYear] += 1;
+
   const people = {};
-  const benefitDays = []; // { i, parent, amount } for holiday pay from NAV
+  const benefitDays = []; // { i, y, parent, amount } for holiday pay from NAV
   for (const parent of PLAN_PARENTS) {
     const person = ctx.people[parent];
     if (!person) continue;
@@ -55,35 +61,39 @@ export function computePay(plan, ctx, years = ctx.years) {
     refs.push(...basis.refs);
     for (const n of basis.notes) notes.add(n);
 
-    const usualDaily = basis.totalIncome / divisor; // what a normal working day earns
-    const employeeDaily = (person.income.employee ?? 0) / divisor;
+    // What a normal working day earns, year by year.
+    const usualDailyIn = weekdays.map((n) => basis.usualIncome / n);
+    const employeeDailyIn = weekdays.map((n) => (person.income.employee ?? 0) / n);
     const benefitDaily = basis.dailyBasis * coverage;
     // The employer's top-up is assumed to follow the chosen coverage rate, like the benefit.
-    const topUpDaily = basis.employerTopUpAnnual / divisor * coverage;
-    if (topUpDaily > 0) notes.add('employerTopUpAssumedToFollowCoverageRate');
+    const topUpDailyIn = weekdays.map((n) => basis.employerTopUpAnnual / n * coverage);
+    if (basis.employerTopUpAnnual > 0) notes.add('employerTopUpAssumedToFollowCoverageRate');
     const carePaid = person.employerPaysCareLeave === true;
 
     const byMonth = new Float64Array(monthCount * PARTS.length);
     const byYear = new Float64Array(yearCount);
     const lane = lanes[parent];
-    let salaryNotPaidByEmployer = 0;
+    const salaryNotPaid = new Float64Array(yearCount);
     for (let i = i0; i <= i1; i += 1) {
       if (!cal.isWeekday[i]) continue;
       const seg = lane[i];
       const row = (cal.month[i] - m0) * PARTS.length;
+      const y = cal.year[i] - years.fromYear;
+      const usualDaily = usualDailyIn[y];
       let earned = usualDaily;
       if (!seg) byMonth[row + SALARY] += usualDaily;
       else if (seg.type === benefit) {
         const share = seg.benefitPercent / 100;
         const nav = benefitDaily * share;
-        const top = topUpDaily * share;
+        const top = topUpDailyIn[y] * share;
         const work = usualDaily * (1 - share);
         byMonth[row + NAV] += nav;
         byMonth[row + TOPUP] += top;
         byMonth[row + SALARY] += work;
         earned = nav + top + work;
-        salaryNotPaidByEmployer += Math.max(0, employeeDaily * share - top);
-        if (nav > 0) benefitDays.push({ i, parent, amount: nav });
+        onDay?.(parent, i, seg, { salary: work, nav, topUp: top });
+        salaryNotPaid[y] += Math.max(0, employeeDailyIn[y] * share - top);
+        if (nav > 0) benefitDays.push({ i, y, parent, amount: nav });
       } else if (seg.type === holiday) {
         // A holiday day is paid like a working day (holiday pay earned the year before).
         byMonth[row + HOLIDAY] += usualDaily;
@@ -92,11 +102,12 @@ export function computePay(plan, ctx, years = ctx.years) {
       } else {
         // Unpaid leave, or care leave the employer does not pay.
         earned = 0;
-        salaryNotPaidByEmployer += employeeDaily;
+        salaryNotPaid[y] += employeeDailyIn[y];
       }
-      byYear[cal.year[i] - years.fromYear] += earned;
+      byYear[y] += earned;
+      if (onDay && seg?.type !== benefit) onDay(parent, i, seg, { salary: earned, nav: 0, topUp: 0 });
     }
-    people[parent] = { person, basis, byMonth, byYear, salaryNotPaidByEmployer, navHolidayPay: 0 };
+    people[parent] = { person, basis, byMonth, byYear, salaryNotPaid, navHolidayPay: new Float64Array(yearCount) };
   }
 
   // Holiday pay from NAV: 10.2 % of the benefit paid for the first 12 (or 15) weeks of the
@@ -113,7 +124,7 @@ export function computePay(plan, ctx, years = ctx.years) {
       lastIndex = entry.i;
     }
     const p = people[entry.parent];
-    if (p.basis.holidayPayFromNav) p.navHolidayPay += entry.amount * hp.percent / 100;
+    if (p.basis.holidayPayFromNav) p.navHolidayPay[entry.y] += entry.amount * hp.percent / 100;
   }
 
   // Holiday pay from the employer is earned on what the employer pays. Salary not paid during
@@ -127,15 +138,25 @@ export function computePay(plan, ctx, years = ctx.years) {
     const p = people[parent];
     if (!p) continue;
     const rate = p.person.holidayPayPercent ?? statutoryRate;
-    const employerHolidayPayLost = p.salaryNotPaidByEmployer * rate / 100;
-    const holidayPayEffect = p.navHolidayPay - employerHolidayPayLost;
+    // Holiday pay is paid the year after it is earned (NAV pays by the end of May). What falls after
+    // the last year is counted in the last year, so that no plan hides it.
+    const holidayPay = [];
+    const holidayPayEffect = new Float64Array(yearCount);
+    for (let y = 0; y < yearCount; y += 1) {
+      const fromNav = p.navHolidayPay[y];
+      const lostFromEmployer = p.salaryNotPaid[y] * rate / 100;
+      if (!fromNav && !lostFromEmployer) continue;
+      const counted = Math.min(y + 1, yearCount - 1);
+      holidayPayEffect[counted] += fromNav - lostFromEmployer;
+      holidayPay.push({ earnedYear: years.fromYear + y, countedYear: years.fromYear + counted, fromNav, lostFromEmployer });
+    }
+    const sumOf = (key) => holidayPay.reduce((n, entry) => n + entry[key], 0);
 
     let earned = 0;
     let tax = 0;
     const byYear = [];
     for (let y = 0; y < yearCount; y += 1) {
-      // The holiday-pay effect is paid out the following year; it is booked in the last year.
-      const income = p.byYear[y] + (y === yearCount - 1 ? holidayPayEffect : 0);
+      const income = p.byYear[y] + holidayPayEffect[y];
       const t = taxFor(ctx, years.fromYear + y, p.basis.selfEmployedOnly)(income);
       usesEarlierYearRates ||= t.usesEarlierYearRates;
       if (y === 0) refs.push(...t.refs);
@@ -149,8 +170,9 @@ export function computePay(plan, ctx, years = ctx.years) {
       g: p.basis.g,
       gross: Math.round(earned),
       estimatedNet: Math.round(earned - tax),
-      navHolidayPay: Math.round(p.navHolidayPay),
-      employerHolidayPayLost: Math.round(employerHolidayPayLost),
+      navHolidayPay: Math.round(sumOf('fromNav')),
+      employerHolidayPayLost: Math.round(sumOf('lostFromEmployer')),
+      holidayPay,
       byYear,
     };
     gross += earned;

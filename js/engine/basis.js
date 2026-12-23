@@ -40,6 +40,9 @@ export function calculationBasis(parent, rules, when) {
   const benefit = inc.dagpenger ?? inc.aap ?? 0;
   const hasSelfEmployed = Array.isArray(inc.selfEmployedLastThreeYears);
 
+  // What the parent actually earns in a year. NAV's limits decide the benefit, not the income.
+  let usualIncome = employee + freelance + benefit;
+
   const components = [];
   if (employee > 0) {
     cite('beregning.employee.basisMonths');
@@ -73,6 +76,8 @@ export function calculationBasis(parent, rules, when) {
     // NAV lifts each year's income to today's G before averaging; that step is not modelled,
     // so this figure is on the low side when income has been stable.
     notes.push('selfEmployedYearsNotAdjustedForG');
+    const earned = inc.selfEmployedLastThreeYears.reduce((a, b) => a + b, 0) / 3;
+    usualIncome += Math.max(0, earned - (employee + freelance));
     let selfEmployed = average;
     if (employee + freelance > 0) {
       // Combined with employment: the three-year figures are all pensionable income, and the
@@ -122,6 +127,7 @@ export function calculationBasis(parent, rules, when) {
     g,
     gValidFrom: gRule.validFrom,
     totalIncome: round(total),
+    usualIncome: round(usualIncome),
     annualBasis,
     cappedAt6G: aboveCap > 0,
     incomeAbove6G: aboveCap,

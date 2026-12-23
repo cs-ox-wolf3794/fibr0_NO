@@ -42,18 +42,21 @@ function optimizeInWorker(household, options) {
   });
 }
 
-let last = { key: null, value: null };
+// The latest results, so that a plan can be compared with the one for other choices.
+const KEEP = 4;
+const results = new Map();
 // Returns { key, household, ctx, result, edits } or { invalid: errors }.
 // result is null when the situation is not supported by the rule data.
 export async function compute(household, options) {
   const key = JSON.stringify([household, options]);
-  if (last.key === key) return last.value;
+  if (results.has(key)) return results.get(key);
   const checked = validateHousehold(household);
   if (!checked.ok) return { invalid: checked.errors };
   const { rules } = await loadEngine();
   const ctx = createContext(household, rules);
   const result = ctx.case === 'unsupported' ? null : await optimizeInWorker(household, options);
   const value = { key, household, ctx, result, edits: new Map() };
-  last = { key, value };
+  if (results.size >= KEEP) results.delete(results.keys().next().value);
+  results.set(key, value);
   return value;
 }
