@@ -61,8 +61,11 @@ export function addBenefitDays(from, n) {
 }
 
 // A precomputed run of days, so that code working through many plans never repeats date
-// arithmetic. isRed(date) marks public holidays.
-export function createCalendar(from, to, isRed = () => false) {
+// arithmetic. isRed(date) marks public holidays. workdays: the ISO weekdays (1 = Monday) that count
+// as weekdays in isWeekday and prefix; Monday to Friday unless a country says otherwise.
+export function createCalendar(from, to, isRed = () => false, workdays = [1, 2, 3, 4, 5]) {
+  const counts = new Uint8Array(8);
+  for (const d of workdays) counts[d] = 1;
   const length = daysBetween(from, to) + 1;
   const dates = new Array(length);
   const isWeekday = new Uint8Array(length);
@@ -79,7 +82,7 @@ export function createCalendar(from, to, isRed = () => false) {
     dates[i] = date;
     index.set(date, i);
     const dow = t.getUTCDay();
-    isWeekday[i] = dow >= 1 && dow <= 5 ? 1 : 0;
+    isWeekday[i] = counts[dow || 7];
     red[i] = isRed(date) ? 1 : 0;
     prefix[i + 1] = prefix[i] + isWeekday[i];
     const key = date.slice(0, 7);

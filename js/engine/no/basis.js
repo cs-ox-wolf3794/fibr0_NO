@@ -4,6 +4,8 @@
 // Inputs are annual amounts the user states. NAV works from reported income (the last three
 // calendar months for employees and freelancers), so the result is an estimate of NAV's figure.
 
+import { RuleError } from '../core/rules.js';
+
 const round = (n) => Math.round(n);
 
 // One year of self-employed income as it counts toward the basis: everything up to 6G,
@@ -71,11 +73,24 @@ export function calculationBasis(parent, rules, when) {
     cite('beregning.selfEmployed.basisYears');
     cite('beregning.selfEmployed.incomeAbove6G');
     cite('beregning.selfEmployed.coveragePercent');
-    const counted = inc.selfEmployedLastThreeYears.map((y) => selfEmployedCountedIncome(y, g));
+    let historical = [];
+    if (Number.isInteger(inc.selfEmployedLatestYear) && inc.selfEmployedLatestYear < Number(when.startDate.slice(0, 4))) {
+      try {
+        historical = [0, 1, 2].map((offset) => rules.get('grunnbelop.annualAverage', { incomeYear: inc.selfEmployedLatestYear - offset }));
+      } catch (error) {
+        if (!(error instanceof RuleError && error.code === 'noVersionForDate')) throw error;
+      }
+    }
+    const adjusted = historical.length === 3 && historical.every((record) => !record.fallback);
+    if (adjusted) {
+      cite('beregning.selfEmployed.adjustForG');
+      refs.push({ ruleId: historical[0].id, sourceUrl: historical[0].sourceUrl });
+    } else {
+      notes.push('selfEmployedYearsNotAdjustedForG');
+    }
+    const counted = inc.selfEmployedLastThreeYears.map((income, i) =>
+      selfEmployedCountedIncome(adjusted ? round(income * g / historical[i].value) : income, g));
     const average = counted.reduce((a, b) => a + b, 0) / 3;
-    // NAV lifts each year's income to today's G before averaging; that step is not modelled,
-    // so this figure is on the low side when income has been stable.
-    notes.push('selfEmployedYearsNotAdjustedForG');
     const earned = inc.selfEmployedLastThreeYears.reduce((a, b) => a + b, 0) / 3;
     usualIncome += Math.max(0, earned - (employee + freelance));
     let selfEmployed = average;

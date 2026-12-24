@@ -3,21 +3,21 @@
 // Every answer is a number, a date or a fixed choice. There is no free-text field anywhere,
 // so there is no place to enter a name, an ID number, a phone number or an address.
 
-import { isCountry, DEFAULT_COUNTRY } from '../engine/countries.js';
+import { DEFAULT_COUNTRY } from '../engine/countries.js';
 
 const isIsoDate = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(`${s}T00:00:00Z`));
 const isYearMonth = (s) => typeof s === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(s);
 const isAmount = (n) => typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= 100_000_000;
 
-// The countries the first question offers. Only those with a country pack in the engine can be
-// chosen; the rest are shown as coming soon.
+// Installing an engine pack does not mean the questionnaire is ready for that country.
 export const COUNTRY_CHOICES = ['NO', 'FI', 'SE', 'DK', 'IS'];
+export const isAvailableCountry = (country) => country === 'NO';
 export const WORK = ['employee', 'selfEmployed', 'employeeAndSelf', 'freelance', 'dagpenger', 'aap', 'none'];
 const hasEmployer = (p) => p.work === 'employee' || p.work === 'employeeAndSelf';
 const hasBusiness = (p) => p.work === 'selfEmployed' || p.work === 'employeeAndSelf';
 
 const defaultParent = (role) => ({
-  role, work: 'employee', employee: null, self0: null, self1: null, self2: null, freelance: null, benefit: null,
+  role, work: 'employee', employee: null, self0: null, self1: null, self2: null, selfYear: null, freelance: null, benefit: null,
   months: 10, topUp: false, carePaid: false, holidayDays: 25, carried: 0, redPay: false, partTime: 0, returnMode: 'none', returnDate: '', activity: 100,
   // Set on the plans page, not in the questions: an exact share of leave, and unpaid leave.
   leaveMode: 'auto', leavePercent: 80, unpaid: 'auto', unpaidWeeks: 4, unpaidAfter: 10,
@@ -26,7 +26,10 @@ const defaultParent = (role) => ({
 export const defaultAnswers = () => ({
   country: DEFAULT_COUNTRY, eventType: 'birth', householdType: 'twoParents', date: '', born: false, birthDate: '', children: 1,
   p0: defaultParent('mother'), p1: defaultParent('father'),
+  motherReceivesDisability: false,
   barnehageMode: 'unknown', barnehageMonth: '', taxZone: 'standard', rate: 'both', equalSharing: false,
+  // Set on the plans page: how many whole weeks of the shared period the partner takes.
+  sharedMode: 'auto', partnerSharedWeeks: 8,
 });
 
 export const getPath = (obj, path) => path.split('.').reduce((o, key) => o?.[key], obj);
@@ -41,6 +44,7 @@ const isBirth = (a) => a.eventType === 'birth';
 // The parent who is not the birth mother (or, for one parent alone, a father).
 const isPartner = (a, key) => (isSingle(a) ? a.p0.role !== 'mother' : key === 'p1');
 const asksActivity = (a) => !isSingle(a) && (a.p0.work === 'none' || a.p0.months < 6);
+const asksDisability = (a) => !isSingle(a) && a.p1.work !== 'none' && a.p1.months >= 6;
 
 const choice = (path, values, disabled = []) => ({ type: 'choice', path, values, disabled });
 const stepper = (path, min, max) => ({ type: 'stepper', path, min, max });
@@ -51,7 +55,7 @@ export function steps(a) {
   const list = [];
   const add = (id, fields, valid = () => true, parent) => list.push({ id, fields: fields.filter(Boolean), valid, parent });
 
-  add('country', [choice('country', COUNTRY_CHOICES, COUNTRY_CHOICES.filter((c) => !isCountry(c)))], () => isCountry(a.country));
+  add('country', [choice('country', COUNTRY_CHOICES, COUNTRY_CHOICES.filter((c) => !isAvailableCountry(c)))], () => isAvailableCountry(a.country));
   add('event', [choice('eventType', ['birth', 'adoption'])]);
   add('household', [choice('householdType', ['twoParents', 'single'])]);
   add(isBirth(a) ? 'dueDate' : 'takeoverDate', [{ type: 'date', path: 'date' }], () => isIsoDate(a.date));
@@ -73,6 +77,8 @@ export function steps(a) {
       if (p.work === 'freelance') fields.push(amount(`${key}.freelance`));
       if (p.work === 'dagpenger' || p.work === 'aap') fields.push(amount(`${key}.benefit`));
       add('income', fields, () => fields.every((f) => isAmount(getPath(a, f.path))), key);
+      if (hasBusiness(p)) add('selfYear', [amount(`${key}.selfYear`)], () => p.selfYear == null ||
+        (Number.isInteger(p.selfYear) && p.selfYear >= 2022 && p.selfYear < Number(a.date.slice(0, 4))), key);
       add('months', [stepper(`${key}.months`, 0, 10)], undefined, key);
     }
     if (hasEmployer(p)) {
@@ -90,6 +96,7 @@ export function steps(a) {
     if (key === 'p0' && asksActivity(a)) add('activity', [choice('p0.activity', [100, 50, 0])], undefined, key);
   }
 
+  if (asksDisability(a)) add('motherReceivesDisability', [choice('motherReceivesDisability', [false, true])]);
   add('barnehage', [choice('barnehageMode', ['unknown', 'month']), a.barnehageMode === 'month' && { type: 'month', path: 'barnehageMonth' }],
     () => a.barnehageMode === 'unknown' || isYearMonth(a.barnehageMonth));
   add('taxZone', [choice('taxZone', ['standard', 'finnmarkAndNordTroms'])]);
@@ -107,11 +114,12 @@ export const earliestBreak = (a, key) => (isBirth(a) && !isPartner(a, key) ? EAR
 // Someone on partial leave has no right to unpaid leave as well.
 export const canTakeUnpaid = (p) => !(p.leaveMode === 'exact' && p.leavePercent < 100);
 const isExact = (p) => p.leaveMode === 'exact' || p.unpaid !== 'auto';
-export const isCustomized = (a) => (isSingle(a) ? [a.p0] : [a.p0, a.p1]).some((p) => p.work !== 'none' && isExact(p));
+export const hasExactSplit = (a) => !isSingle(a) && a.sharedMode === 'exact';
+export const isCustomized = (a) => hasExactSplit(a) || (isSingle(a) ? [a.p0] : [a.p0, a.p1]).some((p) => p.work !== 'none' && isExact(p));
 // The same answers without what was set on the plans page.
 export const withoutCustom = (a) => {
   const { leaveMode, unpaid } = defaultParent('mother');
-  return { ...a, p0: { ...a.p0, leaveMode, unpaid }, p1: { ...a.p1, leaveMode, unpaid } };
+  return { ...a, sharedMode: 'auto', p0: { ...a.p0, leaveMode, unpaid }, p1: { ...a.p1, leaveMode, unpaid } };
 };
 
 function toParent(a, key) {
@@ -121,7 +129,10 @@ function toParent(a, key) {
   if (hasEmployer(p)) out.income.employee = p.employee;
   // The form asks for the business income alone. The engine, like NAV, wants all income of each
   // year, so for someone with a job as well the salary is added, taken to be the same each year.
-  if (hasBusiness(p)) out.income.selfEmployedLastThreeYears = [p.self0, p.self1, p.self2].map((n) => n + (hasEmployer(p) ? p.employee : 0));
+  if (hasBusiness(p)) {
+    out.income.selfEmployedLastThreeYears = [p.self0, p.self1, p.self2].map((n) => n + (hasEmployer(p) ? p.employee : 0));
+    if (p.selfYear != null) out.income.selfEmployedLatestYear = p.selfYear;
+  }
   if (p.work === 'freelance') out.income.freelance = p.freelance;
   if (p.work === 'dagpenger') out.income.dagpenger = p.benefit;
   if (p.work === 'aap') out.income.aap = p.benefit;
@@ -153,6 +164,7 @@ function toParent(a, key) {
 // What the optimizer is asked to consider.
 export const optionsFor = (a) => ({
   equalSharing: a.equalSharing && a.householdType === 'twoParents',
+  ...(hasExactSplit(a) && Number.isInteger(a.partnerSharedWeeks) ? { partnerSharedWeeks: a.partnerSharedWeeks } : {}),
   rates: a.rate === 'full' ? ['full'] : a.rate === 'reduced' ? ['reduced'] : ['full', 'reduced'],
 });
 
@@ -169,5 +181,10 @@ export function toHousehold(a) {
     taxZone: a.taxZone,
   };
   if (a.barnehageMode === 'month') household.barnehageStart = a.barnehageMonth;
+  if (asksDisability(a) && a.motherReceivesDisability === true) household.motherReceivesDisability = true;
   return household;
 }
+
+// The name of a calculation: the same household and options always give the same plans.
+export const computationKey = (household, options) => JSON.stringify([household, options]);
+export const answersKey = (a) => computationKey(toHousehold(a), optionsFor(a));

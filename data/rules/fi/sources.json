@@ -1,0 +1,307 @@
+{
+  "generatedFrom": "scripts/build-sources.mjs",
+  "sources": [
+    {
+      "url": "https://almanakka.helsinki.fi/en/flag-days-and-holidays",
+      "publisher": "Almanakka",
+      "ruleIds": [
+        "holidays.publicHolidays"
+      ],
+      "lastCheckedOn": "2026-12-24"
+    },
+    {
+      "url": "https://okm.fi/-/vaka-maksut-sisalto",
+      "publisher": "OKM",
+      "ruleIds": [
+        "varhaiskasvatus.feeLimits",
+        "varhaiskasvatus.incomeLimits",
+        "varhaiskasvatus.partTimeFee",
+        "varhaiskasvatus.siblingDiscount"
+      ],
+      "lastCheckedOn": "2026-12-24"
+    },
+    {
+      "url": "https://okm.fi/varhaiskasvatuspalvelut",
+      "publisher": "OKM",
+      "ruleIds": [
+        "varhaiskasvatus.applicationLeadTime",
+        "varhaiskasvatus.municipalDuty",
+        "varhaiskasvatus.preschoolFree"
+      ],
+      "lastCheckedOn": "2026-12-24"
+    },
+    {
+      "url": "https://stm.fi/-/sairausvakuutusmaksut-nousevat-hieman-vuonna-2026",
+      "publisher": "STM",
+      "ruleIds": [
+        "tax.dailyAllowanceContribution",
+        "tax.healthCareContribution"
+      ],
+      "lastCheckedOn": "2026-12-24"
+    },
+    {
+      "url": "https://stm.fi/-/tyoelakevakuutusmaksut-pysyvat-samoina-vuonna-2027",
+      "publisher": "STM",
+      "ruleIds": [
+        "tax.employeePensionContribution"
+      ],
+      "lastCheckedOn": "2026-12-24"
+    },
+    {
+      "url": "https://stm.fi/-/tyoelakevakuutusmaksut-vuodelle-2026-on-vahvistettu",
+      "publisher": "STM",
+      "ruleIds": [
+        "tax.employeePensionContribution"
+      ],
+      "lastCheckedOn": "2026-12-24"
+    },
+    {
+      "url": "https://stm.fi/-/tyottomyysvakuutusmaksut-laskevat-vuonna-2027",
+      "publisher": "STM",
+      "ruleIds": [
+        "tax.employeeUnemploymentContribution"
+      ],
+      "lastCheckedOn": "2026-12-24"
+    },
+    {
+      "url": "https://tyosuojelu.fi/tyosuhde/muut-vapaat-tyosta/perhevapaat",
+      "publisher": "Työsuojelu",
+      "ruleIds": [
+        "tyosuhde.annualLeaveAccrual",
+        "tyosuhde.changeNotice",
+        "tyosuhde.noAccrualOnChildCareLeave",
+        "tyosuhde.noStatutoryPay",
+        "tyosuhde.noticeToEmployer",
+        "tyosuhde.rightToReturn"
+      ],
+      "lastCheckedOn": "2026-12-24"
+    },
+    {
+      "url": "https://tyosuojelu.fi/tyosuhde/muut-vapaat-tyosta/perhevapaat/hoitovapaa",
+      "publisher": "Työsuojelu",
+      "ruleIds": [
+        "tyosuhde.childCareLeave"
+      ],
+      "lastCheckedOn": "2026-12-24"
+    },
+    {
+      "url": "https://tyosuojelu.fi/tyosuhde/muut-vapaat-tyosta/perhevapaat/raskaus-ja-vanhempainvapaa",
+      "publisher": "Työsuojelu",
+      "ruleIds": [
+        "perhevapaat.adoption",
+        "tyosuhde.parentalLeavePeriods",
+        "tyosuhde.partialLeaveRefusal",
+        "tyosuhde.pregnancyLeaveStart"
+      ],
+      "lastCheckedOn": "2026-12-24"
+    },
+    {
+      "url": "https://tyosuojelu.fi/tyosuhde/vuosiloma/lomapaivien-maara",
+      "publisher": "Työsuojelu",
+      "ruleIds": [
+        "holidays.annualLeaveAccrual"
+      ],
+      "lastCheckedOn": "2026-12-24"
+    },
+    {
+      "url": "https://valtioneuvosto.fi/-/10623/valtion-talousarvioesitys-vuoden-2026-veromuutokset-kootusti",
+      "publisher": "Valtioneuvosto",
+      "ruleIds": [
+        "tax.stateIncomeTaxScale"
+      ],
+      "lastCheckedOn": "2026-12-24"
+    },
+    {
+      "url": "https://www.kela.fi/ajankohtaista/kotihoidon-tuen-ehdot-muuttuvat-1.1.2027",
+      "publisher": "Kela",
+      "ruleIds": [
+        "kotihoidontuki.conditions2027"
+      ],
+      "lastCheckedOn": "2026-12-24"
+    },
+    {
+      "url": "https://www.kela.fi/ajankohtaista/muutoksia-kelan-etuuksiin-vuonna-2027",
+      "publisher": "Kela",
+      "ruleIds": [
+        "kotihoidontuki.careAllowanceAmounts",
+        "kotihoidontuki.careSupplementIncomeTest",
+        "kotihoidontuki.flexibleCareAllowance",
+        "kotihoidontuki.partialCareAllowance",
+        "paivaraha.minimumDailyAmount",
+        "stotte.childBenefitByOrder",
+        "stotte.childBenefitUnder3Supplement",
+        "stotte.singleParentSupplement"
+      ],
+      "lastCheckedOn": "2026-12-24"
+    },
+    {
+      "url": "https://www.kela.fi/joustava-hoitoraha",
+      "publisher": "Kela",
+      "ruleIds": [
+        "kotihoidontuki.flexibleCareAllowance",
+        "kotihoidontuki.flexibleCareConditions"
+      ],
+      "lastCheckedOn": "2026-12-24"
+    },
+    {
+      "url": "https://www.kela.fi/kotihoidontuki",
+      "publisher": "Kela",
+      "ruleIds": [
+        "kotihoidontuki.careAllowanceAmounts",
+        "kotihoidontuki.careSupplementIncomeTest",
+        "kotihoidontuki.eligibility",
+        "kotihoidontuki.minimumPeriod"
+      ],
+      "lastCheckedOn": "2026-12-24"
+    },
+    {
+      "url": "https://www.kela.fi/lapsilisa",
+      "publisher": "Kela",
+      "ruleIds": [
+        "stotte.childBenefitAgeLimit",
+        "stotte.childBenefitByOrder",
+        "stotte.childBenefitStart",
+        "stotte.childBenefitTaxFree",
+        "stotte.childBenefitUnder3Supplement",
+        "stotte.singleParentSupplement"
+      ],
+      "lastCheckedOn": "2026-12-24"
+    },
+    {
+      "url": "https://www.kela.fi/osittainen-hoitoraha",
+      "publisher": "Kela",
+      "ruleIds": [
+        "kotihoidontuki.partialCareAllowance"
+      ],
+      "lastCheckedOn": "2026-12-24"
+    },
+    {
+      "url": "https://www.kela.fi/raskausaikana",
+      "publisher": "Kela",
+      "ruleIds": [
+        "perhevapaat.paymentWeekdays",
+        "perhevapaat.pregnancyAllowanceDays",
+        "perhevapaat.pregnancyAllowanceEligibility",
+        "perhevapaat.pregnancyAllowanceNotExtended",
+        "perhevapaat.pregnancyAllowanceStartWindow",
+        "perhevapaat.pregnancyApplicationDeadline"
+      ],
+      "lastCheckedOn": "2026-12-24"
+    },
+    {
+      "url": "https://www.kela.fi/tyonantajat-vuosilomakustannuskorvaus",
+      "publisher": "Kela",
+      "ruleIds": [
+        "tyosuhde.annualLeaveAccrualKela"
+      ],
+      "lastCheckedOn": "2026-12-24"
+    },
+    {
+      "url": "https://www.kela.fi/vanhempainrahapaivien-luovuttaminen",
+      "publisher": "Kela",
+      "ruleIds": [
+        "perhevapaat.transferWholeDaysOnly",
+        "perhevapaat.transferableDays"
+      ],
+      "lastCheckedOn": "2026-12-24"
+    },
+    {
+      "url": "https://www.kela.fi/vanhempainvapaalla",
+      "publisher": "Kela",
+      "ruleIds": [
+        "kotihoidontuki.notWithParentalAllowance",
+        "paivaraha.dailyAmountFormula",
+        "paivaraha.firstDaysFormula",
+        "paivaraha.higherRateDays",
+        "perhevapaat.applicationDeadline",
+        "perhevapaat.daycarePlaceKept",
+        "perhevapaat.employerPeriodLimit",
+        "perhevapaat.flexibleUse",
+        "perhevapaat.multipleBirthExtraDays",
+        "perhevapaat.parentalAllowanceDaysPerParent",
+        "perhevapaat.parentalAllowanceDaysTotal",
+        "perhevapaat.parentalAllowanceEarliestStart",
+        "perhevapaat.partialParentalAllowance",
+        "perhevapaat.prematureBirthExtraDays",
+        "perhevapaat.simultaneousDays",
+        "perhevapaat.singleParentDays",
+        "perhevapaat.useByAge",
+        "perhevapaat.workOnNonPaymentDays"
+      ],
+      "lastCheckedOn": "2026-12-24"
+    },
+    {
+      "url": "https://www.kela.fi/verotus",
+      "publisher": "Kela",
+      "ruleIds": [
+        "kotihoidontuki.taxable",
+        "paivaraha.taxWithholding"
+      ],
+      "lastCheckedOn": "2026-12-24"
+    },
+    {
+      "url": "https://www.kela.fi/vuositulot",
+      "publisher": "Kela",
+      "ruleIds": [
+        "paivaraha.incomePeriod",
+        "paivaraha.insuranceContributionDeduction",
+        "paivaraha.minimumDailyAmount",
+        "paivaraha.paidPerWeek",
+        "perhevapaat.publicHolidaysNotPaymentDays"
+      ],
+      "lastCheckedOn": "2026-12-24"
+    },
+    {
+      "url": "https://www.kela.fi/vuositulot-laskukaavat",
+      "publisher": "Kela",
+      "ruleIds": [
+        "paivaraha.selfEmployedIncome"
+      ],
+      "lastCheckedOn": "2026-12-24"
+    },
+    {
+      "url": "https://www.kuntaliitto.fi/talous-ja-elinvoima/verotus/kuntien-veroprosentit",
+      "publisher": "Kuntaliitto",
+      "ruleIds": [
+        "tax.averageMunicipalTaxRate"
+      ],
+      "lastCheckedOn": "2026-12-24"
+    },
+    {
+      "url": "https://www.kuntaliitto.fi/tiedotteet/2026/kunnallisveroprosentti-nousee-365-000-suomalaisella-datakeskus-ja-vihrean-siirtyman",
+      "publisher": "Kuntaliitto",
+      "ruleIds": [
+        "tax.averageMunicipalTaxRate"
+      ],
+      "lastCheckedOn": "2026-12-24"
+    },
+    {
+      "url": "https://www.vero.fi/henkiloasiakkaat/vahennykset/mita-voi-vahentaa/verohallinto-laskee-nama-vahennykset-automaattisesti/",
+      "publisher": "Vero",
+      "ruleIds": [
+        "tax.basicDeduction",
+        "tax.earnedIncomeTaxCredit",
+        "tax.incomeAcquisitionDeduction"
+      ],
+      "lastCheckedOn": "2026-12-24"
+    },
+    {
+      "url": "https://www.vero.fi/henkiloasiakkaat/verokortti-ja-veroilmoitus/tulot/ansiotulot/",
+      "publisher": "Vero",
+      "ruleIds": [
+        "tax.benefitsAreEarnedIncome",
+        "tax.stateIncomeTaxScale"
+      ],
+      "lastCheckedOn": "2026-12-24"
+    },
+    {
+      "url": "https://www.vero.fi/henkiloasiakkaat/verokortti-ja-veroilmoitus/verokortti/veroprosentti-ja-tuloraja/veroperusteet/",
+      "publisher": "Vero",
+      "ruleIds": [
+        "tax.dailyAllowanceContribution",
+        "tax.healthCareContribution"
+      ],
+      "lastCheckedOn": "2026-12-24"
+    }
+  ]
+}

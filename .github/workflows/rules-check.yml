@@ -1,0 +1,51 @@
+name: Norway rule review
+
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+    - cron: '17 6 20-30 4 *'
+    - cron: '17 6 1-20 5 *'
+    - cron: '17 6 * 1,12 *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency: norway-rule-review
+
+jobs:
+  check:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Report changes for review
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          title='Norway rule sources need review'
+          report="$RUNNER_TEMP/norway-rule-report.md"
+          if ! node scripts/check-rules.mjs --report > "$report"; then
+            printf 'The Norway rule checker failed to run. Inspect the Actions log before changing any data.\n' > "$report"
+            failed=1
+          fi
+          if [[ -s "$report" ]]; then
+            issues=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" \
+              --jq '.[] | select(.pull_request == null and .title == "Norway rule sources need review") | .number')
+            issue=${issues%%$'\n'*}
+            if [[ -n "$issue" ]]; then
+              gh issue edit "$issue" --title "$title" --body-file "$report"
+            else
+              gh issue create --title "$title" --body-file "$report"
+            fi
+          fi
+          exit "${failed:-0}"

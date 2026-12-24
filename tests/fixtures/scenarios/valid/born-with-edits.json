@@ -1,0 +1,118 @@
+{
+  "format": "vugge-scenario",
+  "version": 1,
+  "country": "NO",
+  "answers": {
+    "country": "NO",
+    "eventType": "birth",
+    "householdType": "twoParents",
+    "date": "2027-03-10",
+    "born": true,
+    "birthDate": "2027-03-08",
+    "children": 1,
+    "p0": {
+      "role": "mother",
+      "work": "employee",
+      "employee": 520000,
+      "self0": null,
+      "self1": null,
+      "self2": null,
+      "freelance": null,
+      "benefit": null,
+      "months": 10,
+      "topUp": false,
+      "carePaid": false,
+      "holidayDays": 25,
+      "carried": 0,
+      "redPay": false,
+      "partTime": 0,
+      "returnMode": "none",
+      "returnDate": "",
+      "activity": 100,
+      "leaveMode": "auto",
+      "leavePercent": 80,
+      "unpaid": "auto",
+      "unpaidWeeks": 4,
+      "unpaidAfter": 10
+    },
+    "p1": {
+      "role": "coMother",
+      "work": "employee",
+      "employee": 610000,
+      "self0": null,
+      "self1": null,
+      "self2": null,
+      "freelance": null,
+      "benefit": null,
+      "months": 10,
+      "topUp": false,
+      "carePaid": false,
+      "holidayDays": 25,
+      "carried": 0,
+      "redPay": false,
+      "partTime": 40,
+      "returnMode": "date",
+      "returnDate": "2028-02-29",
+      "activity": 100,
+      "leaveMode": "exact",
+      "leavePercent": 62.5,
+      "unpaid": "after",
+      "unpaidWeeks": 4.5,
+      "unpaidAfter": 10
+    },
+    "barnehageMode": "month",
+    "barnehageMonth": "2028-08",
+    "taxZone": "finnmarkAndNordTroms",
+    "rate": "reduced",
+    "equalSharing": true
+  },
+  "plan": {
+    "weight": 50,
+    "index": 7
+  },
+  "edits": {
+    "7": {
+      "rate": "full",
+      "segments": [
+        {
+          "parent": "mother",
+          "type": "benefit",
+          "bucket": "beforeBirth",
+          "benefitPercent": 100,
+          "from": "2027-02-17",
+          "to": "2027-03-09"
+        },
+        {
+          "parent": "mother",
+          "type": "benefit",
+          "bucket": "motherQuota",
+          "benefitPercent": 100,
+          "from": "2027-03-10",
+          "to": "2027-06-22"
+        },
+        {
+          "parent": "partner",
+          "type": "holiday",
+          "from": "2027-06-23",
+          "to": "2027-07-13"
+        },
+        {
+          "parent": "partner",
+          "type": "benefit",
+          "bucket": "partnerQuota",
+          "benefitPercent": 50,
+          "from": "2027-07-14",
+          "to": "2028-01-04"
+        }
+      ],
+      "kontantstotteMonths": [
+        "2028-04",
+        "2028-05"
+      ]
+    },
+    "12": {
+      "rate": "reduced",
+      "segments": []
+    }
+  }
+}

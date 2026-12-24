@@ -13,9 +13,15 @@ import { addDays, isBenefitDay } from '../core/dates.js';
 const { benefit, holiday, unpaidLeave, careLeave } = SEGMENT_TYPES;
 
 // Choices the optimizer varies.
-const SHARED_SPLITS = [1, 0.75, 0.5, 0.25, 0]; // share of the shared period the mother takes
+const SHARED_SPLITS = [1, 0.875, 0.75, 0.625, 0.5, 0.375, 0.25, 0.125, 0]; // share of the shared period the mother takes
 const UNPAID_WEEKS = [0, 4, 13, 26];
 const AROUND_BIRTH = ['none', 'quota', 'careLeave'];
+// Ways the parents can be at home at the same time, besides the weeks around the birth:
+// handover: the partner starts when the mother's benefit ends, during her holiday or unpaid leave;
+// simultaneous: from week 7 the partner's quota runs alongside the mother's graded shared period;
+// unpaidEnd: after the last benefit day both parents take unpaid leave together.
+const TOGETHER = ['none', 'handover', 'simultaneous', 'unpaidEnd'];
+const UNPAID_TOGETHER_WEEKS = [2, 4];
 
 const nextWeekday = (date) => {
   let d = date;
@@ -143,7 +149,8 @@ function unpaidOptions(person) {
 
 // Builds the plan for one combination of choices, or null when the combination makes no sense.
 export function buildPlan(ctx, recipe) {
-  const { rate, motherShare, motherGrade, partnerGrade, aroundBirth, motherHoliday, partnerHoliday, motherUnpaidWeeks, partnerUnpaidWeeks, motherUnpaidAfter, partnerUnpaidAfter, pausePublicHolidays = false } = recipe;
+  const { rate, motherShare, motherGrade, partnerGrade, aroundBirth, motherHoliday, partnerHoliday, motherUnpaidWeeks, partnerUnpaidWeeks, motherUnpaidAfter, partnerUnpaidAfter, pausePublicHolidays = false, together = 'none' } = recipe;
+  if (!TOGETHER.includes(together)) return null;
   const quota = ctx.quota[rate];
   const days = Object.fromEntries(quota.buckets.map((b) => [b.id, b.days]));
   const kase = ctx.case;
@@ -173,14 +180,30 @@ export function buildPlan(ctx, recipe) {
   const allowed = motherActivity >= threshold ? 100 : motherActivity;
   const withRequirement = (grade) => Math.min(grade, allowed);
 
+  // An exact split, in whole weeks the partner takes of the shared period, is kept as asked at
+  // either rate (never more than there is); the other shared buckets follow the same proportion.
+  const sharedTotal = days.shared ?? 0;
+  const exactPartner = recipe.partnerSharedWeeks === undefined ? null : Math.min(sharedTotal, Math.round(recipe.partnerSharedWeeks * 5));
+  const share = exactPartner === null ? motherShare : (sharedTotal ? (sharedTotal - exactPartner) / sharedTotal : 1);
   const split = (id) => {
     const total = days[id] ?? 0;
-    const mother = Math.round(total * motherShare);
+    const mother = id === 'shared' && exactPartner !== null ? total - exactPartner : Math.round(total * share);
     return [mother, total - mother];
   };
 
+  // Time together beyond the weeks around the birth needs both parents to have leave to arrange.
+  if (together !== 'none' && kase !== 'bothEntitled') return null;
+  const simultaneous = together === 'simultaneous';
+  if (simultaneous && (motherGrade !== 100 || partnerGrade !== 100 || motherUnpaidWeeks || motherUnpaidAfter !== undefined
+    || partnerUnpaidAfter !== undefined || ctx.people.mother.leavePercent !== undefined)) return null;
+  if (together === 'unpaidEnd' && (motherUnpaidWeeks || !partnerUnpaidWeeks || motherUnpaidAfter !== undefined || partnerUnpaidAfter !== undefined)) return null;
+  if (together === 'handover' && !motherHoliday && !(motherUnpaidWeeks && motherUnpaidAfter === undefined)) return null;
+  const birthQuota = aroundBirth === 'quota' && kase === 'bothEntitled' && ctx.isBirth ? ctx.rules.get('uttak.fatherAroundBirth', ctx.when).value.days : 0;
+
   // --- the mother ----------------------------------------------------------------------------
   let motherEnd = arrival;
+  let motherBenefitEnd = arrival;
+  let simStart = null;
   if (ctx.people.mother && ['bothEntitled', 'onlyMother', 'soleMother'].includes(kase)) {
     if (days.beforeBirth) {
       segments.push(...lay('mother', addDays(ctx.dueDate, -21)).benefit('beforeBirth', days.beforeBirth).segments);
@@ -193,7 +216,21 @@ export function buildPlan(ctx, recipe) {
       const reserved = ctx.people.mother.leavePercent < 100 ? quota.buckets.find((b) => b.id === 'motherQuota').reservedAfterBirthDays : days.motherQuota;
       lane.benefit('motherQuota', reserved, 100, motherPause);
       lane.benefit('motherQuota', days.motherQuota - reserved, motherGrade, motherPause);
-      for (const id of ['shared', 'multiples', 'premature']) lane.benefit(id, split(id)[0], motherGrade, motherPause);
+      if (simultaneous) {
+        // Her graded shared days run alongside the partner's quota, ending early enough for her
+        // holiday to fall inside his quota too (his shared days need her to be in activity).
+        const { otherParentMaxPercent } = ctx.rules.get('uttak.simultaneous.quotaWithGradedSharedPeriod', ctx.when).value;
+        const [mine] = split('shared');
+        const room = days.partnerQuota - birthQuota - motherHoliday - 5;
+        const simDays = Math.min(mine, Math.floor(room * otherParentMaxPercent / 100));
+        if (simDays < 5) return null;
+        lane.benefit('shared', mine - simDays, 100, motherPause);
+        for (const id of ['multiples', 'premature']) lane.benefit(id, split(id)[0], 100, motherPause);
+        simStart = lane.cursor;
+        lane.benefit('shared', simDays, otherParentMaxPercent);
+      } else {
+        for (const id of ['shared', 'multiples', 'premature']) lane.benefit(id, split(id)[0], motherGrade, motherPause);
+      }
     } else {
       const reserved = quota.buckets.find((b) => b.id === 'wholePeriod').reservedAfterBirthDays ?? 0;
       lane.benefit('wholePeriod', reserved);
@@ -201,11 +238,12 @@ export function buildPlan(ctx, recipe) {
       for (const id of ['multiples', 'premature']) lane.benefit(id, days[id] ?? 0, motherGrade, motherPause);
     }
     if (lane.gap) return null; // the leave is over before the unpaid leave would start
+    motherBenefitEnd = lane.cursor;
     lane.holiday(motherHoliday);
     endUnpaid(lane, motherUnpaidWeeks, motherUnpaidAfter);
     segments.push(...lane.segments);
     motherEnd = lane.cursor;
-  } else if (motherShare !== 1 || motherGrade !== 100 || motherHoliday || motherUnpaidWeeks) {
+  } else if (motherShare !== 1 || recipe.partnerSharedWeeks !== undefined || motherGrade !== 100 || motherHoliday || motherUnpaidWeeks) {
     return null; // the mother has no leave to vary in this case
   }
 
@@ -224,17 +262,33 @@ export function buildPlan(ctx, recipe) {
   } else if (!ctx.people.partner && aroundBirth !== 'none') return null;
 
   if (partnerLeave) {
-    const start = kase === 'bothEntitled' ? motherEnd : (segments.at(-1) ? addDays(segments.at(-1).to, 1) : arrival);
+    let start = kase === 'bothEntitled' ? motherEnd : (segments.at(-1) ? addDays(segments.at(-1).to, 1) : arrival);
+    if (simultaneous) start = simStart;
+    else if (together === 'handover') start = motherBenefitEnd;
     const lane = lay('partner', start);
     startUnpaid(lane, partnerUnpaidWeeks, partnerUnpaidAfter);
     if (kase === 'bothEntitled') {
-      for (const id of ['shared', 'premature']) {
-        const part = split(id)[1];
-        if (part > 0 && withRequirement(partnerGrade) < 1) return null; // the mother is not in activity
-        lane.benefit(id, part, withRequirement(partnerGrade), partnerPause);
+      const sharedPart = () => {
+        for (const id of ['shared', 'premature']) {
+          const part = split(id)[1];
+          if (part > 0 && withRequirement(partnerGrade) < 1) return false; // the mother is not in activity
+          lane.benefit(id, part, withRequirement(partnerGrade), partnerPause);
+        }
+        return true;
+      };
+      const ownPart = () => {
+        lane.benefit('partnerQuota', days.partnerQuota - quotaAtBirth, partnerGrade, partnerPause);
+        lane.benefit('multiples', split('multiples')[1], partnerGrade, partnerPause);
+      };
+      // While the mother is at home too, the partner uses his own quota, which has no activity
+      // requirement; the shared days follow once she is back at work.
+      if (together === 'handover' || simultaneous) {
+        ownPart();
+        if (!sharedPart()) return null;
+      } else {
+        if (!sharedPart()) return null;
+        ownPart();
       }
-      lane.benefit('partnerQuota', days.partnerQuota - quotaAtBirth, partnerGrade, partnerPause);
-      lane.benefit('multiples', split('multiples')[1], partnerGrade, partnerPause);
     } else if (kase === 'solePartner') {
       for (const id of ['wholePeriod', 'multiples', 'premature']) lane.benefit(id, days[id] ?? 0, partnerGrade, partnerPause);
     } else {
@@ -249,6 +303,16 @@ export function buildPlan(ctx, recipe) {
     lane.holiday(partnerHoliday);
     endUnpaid(lane, partnerUnpaidWeeks, partnerUnpaidAfter);
     segments.push(...lane.segments);
+    // Unpaid leave together: the mother, back at work after her own leave, takes unpaid leave
+    // from the household's last benefit day until the partner's unpaid leave ends.
+    if (together === 'unpaidEnd') {
+      const lastBenefit = segments.filter((s) => s.type === benefit).map((s) => s.to).sort().at(-1);
+      const partnerTo = lane.segments.at(-1)?.to;
+      if (!lastBenefit || !partnerTo || lane.segments.at(-1).type !== unpaidLeave || motherEnd > addDays(lastBenefit, 1)) return null;
+      const mine = lay('mother', addDays(lastBenefit, 1));
+      mine.push(unpaidLeave, ctx.cal.idx(partnerTo));
+      segments.push(...mine.segments);
+    }
   } else if (partnerGrade !== 100 || partnerHoliday || partnerUnpaidWeeks) {
     return null;
   }
@@ -358,7 +422,7 @@ export function selectPlans(frontier) {
   return picks.sort((a, b) => b.candidate.money - a.candidate.money).map((p) => ({ label: p.label, ...p.candidate }));
 }
 
-// options: { rankBy?: 'gross' | 'net', equalSharing?: boolean, rates?: ['full'] | ['reduced'] | ['full', 'reduced'] }
+// options: { rankBy?: 'gross' | 'net', equalSharing?: boolean, partnerSharedWeeks?: integer, rates?: ['full'] | ['reduced'] | ['full', 'reduced'] }
 export function optimize(ctx, options = {}) {
   const rankBy = options.rankBy === 'net' ? 'estimatedNet' : 'gross';
 
@@ -366,6 +430,10 @@ export function optimize(ctx, options = {}) {
   const { years, window } = ctx;
 
   const stats = { tried: 0, built: 0, valid: 0 };
+  // Households outside the supported rules (two fathers, early dates) get no plan at all.
+  if (ctx.case === 'unsupported') {
+    return { case: ctx.case, rankBy: options.rankBy === 'net' ? 'net' : 'gross', years, window, stats: { ...stats, frontier: 0, plans: 0 }, frontier: [], plans: [], picks: [], warnings: [...ctx.entitlement.warnings] };
+  }
   const seen = new Set();
   const evaluate = (recipe) => {
     stats.tried += 1;
@@ -389,7 +457,13 @@ export function optimize(ctx, options = {}) {
   const partner = ctx.people.partner;
   const motherLeave = mother && ['bothEntitled', 'onlyMother', 'soleMother'].includes(kase);
   const partnerLeave = partner && ['bothEntitled', 'solePartner', 'onlyPartner'].includes(kase);
-  const splits = kase === 'bothEntitled' ? (options.equalSharing ? [0.5] : SHARED_SPLITS) : [1];
+  const exactShared = options.partnerSharedWeeks !== undefined && options.partnerSharedWeeks !== null;
+  if (exactShared && !(Number.isInteger(options.partnerSharedWeeks) && options.partnerSharedWeeks >= 0 && options.partnerSharedWeeks <= 60)) {
+    throw new RangeError('partnerSharedWeeks must be a whole number of weeks from 0 to 60');
+  }
+  const splitChoices = options.equalSharing ? [0.5] : SHARED_SPLITS;
+  const splits = kase === 'bothEntitled' ? (exactShared ? [null] : splitChoices) : [1];
+  const exactSplit = exactShared && kase === 'bothEntitled' ? { partnerSharedWeeks: options.partnerSharedWeeks } : {};
   const motherGrades = motherLeave ? gradeOptions(mother) : [100];
   const partnerGrades = partnerLeave ? gradeOptions(partner) : [100];
   const around = partner && ctx.isBirth ? AROUND_BIRTH : ['none'];
@@ -428,7 +502,7 @@ export function optimize(ctx, options = {}) {
           for (const aroundBirth of around) {
             for (const motherHoliday of motherHolidays) {
               for (const partnerHoliday of partnerHolidays) {
-                const c = evaluate({ rate, motherShare, motherGrade, partnerGrade, aroundBirth, motherHoliday, partnerHoliday, motherUnpaidWeeks: motherUnpaid.first, partnerUnpaidWeeks: partnerUnpaid.first, ...unpaidPlaces, pausePublicHolidays });
+                const c = evaluate({ rate, motherShare, ...exactSplit, motherGrade, partnerGrade, aroundBirth, motherHoliday, partnerHoliday, motherUnpaidWeeks: motherUnpaid.first, partnerUnpaidWeeks: partnerUnpaid.first, ...unpaidPlaces, pausePublicHolidays });
                 if (c) core.push(c);
               }
             }
@@ -451,20 +525,48 @@ export function optimize(ctx, options = {}) {
     }
   }
 
+  // Stage 3: the same plans with the parents at home together. Only the household's own choices
+  // are kept; the overlap changes when each parent is at home, not what they asked for.
+  if (kase === 'bothEntitled') {
+    const unpaidTogether = !mother.unpaidLeave && !partner.unpaidLeave;
+    for (const base of spread(paretoFrontier(all), 12)) {
+      const variants = [{ ...base.recipe, together: 'handover' }, { ...base.recipe, together: 'simultaneous' }];
+      if (unpaidTogether) {
+        for (const weeks of UNPAID_TOGETHER_WEEKS) variants.push({ ...base.recipe, together: 'unpaidEnd', motherUnpaidWeeks: 0, partnerUnpaidWeeks: weeks });
+      }
+      for (const recipe of variants) {
+        const c = evaluate(recipe);
+        if (c) all.push(c);
+      }
+    }
+  }
+
   const frontier = paretoFrontier(all);
   // What the household would earn over the same years with no leave at all.
   const baseline = computePay({ rate: 'full', segments: [] }, ctx, years);
   const working = baseline[rankBy] - (baseline.totals.engangsstonad ?? 0);
-  for (const c of frontier) c.costVersusWorking = Math.round(working - (c.money - (c.pay.totals.kontantstotte + c.pay.totals.engangsstonad)));
+  const picks = selectPlans(frontier);
+  // The plan with the most weekdays with both parents at home, if it gives more of them than
+  // the plans already picked. It sits after the frontier, so the slider is not affected.
+  const plans = [...frontier];
+  const both = (c) => c.daysOff.daysWithBothHome;
+  const mostTogether = all.reduce((best, c) => (!best || both(c) > both(best) || (both(c) === both(best) && (c.money > best.money || (c.money === best.money && c.time > best.time))) ? c : best), null);
+  if (mostTogether && both(mostTogether) >= Math.max(0, ...picks.map(both)) + 1) {
+    if (!plans.includes(mostTogether)) plans.push(mostTogether);
+    picks.push({ label: 'mostTogether', ...mostTogether });
+  }
+  for (const c of plans) c.costVersusWorking = Math.round(working - (c.money - (c.pay.totals.kontantstotte + c.pay.totals.engangsstonad)));
+  for (const p of picks) p.costVersusWorking = plans.find((c) => c.recipe === p.recipe).costVersusWorking;
 
   return {
     case: kase,
     rankBy: options.rankBy === 'net' ? 'net' : 'gross',
     years,
     window,
-    stats: { ...stats, frontier: frontier.length },
+    stats: { ...stats, frontier: frontier.length, plans: plans.length },
     frontier,
-    picks: selectPlans(frontier),
+    plans,
+    picks,
     warnings: [...ctx.entitlement.warnings, ...ctx.quota.full.warnings],
   };
 }

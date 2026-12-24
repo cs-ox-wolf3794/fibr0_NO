@@ -231,3 +231,22 @@ details > summary { cursor: pointer; font-weight: 650; padding: var(--s-2) 0; }
 @media (max-width: 559px) { .file-list li { grid-template-columns: minmax(0, 1fr); gap: 0; } }
 .stored-key { padding: var(--s-3) 0; border-bottom: 1px solid var(--line); }
 .stored-value { margin: 0; padding: var(--s-3); border-radius: var(--r-control); background: var(--surface-2); font-size: var(--fs-xs); max-height: 320px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Saving, sharing and saved plans (#/scenarios) */
+.pills { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: var(--s-2) var(--s-4); margin: 0; }
+.facts div { display: grid; gap: 2px; }
+.facts dt { font-size: var(--fs-s); color: var(--text-2); }
+.facts dd { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; }
+.scenario-list { display: grid; gap: var(--s-3); grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { .scenario-list { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.scenario-item { gap: var(--s-3); padding: var(--s-4); }
+.scenario-item p, .scenario-name { margin: 0; }
+.scenario-facts { display: grid; gap: var(--s-1); }
+.compare-timelines { display: grid; gap: var(--s-4); grid-template-columns: minmax(0, 1fr); }
+.compare-timeline h3 { margin: 0; }
+.share-link { display: block; padding: var(--s-3); margin-top: var(--s-2); border-radius: var(--r-control); background: var(--surface-2); font-size: var(--fs-xs); word-break: break-all; }
+.qr-frame { display: grid; justify-items: center; }
+.qr { display: block; width: min(100%, 400px); height: auto; border-radius: var(--r-control); }/* Two plans and their labels fit a phone: text cells wrap, amounts keep their no-break spaces. */
+#scenario-compare-table td.num { white-space: normal; }
+@media (max-width: 480px) { #scenario-compare-table th, #scenario-compare-table td { font-size: 0.75rem; } }

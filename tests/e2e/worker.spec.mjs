@@ -27,7 +27,7 @@ test('the optimizer worker returns labelled plans and stays same-origin', async 
   const reply = await run(page, household);
   expect(reply.id).toBe(7);
   expect(reply.ok).toBe(true);
-  expect(reply.result.picks.map((p) => p.label)).toEqual(['mostPay', 'morePay', 'bestBalance', 'moreTime', 'mostTime']);
+  expect(reply.result.picks.map((p) => p.label)).toEqual(['mostPay', 'morePay', 'bestBalance', 'moreTime', 'mostTime', 'mostTogether']);
   expect(foreign).toEqual([]);
 });
 

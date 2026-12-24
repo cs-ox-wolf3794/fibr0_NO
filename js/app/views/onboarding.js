@@ -3,7 +3,7 @@
 import { h, icon } from '../dom.js';
 import { t, hasText, sentence } from '../i18n.js';
 import { state, save, reset, session } from '../store.js';
-import { steps, getPath, setPath } from '../model.js';
+import { steps, getPath, setPath, isAvailableCountry } from '../model.js';
 import { button, choiceGroup, stepper, amountInput, dateInput, openSheet, toast } from '../components/controls.js';
 import { loadEngine, pack } from '../engine.js';
 import { kr } from '../format.js';
@@ -60,6 +60,7 @@ export function renderOnboarding(root) {
   };
 
   const drawScene = async () => {
+    if (!isAvailableCountry(a.country)) return;
     const { rules } = await loadEngine();
     if (!scene.el.isConnected) return;
     const list = steps(a);
@@ -156,6 +157,7 @@ export function renderOnboarding(root) {
       h('p', { class: 'eyebrow' }, t('onboarding.progress', { n: state.step + 1, total: list.length }), step.parent ? ` · ${role}` : ''),
       heading,
       hasText(`step.${step.id}.help`) && h('p', { class: 'muted' }, t(`step.${step.id}.help`, vars)),
+      step.id === 'country' && !isAvailableCountry(a.country) && h('p', { role: 'status' }, t('incoming.problem.country')),
       fields,
       netHint,
       h('div', { class: 'step-actions' },

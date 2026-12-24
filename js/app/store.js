@@ -1,6 +1,6 @@
 // What the app remembers on this device: the answers, the language, the theme and the slider.
 // Nothing here is sent anywhere.
-import { defaultAnswers } from './model.js';
+import { defaultAnswers, isAvailableCountry } from './model.js';
 import { isCountry, DEFAULT_COUNTRY } from '../engine/countries.js';
 
 export const KEY = 'vugge.state.v1';
@@ -32,12 +32,20 @@ function read() {
   return null;
 }
 
-export const state = { answers: defaultAnswers(), step: 0, reached: 0, done: false, language: 'nb', theme: 'dark', weight: 50, kindergarten: null, ...read() };
+// planIndex: the plan last looked at (its place on the frontier). edits: plans changed by hand,
+// { key, plans: { index: plan } }, where key names the calculation they belong to.
+export const noEdits = () => ({ key: null, plans: {} });
+export const state = { answers: defaultAnswers(), step: 0, reached: 0, done: false, language: 'nb', theme: 'dark', weight: 50, kindergarten: null, planIndex: null, edits: noEdits(), ...read() };
 // Answers saved by an earlier version get the defaults for questions added since.
 {
   const fresh = defaultAnswers();
   state.answers = { ...fresh, ...state.answers, p0: { ...fresh.p0, ...state.answers.p0 }, p1: { ...fresh.p1, ...state.answers.p1 } };
   if (!isCountry(state.answers.country)) state.answers.country = DEFAULT_COUNTRY;
+  if (!isAvailableCountry(state.answers.country)) state.step = 0;
+  if (!(Number.isInteger(state.weight) && state.weight >= 0 && state.weight <= 100)) state.weight = 50;
+  if (!(Number.isInteger(state.planIndex) && state.planIndex >= 0)) state.planIndex = null;
+  const e = state.edits;
+  if (!(e && typeof e === 'object' && typeof e.key === 'string' && e.plans && typeof e.plans === 'object' && !Array.isArray(e.plans))) state.edits = noEdits();
 }
 
 // Only for this visit: the questions were just finished, so the pot celebrates once.
@@ -50,6 +58,6 @@ export function save() {
 }
 
 export function reset() {
-  Object.assign(state, { answers: defaultAnswers(), step: 0, reached: 0, done: false, kindergarten: null });
+  Object.assign(state, { answers: defaultAnswers(), step: 0, reached: 0, done: false, kindergarten: null, planIndex: null, edits: noEdits() });
   save();
 }

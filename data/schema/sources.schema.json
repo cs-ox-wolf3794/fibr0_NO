@@ -16,7 +16,7 @@
         "required": ["url", "publisher", "ruleIds", "lastCheckedOn"],
         "properties": {
           "url": { "type": "string", "pattern": "^https://" },
-          "publisher": { "enum": ["NAV", "Lovdata", "Skatteetaten", "Regjeringen", "Udir", "Stortinget"] },
+          "publisher": { "enum": ["NAV", "Lovdata", "Skatteetaten", "Regjeringen", "Udir", "Stortinget", "Kela", "Vero", "Työsuojelu", "STM", "OKM", "Valtioneuvosto", "Kuntaliitto", "Almanakka"] },
           "ruleIds": { "type": "array", "minItems": 1, "items": { "type": "string" } },
           "lastCheckedOn": { "type": "string", "format": "date" }
         }

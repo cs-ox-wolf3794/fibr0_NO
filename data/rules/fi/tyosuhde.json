@@ -1,0 +1,187 @@
+{
+  "file": "tyosuhde",
+  "description": "Finnish employment rules around family leave (Employment Contracts Act and Annual Holidays Act, as explained by the occupational safety and health administration): notice to the employer, changing the leave, right to return, annual-leave accrual, child-care leave (hoitovapaa) and pay during leave.",
+  "rules": [
+    {
+      "id": "tyosuhde.noticeToEmployer",
+      "label": { "nb": "Varsel til arbeidsgiver", "en": "Notice to the employer before family leave" },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": { "standardMonths": 2, "shortLeaveMonths": 1, "shortLeaveMaxWorkingDays": 12 },
+          "unit": "table",
+          "validFrom": "2026-01-01",
+          "validTo": null,
+          "sourceUrl": "https://tyosuojelu.fi/tyosuhde/muut-vapaat-tyosta/perhevapaat",
+          "sourceQuote": "Raskaus- ja vanhempainvapaasta sekä hoitovapaasta on ilmoitettava työnantajalle viimeistään kaksi kuukautta ennen vapaan aiottua alkamisaikaa. Erityistilanteet vapaan ilmoittamisessa: Jos vapaan kesto on enintään 12 arkipäivää, ilmoitusaika on yksi kuukausi.",
+          "checkedOn": "2026-12-24",
+          "note": "Applies to raskausvapaa, vanhempainvapaa and hoitovapaa. For adoption the two-month notice applies where possible."
+        }
+      ]
+    },
+    {
+      "id": "tyosuhde.changeNotice",
+      "label": { "nb": "Endring av permisjon", "en": "Changing the timing or length of leave" },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": 1,
+          "unit": "months",
+          "validFrom": "2026-01-01",
+          "validTo": null,
+          "sourceUrl": "https://tyosuojelu.fi/tyosuhde/muut-vapaat-tyosta/perhevapaat",
+          "sourceQuote": "Jos työntekijä ja työnantaja eivät toisin sovi, perhevapaan voi keskeyttää tai sen ajankohtaa siirtää ainoastaan perustellusta syystä. [...] Työntekijä saa perustellusta syystä muuttaa vapaan ajankohdan ja pituuden ilmoittamalla siitä työnantajalle viimeistään kuukautta ennen muutosta.",
+          "checkedOn": "2026-12-24"
+        }
+      ]
+    },
+    {
+      "id": "tyosuhde.rightToReturn",
+      "label": { "nb": "Rett til å komme tilbake til jobben", "en": "Right to return to the previous job" },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": true,
+          "unit": "boolean",
+          "validFrom": "2026-01-01",
+          "validTo": null,
+          "sourceUrl": "https://tyosuojelu.fi/tyosuhde/muut-vapaat-tyosta/perhevapaat",
+          "sourceQuote": "Perhevapaiden päättyessä työntekijällä on oikeus palata ensisijaisesti aikaisempaan työhönsä. Jos tämä ei ole mahdollista, on työntekijälle tarjottava aikaisempaa työtä vastaavaa, työsopimuksen mukaista työtä.",
+          "checkedOn": "2026-12-24"
+        }
+      ]
+    },
+    {
+      "id": "tyosuhde.noStatutoryPay",
+      "label": { "nb": "Ingen lovpålagt lønn under permisjon", "en": "No statutory employer pay during family leave; collective agreements may grant it" },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": false,
+          "unit": "boolean",
+          "validFrom": "2026-01-01",
+          "validTo": null,
+          "sourceUrl": "https://tyosuojelu.fi/tyosuhde/muut-vapaat-tyosta/perhevapaat",
+          "sourceQuote": "Työsopimuslain mukaan työnantajalla ei ole velvollisuutta maksaa palkkaa perhevapaiden ajalta. Monissa työehtosopimuksissa on kuitenkin sovittu palkan maksamisesta muun muassa raskausvapaan ja lapsen äkillisestä sairastumisesta johtuvien lyhytaikaisten poissaolojen eli tilapäisen hoitovapaan ajalta.",
+          "checkedOn": "2026-12-24",
+          "note": "value = statutory employer pay obligation. If the employer pays salary, Kela pays the allowance to the employer (kela.fi/raskausaikana). Employer pay depends on the collective agreement and must be a user input."
+        }
+      ]
+    },
+    {
+      "id": "tyosuhde.annualLeaveAccrual",
+      "label": { "nb": "Opptjening av ferie under permisjon", "en": "Annual leave accrues for at most 160 days of pregnancy and parental leave" },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": 160,
+          "unit": "days",
+          "validFrom": "2026-01-01",
+          "validTo": null,
+          "sourceUrl": "https://tyosuojelu.fi/tyosuhde/muut-vapaat-tyosta/perhevapaat",
+          "sourceQuote": "Vuosilomaa kerryttävää työssäolon veroista aikaa on yhteensä enintään 160 arkipäivää. Työssäolon veroista aikaa seurataan kutakin synnytystä tai adoptiota kohden, ei lomanmääräytymisvuosien mukaan.",
+          "checkedOn": "2026-12-24",
+          "note": "Arkipäivät per birth or adoption, counted as days equivalent to work. Kela confirms 160 (kela.fi/tyonantajat-vuosilomakustannuskorvaus); tyosuojelu.fi's 'lomapäivien määrä' page still says 156, which looks outdated."
+        }
+      ]
+    },
+    {
+      "id": "tyosuhde.annualLeaveAccrualKela",
+      "label": { "nb": "Ferieopptjening (Kela)", "en": "Annual leave accrual during pregnancy and parental leave (Kela employer page)" },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": 160,
+          "unit": "days",
+          "validFrom": "2026-01-01",
+          "validTo": null,
+          "sourceUrl": "https://www.kela.fi/tyonantajat-vuosilomakustannuskorvaus",
+          "sourceQuote": "Vuosilomaa kertyy raskaus- ja vanhempainvapaalta yhteensä enintään 160 arkipäivältä. Jos työntekijä jää erityisraskausvapaalle, hänelle kertyy tämän lisäksi vuosilomaa koko erityisraskausvapaan ajalta.",
+          "checkedOn": "2026-12-24",
+          "note": "Second source for tyosuhde.annualLeaveAccrual."
+        }
+      ]
+    },
+    {
+      "id": "tyosuhde.noAccrualOnChildCareLeave",
+      "label": { "nb": "Ingen ferieopptjening under omsorgspermisjon", "en": "No annual leave accrues during child-care leave (hoitovapaa)" },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": true,
+          "unit": "boolean",
+          "validFrom": "2026-01-01",
+          "validTo": null,
+          "sourceUrl": "https://tyosuojelu.fi/tyosuhde/muut-vapaat-tyosta/perhevapaat",
+          "sourceQuote": "Hoitovapaalla työntekijä ei ansaitse vuosilomaa. Hoitovapaa ei kuitenkaan katkaise työsuhdetta, joten hoitovapaa otetaan huomioon työsuhteen kestoaikaa laskettaessa.",
+          "checkedOn": "2026-12-24"
+        }
+      ]
+    },
+    {
+      "id": "tyosuhde.childCareLeave",
+      "label": { "nb": "Omsorgspermisjon (hoitovapaa) til barnet er 3 år", "en": "Child-care leave (hoitovapaa) until the child turns 3" },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": { "untilChildAgeYears": 3, "periods": 2, "minPeriodMonths": 1, "oneParentAtATime": true },
+          "unit": "table",
+          "validFrom": "2022-08-01",
+          "validTo": null,
+          "sourceUrl": "https://tyosuojelu.fi/tyosuhde/muut-vapaat-tyosta/perhevapaat/hoitovapaa",
+          "sourceQuote": "Hoitovapaa -1.8.2022 alkaen Työntekijällä on työsuhteen katkeamatta oikeus jäädä hoitovapaalle lapsensa tai muun hänen taloudessaan vakituisesti asuvan lapsen hoitamiseksi, kunnes lapsi täyttää kolme vuotta. [...] Työntekijällä on oikeus kahteen hoitovapaajaksoon. Jakson vähimmäispituus on yksi kuukausi. Työnantaja ja työntekijä voivat kuitenkin sopia kahta useammasta tai kuukautta lyhyemmästä hoitovapaajaksosta. Hoitovapaata saa vain toinen vanhemmista tai huoltajista kerrallaan. Raskaus- ja vanhempainvapaan aikana toinen vanhemmista tai huoltajista voi kuitenkin pitää hoitovapaata yhden jakson.",
+          "checkedOn": "2026-12-24",
+          "note": "Unpaid leave from the employer; kotihoidon tuki from Kela can be paid in this time (kotihoidontuki.json)."
+        }
+      ]
+    },
+    {
+      "id": "tyosuhde.parentalLeavePeriods",
+      "label": { "nb": "Rett til permisjon i inntil fire perioder", "en": "Right to take parental leave in up to four periods of at least 12 days" },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": { "maxPeriods": 4, "minPeriodWorkingDays": 12 },
+          "unit": "table",
+          "validFrom": "2026-01-01",
+          "validTo": null,
+          "sourceUrl": "https://tyosuojelu.fi/tyosuhde/muut-vapaat-tyosta/perhevapaat/raskaus-ja-vanhempainvapaa",
+          "sourceQuote": "Työntekijällä on oikeus pitää vanhempainvapaa enintään neljässä jaksossa, joiden tulee olla vähintään 12 arkipäivän pituisia.",
+          "checkedOn": "2026-12-24"
+        }
+      ]
+    },
+    {
+      "id": "tyosuhde.pregnancyLeaveStart",
+      "label": { "nb": "Start på svangerskapspermisjon", "en": "Pregnancy leave starts 30 days before due date unless agreed later (no later than 14)" },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": { "defaultWorkingDaysBeforeDueDate": 30, "latestAgreedWorkingDaysBeforeDueDate": 14 },
+          "unit": "table",
+          "validFrom": "2026-01-01",
+          "validTo": null,
+          "sourceUrl": "https://tyosuojelu.fi/tyosuhde/muut-vapaat-tyosta/perhevapaat/raskaus-ja-vanhempainvapaa",
+          "sourceQuote": "Raskausvapaa alkaa 30 arkipäivää ennen laskettua synnytysaikaa. Työnantaja ja työntekijä voivat sopia raskausvapaan myöhentämisestä siten, että se alkaa viimeistään 14 arkipäivää ennen laskettua synnytysaikaa.",
+          "checkedOn": "2026-12-24"
+        }
+      ]
+    },
+    {
+      "id": "tyosuhde.partialLeaveRefusal",
+      "label": { "nb": "Avslag på gradert permisjon må begrunnes skriftlig", "en": "Employer refusal of partial parental leave must be justified in writing" },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": true,
+          "unit": "boolean",
+          "validFrom": "2026-01-01",
+          "validTo": null,
+          "sourceUrl": "https://tyosuojelu.fi/tyosuhde/muut-vapaat-tyosta/perhevapaat/raskaus-ja-vanhempainvapaa",
+          "sourceQuote": "Jos työnantaja kieltäytyy tekemästä sopimuksen osittaisesta vanhempainvapaasta, tämä on perusteltava kirjallisesti.",
+          "checkedOn": "2026-12-24"
+        }
+      ]
+    }
+  ]
+}

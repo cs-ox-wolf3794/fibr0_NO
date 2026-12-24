@@ -57,3 +57,12 @@ test('a parent alone also gets the items for single parents', () => {
   assert.equal(extended.monthly, valueOf('stotte.utvidetBarnetrygd.monthlyAmount', when));
   assert.equal(items.find((i) => i.code === 'omsorgsopptjening').twoParents, false);
 });
+
+test('the kindergarten fee follows the start date rather than the birth date', () => {
+  const ctx = createContext(household(), rules);
+  const fee = (kindergartenDate) => otherBenefits(ctx, { kindergartenDate })
+    .find((item) => item.code === 'barnehage').monthlyFee;
+  assert.equal(fee('2027-07-31'), 1200);
+  assert.equal(fee('2027-08-01'), 1000);
+  assert.equal(fee(), 1000);
+});

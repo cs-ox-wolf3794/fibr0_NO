@@ -5,6 +5,7 @@ import { COUNTRIES, DEFAULT_COUNTRY, countryPack, countryOf, isCountry, validate
 import { loadRules, RuleError } from '../../js/engine/core/rules.js';
 import { validateHousehold as validateNorwegian } from '../../js/engine/no/household.js';
 import { household, loadTestRules } from './helpers.mjs';
+import { NON_RULE_FILES } from '../../scripts/lib/rule-files.mjs';
 
 const code = async (fn) => { try { await fn(); } catch (e) { assert.ok(e instanceof RuleError); return e.code; } return 'noError'; };
 
@@ -21,8 +22,8 @@ test('country-neutral core modules never import a country pack', async () => {
   }
 });
 
-test('the registry holds Norway with the interface the app and worker use', async () => {
-  assert.deepEqual(Object.keys(COUNTRIES), ['NO']);
+test('the registry holds Norway and Finland with the interface the app and worker use', async () => {
+  assert.deepEqual(Object.keys(COUNTRIES), ['NO', 'FI']);
   assert.equal(DEFAULT_COUNTRY, 'NO');
   const no = countryPack('NO');
   assert.equal(no, countryPack());
@@ -32,10 +33,10 @@ test('the registry holds Norway with the interface the app and worker use', asyn
     assert.equal(typeof no[fn], 'function', fn);
   }
   // Every rule file the pack lists is in its data folder, and nothing else is.
-  const onDisk = (await readdir(new URL('../../data/rules/no/', import.meta.url))).filter((f) => f.endsWith('.json') && f !== 'sources.json').map((f) => f.replace('.json', ''));
+  const onDisk = (await readdir(new URL('../../data/rules/no/', import.meta.url))).filter((f) => f.endsWith('.json') && !NON_RULE_FILES.has(f)).map((f) => f.replace('.json', ''));
   assert.deepEqual([...no.ruleFiles].sort(), onDisk.sort());
   assert.equal(rulePath('NO', 'uttak'), 'data/rules/no/uttak.json');
-  assert.equal(isCountry('FI'), false);
+  assert.equal(isCountry('FI'), true);
   assert.equal(isCountry('constructor'), false);
   assert.equal(await code(() => countryPack('XX')), 'unknownCountry');
   assert.equal(await code(() => loadCountryRules('XX', async () => ({}))), 'unknownCountry');
@@ -47,7 +48,7 @@ test('a household without a country is Norwegian; an unknown country is rejected
   assert.equal(countryOf(h), 'NO');
   assert.equal(validateHousehold(h).ok, true);
   assert.equal(validateHousehold({ ...h, country: 'NO' }).ok, true);
-  for (const country of ['FI', 'XX', 7]) {
+  for (const country of ['XX', 7]) {
     assert.deepEqual(validateHousehold({ ...h, country }).errors, [{ path: 'country', code: 'unknownCountry' }]);
   }
   // The Norwegian pack on its own also refuses a household from another country.

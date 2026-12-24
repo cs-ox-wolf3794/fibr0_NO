@@ -4,9 +4,12 @@ import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gzip } from 'node:zlib';
+import { promisify } from 'node:util';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const DEFAULT_PORT = 4173;
+const compress = promisify(gzip);
 
 // Take the first value that is a usable port; ignore anything else (for example a
 // pasted "# comment", which cmd.exe passes through as arguments).
@@ -43,11 +46,17 @@ const server = createServer(async (req, res) => {
     }
     if ((await stat(filePath)).isDirectory()) filePath = join(filePath, 'index.html');
     const body = await readFile(filePath);
+    const type = TYPES[extname(filePath)] ?? 'application/octet-stream';
+    const compressible = body.length >= 1024 && /^(text\/|application\/(?:json|manifest\+json))/.test(type);
+    const acceptsGzip = /(?:^|,)\s*gzip\s*(?:,|$)/i.test(req.headers['accept-encoding'] ?? '');
+    const encoded = compressible && acceptsGzip;
     res.writeHead(200, {
-      'Content-Type': TYPES[extname(filePath)] ?? 'application/octet-stream',
+      'Content-Type': type,
       'Cache-Control': 'no-store',
+      ...(compressible ? { Vary: 'Accept-Encoding' } : {}),
+      ...(encoded ? { 'Content-Encoding': 'gzip' } : {}),
     });
-    res.end(body);
+    res.end(encoded ? await compress(body) : body);
   } catch {
     res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Not found');
   }

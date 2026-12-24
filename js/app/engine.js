@@ -3,7 +3,10 @@
 // Everything country-specific is reached through the registry in js/engine/countries.js.
 import { countryPack, countryOf, validateHousehold } from '../engine/countries.js';
 import { loadRuleModule } from './modules.js';
-import { state } from './store.js';
+import { state, save } from './store.js';
+import { computationKey } from './model.js';
+
+export { computationKey };
 
 // The country pack for the current answers.
 export const pack = () => countryPack(state.answers.country ?? 'NO');
@@ -51,10 +54,30 @@ function optimizeInWorker(household, options) {
 // The latest results, so that a plan can be compared with the one for other choices.
 const KEEP = 4;
 const results = new Map();
+
+// Plans changed by hand, kept with the answers on this device (state.edits), so they survive a
+// reload. Only the edits of one calculation are kept: changing the answers starts afresh.
+export function editsFor(key) {
+  const mine = () => (state.edits?.key === key ? state.edits.plans : {});
+  const write = (change) => {
+    const plans = { ...mine() };
+    change(plans);
+    state.edits = { key, plans };
+    save();
+  };
+  return {
+    has: (index) => Object.hasOwn(mine(), String(index)),
+    get: (index) => (Object.hasOwn(mine(), String(index)) ? mine()[String(index)] : undefined),
+    set: (index, plan) => write((plans) => { plans[String(index)] = plan; }),
+    delete: (index) => write((plans) => { delete plans[String(index)]; }),
+    entries: () => Object.entries(mine()),
+  };
+}
+
 // Returns { key, household, ctx, result, edits } or { invalid: errors }.
 // result is null when the situation is not supported by the rule data.
 export async function compute(household, options) {
-  const key = JSON.stringify([household, options]);
+  const key = computationKey(household, options);
   if (results.has(key)) return results.get(key);
   const checked = validateHousehold(household);
   if (!checked.ok) return { invalid: checked.errors };
@@ -62,7 +85,9 @@ export async function compute(household, options) {
   const { rules } = await loadEngine(country);
   const ctx = countryPack(country).createContext(household, rules);
   const result = ctx.case === 'unsupported' ? null : await optimizeInWorker(household, options);
-  const value = { key, household, ctx, result, edits: new Map() };
+  // Every plan that can be opened, by index: the slider's frontier first, then any extra plan.
+  if (result && !result.plans) result.plans = result.frontier;
+  const value = { key, household, ctx, result, edits: editsFor(key) };
   if (results.size >= KEEP) results.delete(results.keys().next().value);
   results.set(key, value);
   return value;

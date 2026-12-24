@@ -58,8 +58,11 @@ test('tax: thresholds, the self-employed rate, the northern zone and later years
   assert.equal(estimateTax(600_000, { year: 2026, taxZone: 'finnmarkAndNordTroms' }, rules).tax, 130_541);
   // Top bracket reached.
   assert.equal(estimateTax(2_000_000, { year: 2026 }, rules).parts.bracketTax, Math.round(92_200 * 0.017 + 406_750 * 0.04 + 255_050 * 0.137 + 487_100 * 0.168 + 532_800 * 0.178));
+  const adopted = estimateTax(600_000, { year: 2027 }, rules);
+  assert.equal(adopted.tax, 140_833);
+  assert.equal(adopted.usesEarlierYearRates, false);
   const later = estimateTax(600_000, { year: 2028 }, rules);
-  assert.equal(later.tax, 144_183);
+  assert.equal(later.tax, adopted.tax);
   assert.equal(later.usesEarlierYearRates, true);
 });
 
@@ -78,7 +81,7 @@ test('pay: at 100 % below 6G every weekday pays benefit or salary, so leave cost
   assert.equal(pay.gross, mother.gross + pay.parents.partner.gross);
   assert.ok(pay.estimatedNet < pay.gross);
   assert.equal(pay.netIsEstimate, true);
-  assert.equal(pay.usesEarlierYearTaxRates, true); // 2027 and 2028 rates are not adopted
+  assert.equal(pay.usesEarlierYearTaxRates, true); // 2028 rates are not adopted
   assert.equal(pay.monthly.length, 24);
   assert.equal(pay.monthly[0].month, '2027-01');
   near(pay.monthly.reduce((s, m) => s + m.total, 0), pay.totals.navBenefit + pay.totals.salary, 30);

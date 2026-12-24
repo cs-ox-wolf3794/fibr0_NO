@@ -1,0 +1,407 @@
+{
+  "file": "perhevapaat",
+  "description": "Finnish family leave days paid by Kela: pregnancy allowance (raskausraha) and parental allowance (vanhempainraha) - number of payment days, quotas, transfers, multiple births, single parents, adoption, deadlines, partial allowance and which days count as payment days (arkipäivät). Amounts are in paivaraha.json.",
+  "rules": [
+    {
+      "id": "perhevapaat.pregnancyAllowanceDays",
+      "label": { "nb": "Svangerskapspenger (raskausraha), dager", "en": "Pregnancy allowance (raskausraha) payment days" },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": 40,
+          "unit": "days",
+          "validFrom": "2026-01-01",
+          "validTo": null,
+          "sourceUrl": "https://www.kela.fi/raskausaikana",
+          "sourceQuote": "Kela maksaa raskausrahaa 40 arkipäivältä riippumatta lapsen todellisesta syntymähetkestä. Raskausrahapäivät on pidettävä peräkkäin, eikä niitä voi siirtää myöhemmin pidettäväksi.",
+          "checkedOn": "2026-12-24",
+          "note": "Days are arkipäivät (Monday to Saturday except public holidays). The 40 days run consecutively and cannot be postponed. The cited page does not state when this rule began; it is recorded from 2026-01-01, the start of the data window."
+        }
+      ]
+    },
+    {
+      "id": "perhevapaat.pregnancyAllowanceStartWindow",
+      "label": { "nb": "Start av svangerskapspenger før termin", "en": "Pregnancy leave start before the due date (arkipäivät)" },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": { "earliestWorkingDaysBeforeDueDate": 30, "latestWorkingDaysBeforeDueDate": 14 },
+          "unit": "table",
+          "validFrom": "2026-01-01",
+          "validTo": null,
+          "sourceUrl": "https://www.kela.fi/raskausaikana",
+          "sourceQuote": "Voit jäädä raskausvapaalle 14-30 arkipäivää ennen lapsen laskettua aikaa. [...] Jos lapsi syntyy ennen kuin olet jäänyt raskausvapaalle, raskausrahan maksu alkaa heti syntymää seuraavana arkipäivänä.",
+          "checkedOn": "2026-12-24",
+          "note": "If the child is born before the leave has started, payment starts on the next arkipäivä after the birth."
+        }
+      ]
+    },
+    {
+      "id": "perhevapaat.pregnancyAllowanceEligibility",
+      "label": { "nb": "Svangerskapspenger: krav til svangerskapets lengde", "en": "Pregnancy allowance: minimum pregnancy length" },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": 154,
+          "unit": "days",
+          "validFrom": "2026-01-01",
+          "validTo": null,
+          "sourceUrl": "https://www.kela.fi/raskausaikana",
+          "sourceQuote": "Voit saada raskausrahaa, jos olet lapsen synnyttävä vanhempi raskautesi on kestänyt vähintään 154 päivää.",
+          "checkedOn": "2026-12-24",
+          "note": "Calendar days of pregnancy. Only the birthing parent can receive raskausraha."
+        }
+      ]
+    },
+    {
+      "id": "perhevapaat.pregnancyAllowanceNotExtended",
+      "label": { "nb": "Svangerskapspenger forlenges ikke", "en": "Pregnancy allowance is not increased or extended (multiple birth, single parent)" },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": true,
+          "unit": "boolean",
+          "validFrom": "2026-01-01",
+          "validTo": null,
+          "sourceUrl": "https://www.kela.fi/raskausaikana",
+          "sourceQuote": "Raskausrahaa ei koroteta eikä siihen saa pidennystä, vaikka perheeseen syntyisi kerralla useampi lapsi tai synnyttävä vanhempi olisi yksinhuoltaja.",
+          "checkedOn": "2026-12-24"
+        }
+      ]
+    },
+    {
+      "id": "perhevapaat.parentalAllowanceDaysTotal",
+      "label": { "nb": "Foreldrepenger (vanhempainraha) totalt per barn", "en": "Parental allowance (vanhempainraha) days per child in total" },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": 320,
+          "unit": "days",
+          "validFrom": "2026-01-01",
+          "validTo": null,
+          "sourceUrl": "https://www.kela.fi/vanhempainvapaalla",
+          "sourceQuote": "Vanhempainrahaa maksetaan yhden lapsen perusteella yhteensä 320 arkipäivältä.",
+          "checkedOn": "2026-12-24",
+          "note": "Comes on top of the 40 raskausraha days for the birthing parent."
+        }
+      ]
+    },
+    {
+      "id": "perhevapaat.parentalAllowanceDaysPerParent",
+      "label": { "nb": "Foreldrepenger per forelder (kvote)", "en": "Parental allowance quota per parent" },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": 160,
+          "unit": "days",
+          "validFrom": "2026-01-01",
+          "validTo": null,
+          "sourceUrl": "https://www.kela.fi/vanhempainvapaalla",
+          "sourceQuote": "Jos lapsella on kaksi vanhempaa, kumpikin vanhempi saa vanhempainrahaa 160 arkipäivää.",
+          "checkedOn": "2026-12-24"
+        }
+      ]
+    },
+    {
+      "id": "perhevapaat.transferableDays",
+      "label": { "nb": "Dager som kan overføres", "en": "Days a parent may transfer to another carer" },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": 63,
+          "unit": "days",
+          "validFrom": "2026-01-01",
+          "validTo": null,
+          "sourceUrl": "https://www.kela.fi/vanhempainrahapaivien-luovuttaminen",
+          "sourceQuote": "Voit luovuttaa omasta 160 arkipäivästäsi enintään 63 arkipäivää henkilölle, joka vastaa lapsen hoidosta ja on hoidon vuoksi pois työstään. Voit luovuttaa päiviä lapsen toiselle vanhemmalle puolisollesi, joka ei ole lapsen vanhempi lapsen toisen vanhemman puolisolle muulle huoltajalle.",
+          "checkedOn": "2026-12-24",
+          "note": "Recipients: the other parent, own spouse who is not a parent, the other parent's spouse, or another guardian. The 63 days are a total even if given to several people."
+        }
+      ]
+    },
+    {
+      "id": "perhevapaat.transferWholeDaysOnly",
+      "label": { "nb": "Bare hele dager kan overføres", "en": "Only whole days can be transferred" },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": true,
+          "unit": "boolean",
+          "validFrom": "2026-01-01",
+          "validTo": null,
+          "sourceUrl": "https://www.kela.fi/vanhempainrahapaivien-luovuttaminen",
+          "sourceQuote": "Voit luovuttaa vain kokonaisia vanhempainrahapäiviä.",
+          "checkedOn": "2026-12-24"
+        }
+      ]
+    },
+    {
+      "id": "perhevapaat.simultaneousDays",
+      "label": { "nb": "Dager begge kan ta samtidig", "en": "Days both carers may be paid at the same time" },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": 18,
+          "unit": "days",
+          "validFrom": "2026-01-01",
+          "validTo": null,
+          "sourceUrl": "https://www.kela.fi/vanhempainvapaalla",
+          "sourceQuote": "Voit saada raskaus- tai vanhempainrahaa samaan aikaan toisen lapsen hoitoon osallistuvan henkilön kanssa enintään 18 arkipäivän ajan.",
+          "checkedOn": "2026-12-24",
+          "note": "If both parents receive partial parental allowance at the same time, the 18 joint days are not consumed (same page)."
+        }
+      ]
+    },
+    {
+      "id": "perhevapaat.singleParentDays",
+      "label": { "nb": "Enslig forelder: dager og overføring", "en": "Single parent: days and transferable days" },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": { "days": 320, "transferable": 126 },
+          "unit": "table",
+          "validFrom": "2026-01-01",
+          "validTo": null,
+          "sourceUrl": "https://www.kela.fi/vanhempainvapaalla",
+          "sourceQuote": "Yhden vanhemman perhe Voit käyttää yksin kaikki 320 vanhempainrahapäivää ja myös mahdolliset lisäpäivät, jotka olet saanut lapsen ennenaikaisen syntymän tai monikkoperheen perusteella. Näistä 320 päivästä voit luovuttaa enintään 126 vanhempainrahapäivää toiselle henkilölle.",
+          "checkedOn": "2026-12-24",
+          "note": "Applies when the other parent is not established, is not a guardian, is not insured in Finland or cannot care for the child because of long-term illness or disability (same page)."
+        }
+      ]
+    },
+    {
+      "id": "perhevapaat.multipleBirthExtraDays",
+      "label": { "nb": "Flerbarnsfødsel: ekstra dager per ekstra barn", "en": "Multiple birth: extra days per additional child" },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": { "extraDaysPerAdditionalChild": 84, "extraSimultaneousDaysPerAdditionalChild": 90, "extraTransferableDaysPerParentPerAdditionalChild": 42 },
+          "unit": "table",
+          "validFrom": "2026-01-01",
+          "validTo": null,
+          "sourceUrl": "https://www.kela.fi/vanhempainvapaalla",
+          "sourceQuote": "vanhempainrahaa maksetaan lisää 84 arkipäivää yhtä useampaa lasta kohti. Esimerkiksi kaksosista vanhempainrahaa maksetaan 404 (320 + 84) arkipäivältä ja kolmosista 488 (320 + 84 + 84) arkipäivältä. Vanhempainrahapäivät jakautuvat tasan molempien vanhempien kesken myös monikkoperheissä. [...] Yhdessä pidettäviä raskaus- tai vanhempainrahapäiviä on tavallisen 18 arkipäivän lisäksi 90 arkipäivää yhtä useampaa lasta kohti. [...] kaksosten vanhempi voi luovuttaa esimerkiksi toiselle vanhemmalle tai puolisolleen enintään 105 arkipäivää (63 + 42) ja kolmosten vanhempi 147 arkipäivää (63 + 42 + 42).",
+          "checkedOn": "2026-12-24",
+          "note": "Extra days are split equally (twins: 202 per parent, triplets: 244). The page says all extra days from a multiple birth may be transferred; the per-parent transferable total is 63 + 42 per additional child."
+        }
+      ]
+    },
+    {
+      "id": "perhevapaat.prematureBirthExtraDays",
+      "label": { "nb": "For tidlig fødsel: ekstra dager", "en": "Premature birth: extra days" },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": { "thresholdWorkingDaysBeforeDueDate": 30 },
+          "unit": "table",
+          "validFrom": "2026-01-01",
+          "validTo": null,
+          "sourceUrl": "https://www.kela.fi/vanhempainvapaalla",
+          "sourceQuote": "Jos lapsesi syntyy yli 30 arkipäivää ennen laskettua aikaa, vanhempainrahaa voi saada pidempään. Lisäpäivien määrä lasketaan sen mukaan, kuinka monta arkipäivää aikaisemmin kuin 30 arkipäivää ennen laskettua aikaa lapsi syntyi. Kumpikin vanhempi voi käyttää puolet näistä vanhempainrahan lisäpäivistä",
+          "checkedOn": "2026-12-24",
+          "note": "Extra days = arkipäivät between the birth and the day 30 arkipäivää before the due date (example on the page: born 42 arkipäivää early gives 12 extra days), split equally between the parents."
+        }
+      ]
+    },
+    {
+      "id": "perhevapaat.useByAge",
+      "label": { "nb": "Siste dag for foreldrepenger", "en": "Deadline: last possible parental allowance day" },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": 2,
+          "unit": "years",
+          "validFrom": "2026-01-01",
+          "validTo": null,
+          "sourceUrl": "https://www.kela.fi/vanhempainvapaalla",
+          "sourceQuote": "Sinulla on 2 vuotta aikaa käyttää vanhempainrahapäivät. Viimeinen mahdollinen vanhempainrahapäivä on lapsen 2-vuotissyntymäpäivä tai päivä, jolloin adoptiolapsen hoitoon ottamisesta on kulunut 2 vuotta.",
+          "checkedOn": "2026-12-24",
+          "note": "The last day is the child's 2nd birthday (adoption: 2 years after the child was taken into care)."
+        }
+      ]
+    },
+    {
+      "id": "perhevapaat.parentalAllowanceEarliestStart",
+      "label": { "nb": "Tidligste start for foreldrepenger", "en": "Earliest start of parental allowance" },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": { "birthingParent": "afterPregnancyAllowanceEnds", "otherParent": "childsBirthDate" },
+          "unit": "table",
+          "validFrom": "2026-01-01",
+          "validTo": null,
+          "sourceUrl": "https://www.kela.fi/vanhempainvapaalla",
+          "sourceQuote": "Synnyttävä vanhempi voi saada vanhempainrahaa raskausrahakauden päätyttyä. Lapsen toinen vanhempi voi saada vanhempainrahaa aikaisintaan lapsen syntymäpäivästä alkaen.",
+          "checkedOn": "2026-12-24"
+        }
+      ]
+    },
+    {
+      "id": "perhevapaat.flexibleUse",
+      "label": { "nb": "Fleksibelt uttak i perioder eller enkeltdager", "en": "Days may be used in short periods or single days" },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": true,
+          "unit": "boolean",
+          "validFrom": "2026-01-01",
+          "validTo": null,
+          "sourceUrl": "https://www.kela.fi/vanhempainvapaalla",
+          "sourceQuote": "Voit käyttää vanhempainrahaa joustavasti haluaminasi ajankohtina. Vanhempainrahaa voi saada lyhyissäkin jaksoissa tai jopa yksittäisinä päivinä.",
+          "checkedOn": "2026-12-24",
+          "note": "Kela pays for any period, but an employee needs the employer's agreement; see perhevapaat.employerPeriodLimit."
+        }
+      ]
+    },
+    {
+      "id": "perhevapaat.employerPeriodLimit",
+      "label": { "nb": "Arbeidsgiver kan begrense antall perioder", "en": "Employer may limit leave to periods" },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": { "maxPeriods": 4, "minPeriodWorkingDays": 12 },
+          "unit": "table",
+          "validFrom": "2026-01-01",
+          "validTo": null,
+          "sourceUrl": "https://www.kela.fi/vanhempainvapaalla",
+          "sourceQuote": "Työnantajallasi on oikeus rajoittaa vanhempainvapaajaksojen lukumäärä enintään 4 jaksoon, jotka ovat vähintään 12 arkipäivän pituisia, jollei muusta ole sovittu työn ehdoissa.",
+          "checkedOn": "2026-12-24",
+          "note": "An employee is entitled to take leave in at most 4 periods of at least 12 arkipäivää each; more or shorter periods need the employer's agreement."
+        }
+      ]
+    },
+    {
+      "id": "perhevapaat.partialParentalAllowance",
+      "label": { "nb": "Gradert foreldrepenger (osittainen vanhempainraha)", "en": "Partial parental allowance (osittainen vanhempainraha)" },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": { "maxWorkHoursPerDay": 5, "daysConsumedPerDay": 0.5, "amountFractionOfFull": 0.5, "requiresEmployerAgreement": true },
+          "unit": "table",
+          "validFrom": "2026-01-01",
+          "validTo": null,
+          "sourceUrl": "https://www.kela.fi/vanhempainvapaalla",
+          "sourceQuote": "Kun olet osittaisella vanhempainvapaalla yhden päivän, sinulta kuluu puolikas vanhempainrahapäivä. [...] Päivittäinen työaikasi voi olla enintään 5 tuntia päivässä. [...] Jos olet työsuhteessa ja haluat saada osittaista vanhempainrahaa, sinulla täytyy olla työnantajasi kanssa sopimus osa-aikatyöstä. [...] Osittaisen vanhempainrahan määrä on puolet",
+          "checkedOn": "2026-12-24",
+          "note": "Half the full daily amount; a child with an early-education place may attend during partial leave (same page)."
+        }
+      ]
+    },
+    {
+      "id": "perhevapaat.paymentWeekdays",
+      "label": { "nb": "Ukedager med utbetaling (arkipäivät)", "en": "Payment days (arkipäivät): Monday to Saturday" },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": [1, 2, 3, 4, 5, 6],
+          "unit": "list",
+          "validFrom": "2026-01-01",
+          "validTo": null,
+          "sourceUrl": "https://www.kela.fi/raskausaikana",
+          "sourceQuote": "Raskausrahaa maksetaan arkipäiviltä. Arkipäiviä ovat päivät maanantaista lauantaihin, jos ne eivät satu olemaan pyhäpäiviä.",
+          "checkedOn": "2026-12-24",
+          "note": "ISO weekdays 1-6. Public holidays falling Monday to Saturday (arkipyhät) are not payment days; see perhevapaat.publicHolidaysNotPaymentDays and holidays.json."
+        }
+      ]
+    },
+    {
+      "id": "perhevapaat.publicHolidaysNotPaymentDays",
+      "label": { "nb": "Helligdager på hverdager er ikke utbetalingsdager", "en": "Public holidays on Monday-Saturday (arkipyhät) are not payment days" },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": true,
+          "unit": "boolean",
+          "validFrom": "2026-01-01",
+          "validTo": null,
+          "sourceUrl": "https://www.kela.fi/vuositulot",
+          "sourceQuote": "Vuositulon perusteella maksettavia päivärahoja maksetaan 6 päivältä viikossa eli maanantaista lauantaihin lukuun ottamatta arkipyhiä. Arkipyhä on muulle viikonpäivälle kuin sunnuntaille sattuva pyhäpäivä.",
+          "checkedOn": "2026-12-24",
+          "note": "Applies to raskausraha and vanhempainraha (both are vuositulo-based päivärahat). Work on Sundays and arkipyhät does not consume parental days (kela.fi/vanhempainvapaalla)."
+        }
+      ]
+    },
+    {
+      "id": "perhevapaat.workOnNonPaymentDays",
+      "label": { "nb": "Arbeid på søndager og helligdager", "en": "Working on Sundays or arkipyhät does not affect the allowance" },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": true,
+          "unit": "boolean",
+          "validFrom": "2026-01-01",
+          "validTo": null,
+          "sourceUrl": "https://www.kela.fi/vanhempainvapaalla",
+          "sourceQuote": "Vanhempainrahaa ei makseta sellaisilta päiviltä, kun olet täysipäiväisesti töissä. Voit kuitenkin tehdä töitä sunnuntaisin tai arkipyhinä, sillä vanhempainrahaa maksetaan vain arkipäiviltä (ma-la).",
+          "checkedOn": "2026-12-24"
+        }
+      ]
+    },
+    {
+      "id": "perhevapaat.applicationDeadline",
+      "label": { "nb": "Søknadsfrist hos Kela", "en": "Application deadline at Kela" },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": { "pregnancyAllowanceMonthsAfterStart": 2, "parentalAllowanceMonthsAfterEachPeriodStart": 2 },
+          "unit": "table",
+          "validFrom": "2026-01-01",
+          "validTo": null,
+          "sourceUrl": "https://www.kela.fi/vanhempainvapaalla",
+          "sourceQuote": "Hae vanhempainrahaa viimeistään 2 kuukauden kuluessa kunkin vanhempainvapaajakson alkamisesta.",
+          "checkedOn": "2026-12-24",
+          "note": "For raskausraha: 'Hae tukea viimeistään 2 kuukauden kuluttua raskausvapaan alkamisesta.' (kela.fi/raskausaikana, checked in perhevapaat.pregnancyApplicationDeadline)."
+        }
+      ]
+    },
+    {
+      "id": "perhevapaat.pregnancyApplicationDeadline",
+      "label": { "nb": "Søknadsfrist svangerskapspenger", "en": "Pregnancy allowance application window" },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": 2,
+          "unit": "months",
+          "validFrom": "2026-01-01",
+          "validTo": null,
+          "sourceUrl": "https://www.kela.fi/raskausaikana",
+          "sourceQuote": "Voit hakea raskausrahaa, kun raskautesi on kestänyt vähintään 154 päivää ja olet saanut raskaustodistuksen. Hae tukea viimeistään 2 kuukauden kuluttua raskausvapaan alkamisesta.",
+          "checkedOn": "2026-12-24"
+        }
+      ]
+    },
+    {
+      "id": "perhevapaat.adoption",
+      "label": { "nb": "Adopsjon", "en": "Adoption: parental allowance and use-by" },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": { "totalDays": 320, "useWithinYearsOfTakeover": 2, "pregnancyAllowance": false },
+          "unit": "table",
+          "validFrom": "2026-01-01",
+          "validTo": null,
+          "sourceUrl": "https://tyosuojelu.fi/tyosuhde/muut-vapaat-tyosta/perhevapaat/raskaus-ja-vanhempainvapaa",
+          "sourceQuote": "Vanhempainrahaa maksetaan lapsen syntymän ja adoption perusteella yhteensä enintään 320 arkipäivältä. [...] Työntekijä voi käyttää vanhempainrahapäiviä siihen saakka, kunnes lapsi on täyttänyt kaksi vuotta tai adoptiolapsen hoitoonottamisesta on kulunut kaksi vuotta.",
+          "checkedOn": "2026-12-24",
+          "note": "Adoptive parents get the same 320 days counted from the takeover date. Raskausraha is only for the birthing parent (kela.fi/raskausaikana). Adoptiotuki (a one-off adoption grant) is not modelled here."
+        }
+      ]
+    },
+    {
+      "id": "perhevapaat.daycarePlaceKept",
+      "label": { "nb": "Barnehageplass beholdes under permisjon", "en": "Early-education place is kept during leave of up to 13 weeks" },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": 13,
+          "unit": "weeks",
+          "validFrom": "2026-01-01",
+          "validTo": null,
+          "sourceUrl": "https://www.kela.fi/vanhempainvapaalla",
+          "sourceQuote": "Jos haet vanhempainrahaa lapsesta, jolle on myönnetty varhaiskasvatuspaikka, lapsi ei voi olla hoidossa vanhempainvapaasi aikana. Lapsen oikeus samaan hoitopaikkaan säilyy vanhempainvapaasi ajan, jos yhtäjaksoinen poissaolo kestää enintään 13 viikkoa.",
+          "checkedOn": "2026-12-24"
+        }
+      ]
+    }
+  ]
+}

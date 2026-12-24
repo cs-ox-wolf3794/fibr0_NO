@@ -14,7 +14,7 @@ export const COUNTRY_CODES = Object.values(COUNTRIES).map((c) => c.code);
 export const rulesDir = (code) => join(RULES_ROOT, code);
 
 // Files in a country's rule folder that are not rule files (they have their own schema).
-export const NON_RULE_FILES = new Set(['sources.json', 'bounds.json']);
+export const NON_RULE_FILES = new Set(['sources.json', 'bounds.json', 'quoted-values.json']);
 
 // Official publishers each country's rule values may be sourced from.
 export const ALLOWED_HOSTS = {
@@ -25,6 +25,16 @@ export const ALLOWED_HOSTS = {
     'regjeringen.no': 'Regjeringen',
     'udir.no': 'Udir',
     'stortinget.no': 'Stortinget',
+  },
+  fi: {
+    'kela.fi': 'Kela',
+    'vero.fi': 'Vero',
+    'tyosuojelu.fi': 'Työsuojelu',
+    'stm.fi': 'STM',
+    'okm.fi': 'OKM',
+    'valtioneuvosto.fi': 'Valtioneuvosto',
+    'kuntaliitto.fi': 'Kuntaliitto',
+    'almanakka.helsinki.fi': 'Almanakka',
   },
 };
 

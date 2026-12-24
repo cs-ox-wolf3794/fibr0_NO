@@ -15,6 +15,7 @@ import { LANGUAGES } from '../../js/app/i18n.js';
 export const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)));
 export const GENERATED_DIR = 'js/generated';
 export const PRECACHE = `${GENERATED_DIR}/precache.js`;
+export const SCENARIO_SCHEMA = 'data/schema/scenario.schema.json';
 
 // What the site is made of: these files in the root, and everything with a served extension in
 // these folders. Tooling (scripts/, tests/, data/, plans/) is never part of the site.
@@ -62,6 +63,9 @@ export async function dataModules() {
     const dictionary = JSON.parse(await read(`data/i18n/${lang}.json`));
     out.set(`${GENERATED_DIR}/i18n-${lang}.js`, `${header(`data/i18n/${lang}.json`)}\nexport default ${JSON.stringify(dictionary, null, 2)};\n`);
   }
+  // The scenario format, so the browser checks files and share links against the same schema.
+  const scenario = JSON.parse(await read(SCENARIO_SCHEMA));
+  out.set(`${GENERATED_DIR}/scenario-schema.js`, `${header(SCENARIO_SCHEMA)}\nexport default ${JSON.stringify(scenario, null, 2)};\n`);
   return out;
 }
 

@@ -1,0 +1,262 @@
+{
+  "file": "tax",
+  "description": "Finnish personal income tax on earned income (ansiotulo) for a household estimate: state income tax scale, average municipal tax rate, employee social security contributions and the main automatic deductions. Kela parental allowances and home care allowance are taxable earned income; child benefit is tax-free. Church tax is not included (no official HTML source for the average rate).",
+  "rules": [
+    {
+      "id": "tax.benefitsAreEarnedIncome",
+      "label": { "nb": "Foreldrepenger er skattepliktig arbeidsinntekt", "en": "Parental allowances are taxable earned income (ansiotulo)" },
+      "appliesBy": "incomeYear",
+      "versions": [
+        {
+          "value": true,
+          "unit": "boolean",
+          "validFrom": null,
+          "validTo": null,
+          "sourceUrl": "https://www.vero.fi/henkiloasiakkaat/verokortti-ja-veroilmoitus/tulot/ansiotulot/",
+          "sourceQuote": "Ansiotuloa ovat muun muassa palkkatulo, eläketulo ja veronalaiset sosiaalietuudet, esimerkiksi työttömyys- ja vanhempainpäivärahat. Ansiotulot verotetaan valtionverotuksessa progressiivisen asteikon mukaan. Tämä tarkoittaa sitä, että tulojen noustessa myös veroprosenttisi nousee. Kunnallis- ja kirkollisverotuksessa ansiotulot verotetaan kunnallis- ja kirkollisveroprosenttien mukaisesti.",
+          "checkedOn": "2026-12-24"
+        }
+      ]
+    },
+    {
+      "id": "tax.stateIncomeTaxScale",
+      "label": { "nb": "Statlig inntektsskatteskala", "en": "State income tax scale (valtion tuloveroasteikko)" },
+      "appliesBy": "incomeYear",
+      "versions": [
+        {
+          "value": [
+            { "from": 0, "to": 22000, "taxAtLowerLimit": 0, "ratePercent": 12.64 },
+            { "from": 22000, "to": 32600, "taxAtLowerLimit": 2780.8, "ratePercent": 19 },
+            { "from": 32600, "to": 40100, "taxAtLowerLimit": 4794.8, "ratePercent": 30.25 },
+            { "from": 40100, "to": 52100, "taxAtLowerLimit": 7063.55, "ratePercent": 33.25 },
+            { "from": 52100, "to": null, "taxAtLowerLimit": 11053.55, "ratePercent": 37.5 }
+          ],
+          "unit": "table",
+          "validFrom": "2026-01-01",
+          "validTo": "2026-12-31",
+          "status": "proposed",
+          "sourceUrl": "https://valtioneuvosto.fi/-/10623/valtion-talousarvioesitys-vuoden-2026-veromuutokset-kootusti",
+          "sourceQuote": "Valtion tuloveroasteikko vuonna 2026 Verotettava ansiotulo, euroa Vero alarajan kohdalla, euroa Vero alarajan ylittävästä tulon osasta, % 0-22 000 0,00 12,64 22 000-32 600 2 780,80 19,00 32 600-40 100 4 794,80 30,25 40 100-52 100 7 063,55 33,25 52100- 11 053,55 37,50",
+          "checkedOn": "2026-12-24",
+          "note": "Taxable earned income in state taxation, EUR/year. Tax = taxAtLowerLimit + ratePercent x (income - from). Source is the government's 2026 budget proposal; vero.fi now only shows the 2027 scale. Marked 'proposed' because the cited page is the proposal."
+        },
+        {
+          "value": [
+            { "from": 0, "to": 22700, "taxAtLowerLimit": 0, "ratePercent": 12.64 },
+            { "from": 22700, "to": 33600, "taxAtLowerLimit": 2869.28, "ratePercent": 19 },
+            { "from": 33600, "to": 41400, "taxAtLowerLimit": 4940.28, "ratePercent": 30.25 },
+            { "from": 41400, "to": 53800, "taxAtLowerLimit": 7299.78, "ratePercent": 33.25 },
+            { "from": 53800, "to": null, "taxAtLowerLimit": 11422.78, "ratePercent": 37.5 }
+          ],
+          "unit": "table",
+          "validFrom": "2027-01-01",
+          "validTo": "2027-12-31",
+          "sourceUrl": "https://www.vero.fi/henkiloasiakkaat/verokortti-ja-veroilmoitus/tulot/ansiotulot/",
+          "sourceQuote": "Valtion tuloveroasteikko 2027 Vuodelta 2027 toimitettavassa verotuksessa määrätään tuloverolain (1535/1992) perusteella valtiolle ansiotulosta suoritettava tulovero progressiivisen tuloveroasteikon mukaan seuraavasti: Verotettava ansiotulo, euroa Vero alarajan kohdalla, euroa Vero alarajan ylittävästä tulon osasta, % 0-22 700 0,00 12,64 22 700-33 600 2 869,28 19,00 33 600-41 400 4 940,28 30,25 41 400-53 800 7 299,78 33,25 53 800- 11 422,78 37,50",
+          "checkedOn": "2026-12-24"
+        }
+      ]
+    },
+    {
+      "id": "tax.averageMunicipalTaxRate",
+      "label": { "nb": "Gjennomsnittlig kommuneskatt", "en": "Average municipal income tax rate (mainland Finland, weighted)" },
+      "appliesBy": "incomeYear",
+      "versions": [
+        {
+          "value": 7.57,
+          "unit": "percent",
+          "validFrom": "2026-01-01",
+          "validTo": "2026-12-31",
+          "sourceUrl": "https://www.kuntaliitto.fi/talous-ja-elinvoima/verotus/kuntien-veroprosentit",
+          "sourceQuote": "Manner-Suomen verotuloilla painotettu keskimääräinen kunnallisveroprosentti nousi 0,04 prosenttiyksikköä, yltäen 7,57 prosenttiin vuonna 2026.",
+          "checkedOn": "2026-12-24",
+          "note": "Default only; the user's own municipality rate should be used when known. Applied to taxable income in municipal taxation."
+        },
+        {
+          "value": 7.59,
+          "unit": "percent",
+          "validFrom": "2027-01-01",
+          "validTo": "2027-12-31",
+          "sourceUrl": "https://www.kuntaliitto.fi/tiedotteet/2026/kunnallisveroprosentti-nousee-365-000-suomalaisella-datakeskus-ja-vihrean-siirtyman",
+          "sourceQuote": "Manner-Suomen verotuloilla painotettu keskimääräinen kunnallisveroprosentti nousi 0,02 prosenttiyksikköä, yltäen 7,59 prosenttiin vuonna 2027.",
+          "checkedOn": "2026-12-24",
+          "note": "vero.fi gives 7,6 % as the flat municipal tax for non-residents in 2027 (veroperusteet page); that is a different figure."
+        }
+      ]
+    },
+    {
+      "id": "tax.healthCareContribution",
+      "label": { "nb": "Sykepleieavgift (sairaanhoitomaksu)", "en": "Medical care contribution (sairaanhoitomaksu)" },
+      "appliesBy": "incomeYear",
+      "versions": [
+        {
+          "value": { "wageAndWorkIncomePercent": 1.1, "pensionAndBenefitIncomePercent": 1.49 },
+          "unit": "table",
+          "validFrom": "2026-01-01",
+          "validTo": "2026-12-31",
+          "sourceUrl": "https://stm.fi/-/sairausvakuutusmaksut-nousevat-hieman-vuonna-2026",
+          "sourceQuote": "Vakuutettujen sairaanhoitomaksu on 1,10 prosenttia kunnallisverotuksessa verotettavasta ansiotulosta vuonna 2026. [...] Verotettavista eläke- ja etuustuloista perittävä maksu on 1,49 prosenttia",
+          "checkedOn": "2026-12-24",
+          "note": "Percent of taxable earned income in municipal taxation; benefits (for example vanhempainraha, kotihoidon tuki) use the higher rate."
+        },
+        {
+          "value": { "wageAndWorkIncomePercent": 1.11, "pensionAndBenefitIncomePercent": 1.5 },
+          "unit": "table",
+          "validFrom": "2027-01-01",
+          "validTo": "2027-12-31",
+          "sourceUrl": "https://www.vero.fi/henkiloasiakkaat/verokortti-ja-veroilmoitus/verokortti/veroprosentti-ja-tuloraja/veroperusteet/",
+          "sourceQuote": "Sairaanhoitomaksu palkka- ja työtulosta 1,11 % eläkkeestä ja etuudesta sekä muista tuloista 1,50 %",
+          "checkedOn": "2026-12-24"
+        }
+      ]
+    },
+    {
+      "id": "tax.dailyAllowanceContribution",
+      "label": { "nb": "Dagpengeavgift (päivärahamaksu)", "en": "Health insurance daily allowance contribution (päivärahamaksu), employees" },
+      "appliesBy": "incomeYear",
+      "versions": [
+        {
+          "value": { "ratePercent": 0.88, "annualIncomeThreshold": 17255 },
+          "unit": "table",
+          "validFrom": "2026-01-01",
+          "validTo": "2026-12-31",
+          "sourceUrl": "https://stm.fi/-/sairausvakuutusmaksut-nousevat-hieman-vuonna-2026",
+          "sourceQuote": "Palkansaajien ja yrittäjien päivärahamaksu on 0,88 prosenttia palkka- ja yrittäjätulosta, jos vuotuisen palkka- ja yrittäjätulon yhteismäärä on vähintään 17 255 euroa.",
+          "checkedOn": "2026-12-24",
+          "note": "Charged on wages only (not on benefits); 0 % if annual wage and self-employment income is below the threshold."
+        },
+        {
+          "value": { "ratePercent": 0.82, "annualIncomeThreshold": 17870 },
+          "unit": "table",
+          "validFrom": "2027-01-01",
+          "validTo": "2027-12-31",
+          "sourceUrl": "https://www.vero.fi/henkiloasiakkaat/verokortti-ja-veroilmoitus/verokortti/veroprosentti-ja-tuloraja/veroperusteet/",
+          "sourceQuote": "Päivärahamaksu (16-67-vuotiailta) 0,00 % palkansaajalta, jonka vuositulo on alle 17 870 euroa 0,82 %, palkansaajalta, jonka vuositulo on 17 870 euroa tai enemmän",
+          "checkedOn": "2026-12-24",
+          "note": "Ages 16-67. Self-employed rates differ (1,01 %) and are not modelled."
+        }
+      ]
+    },
+    {
+      "id": "tax.employeePensionContribution",
+      "label": { "nb": "Arbeidstakers pensjonsavgift (työeläkemaksu)", "en": "Employee earnings-related pension contribution (työeläkemaksu)" },
+      "appliesBy": "incomeYear",
+      "versions": [
+        {
+          "value": 7.3,
+          "unit": "percent",
+          "validFrom": "2026-01-01",
+          "validTo": "2026-12-31",
+          "sourceUrl": "https://stm.fi/-/tyoelakevakuutusmaksut-vuodelle-2026-on-vahvistettu",
+          "sourceQuote": "Työntekijöiden eläkevakuutusmaksu on ensi vuonna 7,3 prosenttia. Työnantajan keskimääräinen maksu vuonna 2026 on 17,1 prosenttia.",
+          "checkedOn": "2026-12-24",
+          "note": "Percent of wages; not charged on Kela benefits. The source gives one rate; any age-based variation is not stated there and is not modelled."
+        },
+        {
+          "value": 7.3,
+          "unit": "percent",
+          "validFrom": "2027-01-01",
+          "validTo": "2027-12-31",
+          "sourceUrl": "https://stm.fi/-/tyoelakevakuutusmaksut-pysyvat-samoina-vuonna-2027",
+          "sourceQuote": "Työntekijöiden eläkevakuutusmaksu on ensi vuonna 7,3 prosenttia. Työnantajan keskimääräinen maksu vuonna 2027 on 17,1 prosenttia.",
+          "checkedOn": "2026-12-24"
+        }
+      ]
+    },
+    {
+      "id": "tax.employeeUnemploymentContribution",
+      "label": { "nb": "Arbeidstakers arbeidsledighetsavgift", "en": "Employee unemployment insurance contribution (työttömyysvakuutusmaksu)" },
+      "appliesBy": "incomeYear",
+      "versions": [
+        {
+          "value": 0.89,
+          "unit": "percent",
+          "validFrom": "2026-01-01",
+          "validTo": "2026-12-31",
+          "sourceUrl": "https://stm.fi/-/tyottomyysvakuutusmaksut-laskevat-vuonna-2027",
+          "sourceQuote": "Palkansaajan työttömyysvakuutusmaksu laskee nykyisestä 0,89 prosentista 0,74 prosenttiin palkasta.",
+          "checkedOn": "2026-12-24",
+          "note": "The 2026 rate is the 'current' rate stated in this December 2026 release. Percent of wages."
+        },
+        {
+          "value": 0.74,
+          "unit": "percent",
+          "validFrom": "2027-01-01",
+          "validTo": "2027-12-31",
+          "sourceUrl": "https://stm.fi/-/tyottomyysvakuutusmaksut-laskevat-vuonna-2027",
+          "sourceQuote": "Palkansaajan työttömyysvakuutusmaksu laskee nykyisestä 0,89 prosentista 0,74 prosenttiin palkasta.",
+          "checkedOn": "2026-12-24"
+        }
+      ]
+    },
+    {
+      "id": "tax.earnedIncomeTaxCredit",
+      "label": { "nb": "Arbeidsinntektsfradrag (työtulovähennys)", "en": "Earned income tax credit (työtulovähennys)" },
+      "appliesBy": "incomeYear",
+      "versions": [
+        {
+          "value": { "ratePercent": 18, "max": 3430, "phaseOutFrom": 35000, "phaseOutTo": 50550, "phaseOutRatePercent": 2, "perChildIncrease": 105, "singleParentChildIncreaseMultiplier": 2 },
+          "unit": "table",
+          "validFrom": "2026-01-01",
+          "validTo": "2026-12-31",
+          "sourceUrl": "https://www.vero.fi/henkiloasiakkaat/vahennykset/mita-voi-vahentaa/verohallinto-laskee-nama-vahennykset-automaattisesti/",
+          "sourceQuote": "Vähennyksen määrä vuonna 2026: Työtulovähennys on enintään 3 430 euroa. [...] Vähennys on 18 % vähennykseen oikeuttavien tulojen määrästä. Vähennyksen määrää pienennetään 2,00 %:lla puhtaan ansiotulon 35 000 euroa ylittävältä osalta aina 50 550 euroon saakka. Jokaisesta huollettavana olevasta alaikäisestä lapsesta myönnetään 105 euron korotus työtulovähennyksen enimmäismäärään. Yksinhuoltajalle korotus myönnetään kaksinkertaisena.",
+          "checkedOn": "2026-12-24",
+          "note": "A credit against tax (state tax first, then municipal, church and medical care contribution). Based on wage and work income; the age-65 maximum is not modelled."
+        },
+        {
+          "value": { "ratePercent": 18, "max": 3660, "phaseOutFrom": 38000, "phaseOutTo": 58250, "phaseOutRatePercent": 2, "perChildIncrease": 105, "singleParentChildIncreaseMultiplier": 2 },
+          "unit": "table",
+          "validFrom": "2027-01-01",
+          "validTo": "2027-12-31",
+          "sourceUrl": "https://www.vero.fi/henkiloasiakkaat/vahennykset/mita-voi-vahentaa/verohallinto-laskee-nama-vahennykset-automaattisesti/",
+          "sourceQuote": "Vähennyksen määrä vuonna 2027: Työtulovähennys on enintään 3 660 euroa. [...] Vähennys on 18 % vähennykseen oikeuttavien tulojen määrästä. Vähennyksen määrää pienennetään 2,00 %:lla puhtaan ansiotulon 38 000 euroa ylittävältä osalta aina 58 250 euroon saakka. Jokaisesta huollettavana olevasta alaikäisestä lapsesta myönnetään 105 euron korotus työtulovähennyksen enimmäismäärään. Yksinhuoltajalle korotus myönnetään kaksinkertaisena.",
+          "checkedOn": "2026-12-24"
+        }
+      ]
+    },
+    {
+      "id": "tax.basicDeduction",
+      "label": { "nb": "Grunnfradrag (perusvähennys)", "en": "Basic deduction (perusvähennys)" },
+      "appliesBy": "incomeYear",
+      "versions": [
+        {
+          "value": { "max": 4265, "reductionPercent": 18, "zeroAbove": 27959 },
+          "unit": "table",
+          "validFrom": "2026-01-01",
+          "validTo": "2026-12-31",
+          "sourceUrl": "https://www.vero.fi/henkiloasiakkaat/vahennykset/mita-voi-vahentaa/verohallinto-laskee-nama-vahennykset-automaattisesti/",
+          "sourceQuote": "Vähennyksen määrä vuonna 2026: Vähennys on enintään 4 265 euroa. Jos puhdas ansiotulo on yli 4 265 euroa valtion- ja kunnallisverotuksessa tehtävien vähennysten jälkeen, vähennystä pienennetään 18 %:lla ylimenevän tulon määrästä. Perusvähennystä ei voi saada osittaisenakaan, jos puhdas ansiotulo on edellä mainittujen vähennysten jälkeen yli 27 959 euroa.",
+          "checkedOn": "2026-12-24",
+          "note": "Deducted from net earned income in municipal taxation (the page says state and municipal); reduces taxable income, not tax."
+        },
+        {
+          "value": { "max": 4400, "reductionPercent": 18, "zeroAbove": 28844 },
+          "unit": "table",
+          "validFrom": "2027-01-01",
+          "validTo": "2027-12-31",
+          "sourceUrl": "https://www.vero.fi/henkiloasiakkaat/vahennykset/mita-voi-vahentaa/verohallinto-laskee-nama-vahennykset-automaattisesti/",
+          "sourceQuote": "Vähennyksen määrä vuonna 2027: Vähennys on enintään 4 400 euroa. Jos puhdas ansiotulo on yli 4 400 euroa valtion- ja kunnallisverotuksessa tehtävien vähennysten jälkeen, vähennystä pienennetään 18 %:lla ylimenevän tulon määrästä. Perusvähennystä ei voi saada osittaisenakaan, jos puhdas ansiotulo on edellä mainittujen vähennysten jälkeen yli 28 844 euroa.",
+          "checkedOn": "2026-12-24"
+        }
+      ]
+    },
+    {
+      "id": "tax.incomeAcquisitionDeduction",
+      "label": { "nb": "Fradrag for inntektservervelseskostnader", "en": "Automatic deduction for income-acquisition costs (tulonhankkimisvähennys)" },
+      "appliesBy": "incomeYear",
+      "versions": [
+        {
+          "value": 750,
+          "unit": "EUR/year",
+          "validFrom": "2026-01-01",
+          "validTo": "2027-12-31",
+          "sourceUrl": "https://www.vero.fi/henkiloasiakkaat/vahennykset/mita-voi-vahentaa/verohallinto-laskee-nama-vahennykset-automaattisesti/",
+          "sourceQuote": "Saat tulonhankkimisvähennyksen automaattisesti, jos saat palkkatuloa. Vähennyksen määrä on 750 euroa. Vähennys ei voi kuitenkaan olla suurempi kuin palkkatulosi määrä. Tulonhankkimisvähennys tehdään palkkatulosta valtion- ja kunnallisverotuksessa.",
+          "checkedOn": "2026-12-24",
+          "note": "The page states no year; recorded for 2026-2027, the years the page covers."
+        }
+      ]
+    }
+  ]
+}

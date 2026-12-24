@@ -1,0 +1,224 @@
+{
+  "file": "kotihoidontuki",
+  "description": "Finnish child home care allowance (kotihoidon tuki), flexible care allowance (joustava hoitoraha) and partial care allowance (osittainen hoitoraha) paid by Kela: amounts, the income-tested care supplement (hoitolisä), eligibility and the interplay with parental allowance and municipal early childhood education. Municipal supplements (kuntalisä) are not included.",
+  "rules": [
+    {
+      "id": "kotihoidontuki.eligibility",
+      "label": { "nb": "Kontantstøtte (kotihoidon tuki): vilkår", "en": "Home care allowance eligibility: child age and no municipal daycare place" },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": { "fromChildAgeWorkingDays": 160, "untilChildAgeYears": 3, "noMunicipalDaycarePlace": true },
+          "unit": "table",
+          "validFrom": "2026-01-01",
+          "validTo": null,
+          "sourceUrl": "https://www.kela.fi/kotihoidontuki",
+          "sourceQuote": "Lapsesi on yli 6 kuukautta (syntymästä 160 arkipäivää) ja alle 3-vuotias. Lapsellasi ei ole kunnallista varhaiskasvatuspaikkaa.",
+          "checkedOn": "2026-12-24",
+          "note": "The age condition applies to the child the allowance is paid for; siblings under school age give a supplement (kotihoidontuki.careAllowanceAmounts)."
+        }
+      ]
+    },
+    {
+      "id": "kotihoidontuki.conditions2027",
+      "label": { "nb": "Nye vilkår fra 1.1.2027", "en": "New conditions from 1.1.2027: 3 years' residence and own care" },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": { "minimumResidenceYears": 3, "parentMustCareForChildThemself": true, "periodsStartedBeforeContinueUnderOldRules": true },
+          "unit": "table",
+          "validFrom": "2027-01-01",
+          "validTo": null,
+          "sourceUrl": "https://www.kela.fi/ajankohtaista/kotihoidon-tuen-ehdot-muuttuvat-1.1.2027",
+          "sourceQuote": "Jatkossa kotihoidon tuen saaminen edellyttää vähintään 3 vuoden asumista joko Suomessa tai EU- tai Eta-maissa. Lisäksi tukea voi saada vain vanhempi, joka itse hoitaa lastaan. [...] Uudet ehdot tulevat voimaan 1.1.2027. [...] Ennen 1.1.2027 alkaneet kotihoidon tuen jaksot maksetaan loppuun aiempien ehtojen mukaisesti.",
+          "checkedOn": "2026-12-24",
+          "note": "From 2027 the allowance can no longer be used to pay another carer (for example a private carer) instead of a parent caring for the child at home."
+        }
+      ]
+    },
+    {
+      "id": "kotihoidontuki.careAllowanceAmounts",
+      "label": { "nb": "Kontantstøtte: grunnbeløp og søskentillegg", "en": "Care allowance (hoitoraha) and sibling supplements" },
+      "appliesBy": "incomeYear",
+      "versions": [
+        {
+          "value": { "firstChildUnder3": 377.68, "eachOtherChildUnder3": 113.07, "eachOtherChildOver3UnderSchoolAge": 72.66, "careSupplementMax": 202.12 },
+          "unit": "table",
+          "validFrom": "2026-01-01",
+          "validTo": "2026-12-31",
+          "sourceUrl": "https://www.kela.fi/kotihoidontuki",
+          "sourceQuote": "Hoitorahan määrä yhdestä alle 3-vuotiaasta 377,68 e/kk Jokaisesta muusta perheen alle 3-vuotiaasta lapsesta 113,07 e/kk Jokaisesta muusta perheen yli 3-vuotiaasta mutta alle kouluikäisestä lapsesta 72,66 e/kk Hoitolisää maksetaan vain yhdestä lapsesta, ja se on enintään 202,12 e/kk",
+          "checkedOn": "2026-12-24",
+          "note": "EUR/month. The care supplement (hoitolisä) is paid for one child only and is income-tested (kotihoidontuki.careSupplementIncomeTest). Taxable."
+        },
+        {
+          "value": { "firstChildUnder3": 377.68, "eachOtherChildUnder3": 113.07, "eachOtherChildOver3UnderSchoolAge": 72.66, "careSupplementMax": 202.12 },
+          "unit": "table",
+          "validFrom": "2027-01-01",
+          "validTo": "2027-12-31",
+          "sourceUrl": "https://www.kela.fi/ajankohtaista/muutoksia-kelan-etuuksiin-vuonna-2027",
+          "sourceQuote": "Myös lastenhoidon tukien euromäärät pysyvät ennallaan indeksijäädytyksen takia.",
+          "checkedOn": "2026-12-24",
+          "note": "Kela: childcare-support amounts are frozen for 2027, so the 2026 values carry over."
+        }
+      ]
+    },
+    {
+      "id": "kotihoidontuki.careSupplementIncomeTest",
+      "label": { "nb": "Inntektsprøvd tillegg (hoitolisä)", "en": "Income-tested care supplement (hoitolisä) by family size" },
+      "appliesBy": "incomeYear",
+      "versions": [
+        {
+          "value": [
+            { "familySize": 2, "fullSupplementUpToGrossMonthly": 1160, "reductionPercent": 11.5, "noSupplementFromGrossMonthly": 2917.53 },
+            { "familySize": 3, "fullSupplementUpToGrossMonthly": 1430, "reductionPercent": 9.4, "noSupplementFromGrossMonthly": 3580.16 },
+            { "familySize": 4, "fullSupplementUpToGrossMonthly": 1700, "reductionPercent": 7.9, "noSupplementFromGrossMonthly": 4258.42 }
+          ],
+          "unit": "table",
+          "validFrom": "2026-01-01",
+          "validTo": "2026-12-31",
+          "sourceUrl": "https://www.kela.fi/kotihoidontuki",
+          "sourceQuote": "Hoitolisän määrä Perheen koko (henkilöä) Bruttotulot, joilla saa täyden hoitolisän Vähennys-prosentti Bruttotulot, joilla ei saa hoitolisää 2 1 160 e/kk 11,5 % 2 917,53 e/kk 3 1 430 e/kk 9,4 % 3 580,16 e/kk 4 tai enemmän 1 700 e/kk 7,9 % 4 258,42 e/kk [...] Perheen kokoon lasketaan mukaan enintään 4 henkilöä: 2 aikuista ja enintään 2 alle kouluikäistä lasta.",
+          "checkedOn": "2026-12-24",
+          "note": "Supplement = 202,12 - reductionPercent x (family gross monthly income - fullSupplementUpTo); family size is capped at 4 (the last row is '4 or more')."
+        },
+        {
+          "value": [
+            { "familySize": 2, "fullSupplementUpToGrossMonthly": 1160, "reductionPercent": 11.5, "noSupplementFromGrossMonthly": 2917.53 },
+            { "familySize": 3, "fullSupplementUpToGrossMonthly": 1430, "reductionPercent": 9.4, "noSupplementFromGrossMonthly": 3580.16 },
+            { "familySize": 4, "fullSupplementUpToGrossMonthly": 1700, "reductionPercent": 7.9, "noSupplementFromGrossMonthly": 4258.42 }
+          ],
+          "unit": "table",
+          "validFrom": "2027-01-01",
+          "validTo": "2027-12-31",
+          "sourceUrl": "https://www.kela.fi/ajankohtaista/muutoksia-kelan-etuuksiin-vuonna-2027",
+          "sourceQuote": "Myös lastenhoidon tukien euromäärät pysyvät ennallaan indeksijäädytyksen takia.",
+          "checkedOn": "2026-12-24",
+          "note": "Assumes the income limits are among the frozen euro amounts; Kela's news only says the euro amounts stay unchanged."
+        }
+      ]
+    },
+    {
+      "id": "kotihoidontuki.minimumPeriod",
+      "label": { "nb": "Minste periode", "en": "Home care allowance is not paid for less than a month" },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": 1,
+          "unit": "months",
+          "validFrom": "2026-01-01",
+          "validTo": null,
+          "sourceUrl": "https://www.kela.fi/kotihoidontuki",
+          "sourceQuote": "Kotihoidon tukea ei makseta kuukautta lyhyemmältä ajalta.",
+          "checkedOn": "2026-12-24"
+        }
+      ]
+    },
+    {
+      "id": "kotihoidontuki.notWithParentalAllowance",
+      "label": { "nb": "Ikke samtidig med foreldrepenger for samme barn", "en": "Not paid for the same child and time as parental allowance" },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": true,
+          "unit": "boolean",
+          "validFrom": "2026-01-01",
+          "validTo": null,
+          "sourceUrl": "https://www.kela.fi/vanhempainvapaalla",
+          "sourceQuote": "Samasta lapsesta ei voi saada samalta ajalta sekä vanhempainrahaa että kotihoidon tukea. Jos haet vanhempainrahaa jaksoissa, huomioi, ettei kotihoidon tukea makseta kuukautta lyhyemmältä yhtäjaksoiselta ajalta. Jos vanhempainrahajaksojen väliin jää alle kuukausi, tältä ajalta ei voi saada kotihoidon tukea.",
+          "checkedOn": "2026-12-24"
+        }
+      ]
+    },
+    {
+      "id": "kotihoidontuki.taxable",
+      "label": { "nb": "Kontantstøtte er skattepliktig", "en": "Home care allowance is taxable" },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": true,
+          "unit": "boolean",
+          "validFrom": "2026-01-01",
+          "validTo": null,
+          "sourceUrl": "https://www.kela.fi/verotus",
+          "sourceQuote": "Kotihoidon tuen veroprosentti on yleensä sama kuin palkkasi veroprosentti. Jos kuitenkin palkkasi veroprosentti on alle 25, kotihoidon tuesta menee veroa 25 %.",
+          "checkedOn": "2026-12-24"
+        }
+      ]
+    },
+    {
+      "id": "kotihoidontuki.flexibleCareAllowance",
+      "label": { "nb": "Fleksibel omsorgsstønad (joustava hoitoraha)", "en": "Flexible care allowance (joustava hoitoraha) by weekly working hours" },
+      "appliesBy": "incomeYear",
+      "versions": [
+        {
+          "value": [
+            { "weeklyHoursFrom": 1, "weeklyHoursTo": 22.5, "maxPercentOfFullTime": 60, "amount": 269.24 },
+            { "weeklyHoursFrom": 22.5, "weeklyHoursTo": 30, "maxPercentOfFullTime": 80, "amount": 179.49 }
+          ],
+          "unit": "table",
+          "validFrom": "2026-01-01",
+          "validTo": "2026-12-31",
+          "sourceUrl": "https://www.kela.fi/joustava-hoitoraha",
+          "sourceQuote": "Voit saada suurempaa joustavaa hoitorahaa, jos työaikasi on vähintään kuukauden ajan 1-22,5 tuntia viikossa tai enintään 60 % normaalista kokopäivätyön viikoittaisesta työajasta. Suurempi joustava hoitoraha on 269,24 e/kk Voit saada pienempää joustavaa hoitorahaa, jos työaikasi on yli 22,5 mutta enintään 30 tuntia viikossa tai yli 60 % mutta enintään 80 % normaalin kokopäivätyön viikoittaisesta työajasta. Pienempi joustava hoitoraha on 179,49 e/kk",
+          "checkedOn": "2026-12-24",
+          "note": "EUR/month, child under 3, parent works 1-30 h/week. Paid from birth but not at the same time as the same parent's raskaus- or vanhempainraha; can be paid even if the child has a municipal or private early-education place; one child at a time per parent."
+        },
+        {
+          "value": [
+            { "weeklyHoursFrom": 1, "weeklyHoursTo": 22.5, "maxPercentOfFullTime": 60, "amount": 269.24 },
+            { "weeklyHoursFrom": 22.5, "weeklyHoursTo": 30, "maxPercentOfFullTime": 80, "amount": 179.49 }
+          ],
+          "unit": "table",
+          "validFrom": "2027-01-01",
+          "validTo": "2027-12-31",
+          "sourceUrl": "https://www.kela.fi/ajankohtaista/muutoksia-kelan-etuuksiin-vuonna-2027",
+          "sourceQuote": "Myös lastenhoidon tukien euromäärät pysyvät ennallaan indeksijäädytyksen takia.",
+          "checkedOn": "2026-12-24"
+        }
+      ]
+    },
+    {
+      "id": "kotihoidontuki.flexibleCareConditions",
+      "label": { "nb": "Fleksibel omsorgsstønad: vilkår", "en": "Flexible care allowance conditions" },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": { "childUnderYears": 3, "notWithOwnParentalAllowance": true, "allowedWithDaycarePlace": true, "oneChildAtATimePerParent": true },
+          "unit": "table",
+          "validFrom": "2026-01-01",
+          "validTo": null,
+          "sourceUrl": "https://www.kela.fi/joustava-hoitoraha",
+          "sourceQuote": "Voit saada Kelasta joustavaa hoitorahaa, jos teet töitä 1-30 tuntia viikossa ja muun ajan hoidat alle 3-vuotiasta lastasi. [...] Joustavaa hoitorahaa voi saada, vaikka lapsella olisi kunnallinen tai yksityinen varhaiskasvatuspaikka. [...] Voit saada joustavaa hoitorahaa vain yhdestä lapsesta kerrallaan. [...] Voit saada joustavaa hoitorahaa lapsen syntymästä alkaen. Et voi kuitenkaan saada joustavaa hoitorahaa samaan aikaan kun saat raskaus- tai vanhempainrahaa. Joustavaa hoitorahaa voidaan maksaa, kunnes lapsi täyttää 3 vuotta. Voit saada joustavaa hoitorahaa, vaikka toinen vanhempi saisi samaan aikaan vanhempainpäivärahaa samasta lapsesta.",
+          "checkedOn": "2026-12-24"
+        }
+      ]
+    },
+    {
+      "id": "kotihoidontuki.partialCareAllowance",
+      "label": { "nb": "Delvis omsorgsstønad (osittainen hoitoraha)", "en": "Partial care allowance (osittainen hoitoraha), child in grade 1-2" },
+      "appliesBy": "incomeYear",
+      "versions": [
+        {
+          "value": 108.15,
+          "unit": "EUR/month",
+          "validFrom": "2026-01-01",
+          "validTo": "2026-12-31",
+          "sourceUrl": "https://www.kela.fi/osittainen-hoitoraha",
+          "sourceQuote": "Voit saada osittaista hoitorahaa, jos työaikasi on lapsen hoidon vuoksi 1-30 tuntia viikossa. [...] Osittainen hoitoraha on 108,15 e/kk [...] Hoitorahaa voidaan maksaa 1.8. alkaen sinä vuonna, kun lapsi aloittaa koulun. Voit saada osittaista hoitorahaa, kunnes lapsen 2. kouluvuosi päättyy (31.7.).",
+          "checkedOn": "2026-12-24",
+          "note": "Not payable at the same time as own raskaus- or vanhempainraha, kotihoidon tuki for own care, or joustava hoitoraha (same page)."
+        },
+        {
+          "value": 108.15,
+          "unit": "EUR/month",
+          "validFrom": "2027-01-01",
+          "validTo": "2027-12-31",
+          "sourceUrl": "https://www.kela.fi/ajankohtaista/muutoksia-kelan-etuuksiin-vuonna-2027",
+          "sourceQuote": "Myös lastenhoidon tukien euromäärät pysyvät ennallaan indeksijäädytyksen takia.",
+          "checkedOn": "2026-12-24"
+        }
+      ]
+    }
+  ]
+}

@@ -5,7 +5,7 @@ import { kr, num, signedKr, num1, weeks, date, currencySymbol } from '../format.
 import { state, save, session } from '../store.js';
 import { packOf } from '../engine.js';
 import { button, linkButton, amount, notice, sourceLinks, openSheet } from '../components/controls.js';
-import { currentComputation, ruleLabeller, notNavNotice, needsAnswers, ownerLabel, parentDaysAtHome, ordinarySalary, monthsIn, netDifference, yearlyMoney, windowWeeks, yearsCovering, payOver, moneyTable, incomeUntilKindergarten } from './shared.js';
+import { currentComputation, ruleLabeller, notNavNotice, needsAnswers, ownerLabel, parentDaysAtHome, ordinarySalary, monthsIn, netDifference, yearlyMoney, windowWeeks, yearsCovering, payOver, moneyTable, incomeUntilKindergarten, kindergartenStart } from './shared.js';
 
 // The pay of a plan over the years that are shown; set when the plans are drawn.
 let payOf = (c) => c.pay;
@@ -14,6 +14,7 @@ import { customizeCard } from './customize.js';
 import { copyable } from '../components/data-table.js';
 import { planPot } from '../pot.js';
 import { createScene, potDetails, star, unpaidPart } from '../components/pot.js';
+import { saveShareCard } from './share.js';
 
 
 // The money of a plan: the yearly average, large on the plan at the top, and the rest as a table.
@@ -24,10 +25,14 @@ function planMoney(c, ctx, title, large = false) {
     large && h('div', { class: 'money-pair' },
       h('div', { class: 'stat' }, h('span', { class: 'label' }, t('plan.beforeTaxYear')), amount(num(year.gross), currencySymbol(), 'hero')),
       h('div', { class: 'stat' }, h('span', { class: 'label' }, t('plan.afterTaxYear')), amount(num(year.net), currencySymbol(), 'hero'))),
-    h('div', { class: 'stat' }, h('span', { class: 'label' }, t('plan.timeAtHome')), h('strong', {}, weeks(c.time))),
+    h('div', { class: 'stats' },
+      h('div', { class: 'stat' }, h('span', { class: 'label' }, t('plan.timeAtHome')), h('strong', {}, weeks(c.time))),
+      twoAtHome(ctx) && h('div', { class: 'stat', dataset: { together: '' } }, h('span', { class: 'label' }, t('compare.together')), h('strong', {}, weeks(c.daysOff.daysWithBothHome ?? 0)))),
     moneyTable(c.plan, pay, ctx, t('money.caption', { plan: title })),
   ].filter(Boolean);
 }
+
+const twoAtHome = (ctx) => Boolean(ctx.people.mother && ctx.people.partner);
 
 function compareTable(a, b, ctx) {
   const roleOf = (parent) => t(`role.${ctx.people[parent].role}`);
@@ -39,6 +44,10 @@ function compareTable(a, b, ctx) {
     [t(ctx.isBirth ? 'until.gross.birth' : 'until.gross.adoption'), (c) => kr(incomeUntilKindergarten(c.plan, ctx).pay.gross)],
     [t(ctx.isBirth ? 'until.net.birth' : 'until.net.adoption'), (c) => kr(incomeUntilKindergarten(c.plan, ctx).pay.net)],
     [t('plan.timeAtHome'), (c) => weeks(c.time)],
+    ...(twoAtHome(ctx) ? [
+      [t('compare.together'), (c) => weeks(c.daysOff.daysWithBothHome ?? 0)],
+      [t('compare.someone'), (c) => weeks(c.daysOff.daysWithSomeoneHome ?? 0)],
+    ] : []),
     ...Object.keys(a.daysOff.parents).map((parent) => [t('compare.daysFor', { role: roleOf(parent) }), (c) => weeks(parentDaysAtHome(c.daysOff.parents[parent]))]),
     [t('compare.coverage'), (c) => `${ctx.quota[c.plan.rate].coveragePercent} %`],
     [t('series.nav'), (c) => kr(c.pay.totals.navBenefit)],
@@ -72,7 +81,7 @@ export async function renderResults(root, isCurrent) {
         h('td', { class: 'num' }, kr(p.gross)), h('td', { class: 'num' }, kr(p.net)), h('td', { class: 'num' }, kr(p.net / 12)))))), t('salary.title')),
     h('p', { class: 'small muted' }, t('plan.netIsEstimate')));
   // Other benefits and deductions: the same whichever plan is chosen, so outside the plan totals.
-  const benefits = packOf(ctx).otherBenefits(ctx);
+  const benefits = packOf(ctx).otherBenefits(ctx, { kindergartenDate: kindergartenStart(ctx).date });
   const other = benefits.length ? h('section', { class: 'card', id: 'other-benefits', 'aria-labelledby': 'other-h' },
     h('h2', { id: 'other-h' }, t('other.title')),
     h('p', { class: 'small muted' }, t('other.help')),
@@ -142,23 +151,23 @@ export async function renderResults(root, isCurrent) {
     status?.scrollIntoView({ block: 'center' });
   });
   if (!isCurrent()) return;
-  if (result.frontier.length === 0) {
+  if (result.plans.length === 0) {
     root.replaceChildren(heading, custom.active ? null : notice('critical', h('p', {}, t('plans.none'))), custom.el, situation, other, notNavNotice());
     return;
   }
 
-  const { frontier } = result;
-  const years = yearsCovering(frontier.map((c) => c.plan), ctx);
+  const { frontier, plans } = result;
+  const years = yearsCovering(plans.map((c) => c.plan), ctx);
   payOf = (c) => payOver(c.plan, ctx, years);
   const totalText = t('plan.totalExplained', { months: (years.toYear - years.fromYear + 1) * 12, from: years.fromYear, to: years.toYear });
-  const indexOf = (c) => frontier.findIndex((f) => JSON.stringify(f.recipe) === JSON.stringify(c.recipe));
+  const indexOf = (c) => plans.findIndex((f) => JSON.stringify(f.recipe) === JSON.stringify(c.recipe));
   const pickLabel = (index) => {
     const pick = result.picks.find((p) => indexOf(p) === index);
     return t(pick ? `label.${pick.label}` : 'label.between');
   };
 
   // --- the slider, the pot and the plan they show ---
-  const pots = frontier.map((c) => planPot(c.plan, ctx, c.daysOff));
+  const pots = plans.map((c) => planPot(c.plan, ctx, c.daysOff));
   const scene = createScene({ large: true, baby: true, capacity: Math.max(...pots.map((p) => p.total)) });
   const details = h('div', { id: 'pot-details' });
   const top = h('div', { class: 'stack', id: 'top-plan' });
@@ -166,6 +175,7 @@ export async function renderResults(root, isCurrent) {
     const best = packOf(ctx).rank(frontier, state.weight / 100)[0];
     const index = frontier.indexOf(best);
     if (top.dataset.plan === String(index)) return;
+    if (state.planIndex !== index) { state.planIndex = index; save(); }
     scene.update(pots[index]);
     details.replaceChildren(potDetails(pots[index]));
     top.dataset.plan = String(index);
@@ -194,9 +204,18 @@ export async function renderResults(root, isCurrent) {
   const chosen = new Set();
   const compareButton = button(t('compare.open'), { variant: 'primary small', disabled: true });
   compareButton.addEventListener('click', () => {
-    const [a, b] = [...chosen].map((i) => ({ ...frontier[i], title: pickLabel(i) }));
+    const [a, b] = [...chosen].map((i) => ({ ...plans[i], title: pickLabel(i) }));
     openSheet(t('compare.title'), compareTable(a, b, ctx));
   });
+  const mostTime = result.picks.find((p) => p.label === 'mostTime');
+  // What more time together costs in weeks with a parent at home, next to the plan with most time.
+  const togetherNote = (pick) => {
+    if (pick.label !== 'mostTogether') return null;
+    const fewer = mostTime ? (mostTime.daysOff.daysWithSomeoneHome ?? 0) - (pick.daysOff.daysWithSomeoneHome ?? 0) : 0;
+    return h('p', { class: 'scene-note', dataset: { together: 'note' } }, fewer >= 0.5
+      ? t('together.tradeoff', { weeks: weeks(fewer), plan: t('label.mostTime') })
+      : t('together.noTradeoff'));
+  };
   const cards = result.picks.map((pick) => {
     const index = indexOf(pick);
     const toggle = button(t('compare.add'), { variant: 'quiet small', 'aria-pressed': 'false' });
@@ -211,10 +230,11 @@ export async function renderResults(root, isCurrent) {
       planMoney(pick, ctx, t(`label.${pick.label}`)),
       pots[index].extra > 0 && h('p', { class: 'extra-pill' }, star(), t(pots[index].extra === 1 ? 'pot.extraPill.one' : 'pot.extraPill.other', { days: num1(pots[index].extra) })),
       pots[index].unpaid > 0 && h('p', { class: 'scene-note' }, unpaidPart(pots[index])),
+      togetherNote(pick),
       h('div', { class: 'actions' }, linkButton(t('plans.open'), `#/plan/${index}`, 'small'), toggle));
   });
 
-  root.replaceChildren(heading, notNavNotice(), sliderCard, custom.el,
+  root.replaceChildren(heading, notNavNotice(), sliderCard, saveShareCard(data, () => Number(top.dataset.plan)), custom.el,
     h('section', { class: 'stack', 'aria-labelledby': 'picks-h' },
       h('div', { class: 'row spread' }, h('h2', { id: 'picks-h' }, t('plans.suggested')), compareButton),
       h('p', { class: 'small muted' }, t('compare.help')),

@@ -204,7 +204,7 @@
           "validTo": null,
           "sourceUrl": "https://www.nav.no/foreldrepenger",
           "sourceQuote": "Hvis mors stillingsandel er på 75 prosent eller mer, regnes mor for å ha full stilling.",
-          "checkedOn": "2026-12-07",
+          "checkedOn": "2026-12-24",
           "note": "Below this, the father's or co-mother's benefit is reduced in line with the mother's work percentage."
         }
       ]
@@ -268,7 +268,7 @@
           "validTo": null,
           "sourceUrl": "https://lovdata.no/lov/1997-02-28-19/kap14",
           "sourceQuote": "Faren kan likevel ta ut inntil 10 stønadsdager (2 uker) i forbindelse med fødselen. Disse 10 dagene inngår i perioden som faren ellers har rett til, se paragrafen her og § 14-14.",
-          "checkedOn": "2026-12-07",
+          "checkedOn": "2026-12-24",
           "note": "NAV: the weeks must be taken between two weeks before the due date and six weeks after the birth. If the employer pays care leave for these weeks, the quota days can be kept for later."
         }
       ]
@@ -288,7 +288,7 @@
           "validTo": null,
           "sourceUrl": "https://lovdata.no/lov/1997-02-28-19/kap14",
           "sourceQuote": "Foreldrenes samtidige uttak av foreldrepenger kan ikke overstige 100 % av valgt sats, se § 14-9 tredje ledd.",
-          "checkedOn": "2026-12-07"
+          "checkedOn": "2026-12-24"
         }
       ]
     },
@@ -312,8 +312,31 @@
           "validTo": null,
           "sourceUrl": "https://www.nav.no/foreldrepenger",
           "sourceQuote": "Hvis den ene forelderen har inntil 100 prosent av sin kvote og den andre inntil 50 prosent av fellesperioden, kan dere være hjemme samtidig inntil 150 prosent fra uke 7 etter fødselen.",
-          "checkedOn": "2026-12-07",
+          "checkedOn": "2026-12-24",
           "note": "Legal basis: folketrygdloven § 14-12. The mother's quota and the father's quota cannot be taken at the same time under this rule."
+        }
+      ]
+    },
+    {
+      "id": "uttak.simultaneous.holidayOrUnpaidAlongsideBenefit",
+      "label": {
+        "nb": "Hjemme samtidig: ferie eller ulønnet permisjon mens den andre har foreldrepenger",
+        "en": "At home together: holiday or unpaid leave while the other parent receives the benefit"
+      },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": {
+            "motherWhilePartnerTakesQuota": ["holiday", "unpaidLeave"],
+            "partnerWhileMotherReceivesBenefit": ["holiday", "unpaidLeave"]
+          },
+          "unit": "table",
+          "validFrom": "2024-07-01",
+          "validTo": null,
+          "sourceUrl": "https://www.nav.no/foreldrepenger",
+          "sourceQuote": "Om dere ønsker å være hjemme samtidig når far eller medmor tar ut kvote, kan mor ha ulønnet permisjon eller ferie.",
+          "checkedOn": "2026-12-24",
+          "note": "The same section adds: \"Far eller medmor kan også ha ulønnet permisjon eller ferie samtidig som mor har foreldrepenger.\" A mother on holiday or unpaid leave is not in activity, so the partner's days alongside are his quota, not the shared period."
         }
       ]
     },
@@ -332,7 +355,7 @@
           "validTo": null,
           "sourceUrl": "https://lovdata.no/nav/rundskriv/r14-00",
           "sourceQuote": "Det kan etter § 14-10 sjette ledd være samtidig uttak av foreldrepenger ved fødsel eller adopsjon av flere barn. I slike tilfeller kan uttaket til sammen være opptil 200 prosent.",
-          "checkedOn": "2026-12-07"
+          "checkedOn": "2026-12-24"
         }
       ]
     },

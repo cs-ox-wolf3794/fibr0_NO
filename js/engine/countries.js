@@ -2,7 +2,7 @@
 // through this registry, chosen by household.country ('NO' when a household has none, which is
 // how households saved before there were country packs look).
 //
-// A pack has: id ('NO'), code (folder name in data/rules/ and js/engine/), currency (ISO 4217),
+// Registered: Norway (NO) and Finland (FI). A pack has: id ('NO'), code (folder name in data/rules/ and js/engine/), currency (ISO 4217),
 // ruleFiles (the names in data/rules/<code>/), benefitWeekdays (ISO weekdays that count as
 // benefit days), createRules(files), validateHousehold(household), createContext(household,
 // rules), optimize(ctx, options), rank(frontier, weight), and the plan helpers the interface
@@ -12,8 +12,9 @@
 // splitAtPublicHolidays, eventDate).
 import { RuleError } from './core/rules.js';
 import { NO } from './no/index.js';
+import { FI } from './fi/index.js';
 
-export const COUNTRIES = Object.freeze({ NO });
+export const COUNTRIES = Object.freeze({ NO, FI });
 export const DEFAULT_COUNTRY = 'NO';
 
 export const isCountry = (id) => typeof id === 'string' && Object.hasOwn(COUNTRIES, id);

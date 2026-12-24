@@ -15,7 +15,7 @@ function filled(change) {
   for (let guard = 0; guard < 5; guard += 1) {
     for (const step of steps(a)) {
       for (const field of step.fields) {
-        if (field.type === 'amount' && getPath(a, field.path) === null) setPath(a, field.path, 480_000);
+        if (step.id === 'income' && field.type === 'amount' && getPath(a, field.path) === null) setPath(a, field.path, 480_000);
         if (field.type === 'date' && !getPath(a, field.path)) setPath(a, field.path, field.path.endsWith('returnDate') ? '2028-06-01' : '2027-03-01');
         if (field.type === 'month' && !getPath(a, field.path)) setPath(a, field.path, '2028-08');
       }
@@ -32,6 +32,25 @@ test('a new set of answers is not complete until the date and incomes are given'
   a.p0.employee = 500_000;
   a.p1.employee = 500_000;
   assert.equal(isComplete(a), true);
+});
+
+test('the optional assessment year applies only to business income and precedes arrival', () => {
+  const a = filled((answers) => { answers.p0.work = 'selfEmployed'; answers.p0.selfYear = 2025; });
+  assert.equal(toHousehold(a).parents[0].income.selfEmployedLatestYear, 2025);
+  a.p0.selfYear = 2027;
+  assert.equal(isComplete(a), false);
+  a.p0.work = 'employee';
+  a.p0.employee = 480_000;
+  assert.equal(isComplete(a), true);
+  assert.equal(toHousehold(a).parents[0].income.selfEmployedLatestYear, undefined);
+});
+
+test('Finland has an installed engine but is unavailable in the questionnaire', () => {
+  const a = filled((answers) => { answers.country = 'FI'; });
+  const country = steps(a)[0];
+  assert.ok(country.fields[0].disabled.includes('FI'));
+  assert.equal(country.valid(), false);
+  assert.equal(isComplete(a), false);
 });
 
 test('every combination of answers gives a household the engine accepts', () => {

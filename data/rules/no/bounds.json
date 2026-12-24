@@ -1,0 +1,14 @@
+{
+  "grunnbelop.amount@2026-05-01": {
+    "pattern": "grunnbeløpet \\(g\\) per 1\\. mai (?<year>20\\d{2}) er (?<value>\\d{1,3}(?: \\d{3})+) kroner\\.",
+    "unit": "NOK",
+    "minChangePercent": 0,
+    "maxChangePercent": 10
+  },
+  "stotte.barnehage.maxMonthlyFee@2027-08-01": {
+    "pattern": "fra 1\\. august 2027 reduseres maksprisen til (?<value>\\d{1,3}(?: \\d{3})*) kroner per måned\\.",
+    "unit": "NOK",
+    "minChangePercent": -50,
+    "maxChangePercent": 50
+  }
+}

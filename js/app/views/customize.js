@@ -95,7 +95,7 @@ function comparison(yours, auto, ctx) {
   const [a, b] = [yours, auto].map((c) => {
     const pay = payOver(c.plan, ctx, years);
     return {
-      gross: pay.gross, net: pay.estimatedNet, nav: pay.totals.navBenefit, time: c.time,
+      gross: pay.gross, net: pay.estimatedNet, nav: pay.totals.navBenefit, time: c.time, together: c.daysOff.daysWithBothHome ?? 0,
       unpaid: Object.values(c.daysOff.parents).reduce((n, p) => n + p.unpaid, 0),
       last: c.plan.segments.filter((s) => s.type === 'benefit').map((s) => s.to).sort().at(-1),
     };
@@ -112,12 +112,49 @@ function comparison(yours, auto, ctx) {
       head: ['', t('custom.col.yours'), t('custom.col.auto'), t('custom.col.difference')],
       groups: [[
         money(t('custom.row.gross'), 'gross'), money(t('custom.row.net'), 'net'), money(t('custom.row.nav'), 'nav'),
-        time(t('plan.timeAtHome'), 'time'), time(t('custom.row.unpaid'), 'unpaid'),
+        time(t('plan.timeAtHome'), 'time'), time(t('compare.together'), 'together'), time(t('custom.row.unpaid'), 'unpaid'),
         [t('custom.row.last'), day(a.last), day(b.last), signedWeeks(calendarDays * 5 / 7)],
       ]],
     }),
     h('p', { class: 'small muted' }, t('custom.truth')),
   ];
+}
+
+// Whole weeks of the shared period at each rate being considered.
+function sharedWeeksByRate(ctx) {
+  return optionsFor(state.answers).rates
+    .map((rate) => ({ rate, percent: ctx.quota[rate].coveragePercent, weeks: (ctx.quota[rate].buckets.find((b) => b.id === 'shared')?.days ?? 0) / 5 }))
+    .filter((r) => r.weeks > 0);
+}
+
+// How many weeks of the shared period the partner takes; the mother takes the rest.
+function sharedFields(draft, ctx) {
+  const rates = sharedWeeksByRate(ctx);
+  const max = Math.max(...rates.map((r) => r.weeks));
+  const partner = t(`role.${ctx.people.partner.role}`);
+  const box = h('div', { class: 'custom-parent stack-s', role: 'group', 'aria-labelledby': 'custom-shared', id: 'custom-shared-box' });
+  const draw = (focus) => {
+    const mine = () => rates.map((r) => t('custom.split.atRate', { percent: r.percent, partner: num(Math.min(draft.partnerSharedWeeks, r.weeks)), mother: num(Math.max(0, r.weeks - draft.partnerSharedWeeks)) })).join(' ');
+    const summary = h('p', { class: 'small', role: 'status', id: 'custom-split-summary' }, mine());
+    box.replaceChildren(...[
+      h('h3', { id: 'custom-shared' }, t('custom.split')),
+      h('p', { class: 'small muted' }, t('custom.split.help', { role: partner })),
+      segmented({
+        label: t('custom.split'), name: 'custom-split', value: draft.sharedMode,
+        options: [{ value: 'auto', label: t('custom.split.auto') }, { value: 'exact', label: t('custom.split.exact') }],
+        onChange: (v) => { draft.sharedMode = v; draw('custom-split'); },
+      }),
+      draft.sharedMode === 'exact' && decimalInput({
+        label: t('custom.split.weeks', { role: partner }), id: 'custom-split-weeks', value: Math.min(draft.partnerSharedWeeks, max), min: 0, max, step: 1, unit: t('custom.unit.weeks'), hint: t('custom.split.weeksHint', { max: num(max) }),
+        onInput: (n) => { draft.partnerSharedWeeks = Math.round(n); summary.textContent = mine(); },
+      }),
+      draft.sharedMode === 'exact' && summary,
+    ].filter(Boolean));
+    if (focus) box.querySelector(`input[name="${focus}"]:checked`)?.focus();
+  };
+  if (!Number.isInteger(draft.partnerSharedWeeks) || draft.partnerSharedWeeks > max) draft.partnerSharedWeeks = Math.min(max, Math.round(max / 2));
+  draw();
+  return box;
 }
 
 // Returns { el, active, update }: update(plan) redraws the comparison for the plan on show.
@@ -127,16 +164,18 @@ export async function customizeCard({ ctx, result }, onChange) {
   if (people.length === 0) return { el: null, active: false, update() {} };
   const active = isCustomized(answers);
   const plain = active ? withoutCustom(answers) : null;
-  const automatic = plain && result.frontier.length ? await compute(toHousehold(plain), optionsFor(plain)) : null;
+  const automatic = plain && result.plans.length ? await compute(toHousehold(plain), optionsFor(plain)) : null;
+  const splits = ctx.case === 'bothEntitled' && answers.householdType === 'twoParents' && sharedWeeksByRate(ctx).length > 0;
 
-  const draft = { p0: { ...answers.p0 }, p1: { ...answers.p1 } };
+  const draft = { p0: { ...answers.p0 }, p1: { ...answers.p1 }, sharedMode: answers.sharedMode ?? 'auto', partnerSharedWeeks: answers.partnerSharedWeeks };
   const store = (from) => {
     for (const { key } of people) for (const field of FIELDS) answers[key][field] = from[key][field];
+    if (splits) Object.assign(answers, { sharedMode: from.sharedMode ?? 'auto', partnerSharedWeeks: from.partnerSharedWeeks });
     save();
     onChange();
   };
   const compared = h('div', { class: 'stack-s' });
-  const none = active && result.frontier.length === 0;
+  const none = active && result.plans.length === 0;
   const status = h('div', { id: 'customize-status', tabindex: -1 }, none
     ? notice('critical', h('p', {}, t('custom.none')))
     : h('p', { class: 'small' }, h('strong', {}, t(active ? 'custom.active' : 'custom.inactive'))));
@@ -144,6 +183,7 @@ export async function customizeCard({ ctx, result }, onChange) {
     h('h2', { id: 'customize-h' }, t('custom.title')),
     h('p', { class: 'small muted' }, t('custom.help')),
     h('form', { class: 'stack', novalidate: true, onSubmit: (e) => { e.preventDefault(); store(draft); } },
+      splits && sharedFields(draft, ctx),
       h('div', { class: 'custom-parents' }, people.map((person) => parentFields(person, draft, ctx))),
       h('div', { class: 'row' },
         button(t('custom.apply'), { variant: 'primary', type: 'submit' }),

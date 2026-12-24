@@ -7,8 +7,9 @@
 
 import { PLAN_PARENTS } from './plan.js';
 import { defaultStartDate } from './entitlement.js';
+import { expectedKindergartenStart } from './kindergarten.js';
 
-export function otherBenefits(ctx) {
+export function otherBenefits(ctx, { kindergartenDate = expectedKindergartenStart(ctx).date } = {}) {
   const { household, rules } = ctx;
   const date = ctx.arrival;
   const when = { ...ctx.when, date, incomeYear: Number(date.slice(0, 4)) };
@@ -18,13 +19,13 @@ export function otherBenefits(ctx) {
 
   const items = [];
   // Looks up the rules an item needs; the item is added only when all of them have a value.
-  const add = (code, ids, build) => {
+  const add = (code, ids, build, appliesOn = when) => {
     const found = {};
     const refs = [];
     let usesEarlierYear = false;
     for (const [name, id] of Object.entries(ids)) {
       let r;
-      try { r = rules.get(id, when); } catch { return; }
+      try { r = rules.get(id, appliesOn); } catch { return; }
       if (r?.value === undefined || r.value === null) return;
       found[name] = r.value;
       refs.push({ ruleId: r.id, sourceUrl: r.sourceUrl });
@@ -73,7 +74,8 @@ export function otherBenefits(ctx) {
   add('barnehage', {
     fee: 'stotte.barnehage.maxMonthlyFee', capPercent: 'stotte.barnehage.incomeCapPercent',
     ...(children > 1 ? { sibling: 'stotte.barnehage.siblingDiscount' } : {}),
-  }, (v) => ({ monthlyFee: v.fee, capPercent: v.capPercent, siblingDiscountPercent: v.sibling?.secondChildPercent ?? null }));
+  }, (v) => ({ monthlyFee: v.fee, capPercent: v.capPercent, siblingDiscountPercent: v.sibling?.secondChildPercent ?? null }),
+  { ...when, date: kindergartenDate });
 
   add('skattekort', { automatic: 'stotte.skattekort.navGetsItAutomatically', change: 'stotte.skattekort.changeWhenIncomeChanges' }, () => ({}));
 

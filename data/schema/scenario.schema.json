@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vugge.fibr0.com/schema/scenario.schema.json",
+  "title": "Vugge scenario",
+  "description": "A saved, exported or shared plan: the answers to the questions (numbers, dates, yes/no and fixed choices only), the chosen plan and any manual changes. Unknown fields are rejected. The browser checks files and links against this schema with the validator in js/app/scenario.js.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "version", "country", "answers", "plan", "edits"],
+  "properties": {
+    "format": { "const": "vugge-scenario" },
+    "version": { "const": 1 },
+    "country": { "$ref": "#/$defs/country" },
+    "answers": { "$ref": "#/$defs/answers" },
+    "kindergarten": {
+      "anyOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["date", "expected"],
+          "properties": {
+            "date": { "$ref": "#/$defs/date" },
+            "expected": { "$ref": "#/$defs/date" }
+          }
+        }
+      ]
+    },
+    "plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["weight", "index"],
+      "properties": {
+        "weight": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "index": { "type": "integer", "minimum": 0, "maximum": 9999 }
+      }
+    },
+    "edits": {
+      "type": "object",
+      "maxProperties": 100,
+      "propertyNames": { "pattern": "^(0|[1-9][0-9]{0,3})$" },
+      "additionalProperties": { "$ref": "#/$defs/editedPlan" }
+    }
+  },
+  "$defs": {
+    "country": { "enum": ["NO", "FI", "SE", "DK", "IS"] },
+    "date": { "type": "string", "format": "date" },
+    "dateOrEmpty": { "anyOf": [{ "$ref": "#/$defs/date" }, { "const": "" }] },
+    "monthOrEmpty": { "anyOf": [{ "type": "string", "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$" }, { "const": "" }] },
+    "amountOrEmpty": { "anyOf": [{ "type": "integer", "minimum": 0, "maximum": 999999999 }, { "type": "null" }] },
+    "answers": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["country", "eventType", "householdType", "date", "born", "birthDate", "children", "p0", "p1", "barnehageMode", "barnehageMonth", "taxZone", "rate", "equalSharing"],
+      "properties": {
+        "country": { "$ref": "#/$defs/country" },
+        "eventType": { "enum": ["birth", "adoption"] },
+        "householdType": { "enum": ["twoParents", "single"] },
+        "date": { "$ref": "#/$defs/dateOrEmpty" },
+        "born": { "type": "boolean" },
+        "birthDate": { "$ref": "#/$defs/dateOrEmpty" },
+        "children": { "type": "integer", "minimum": 1, "maximum": 6 },
+        "p0": { "$ref": "#/$defs/parent" },
+        "p1": { "$ref": "#/$defs/parent" },
+        "motherReceivesDisability": { "type": "boolean" },
+        "barnehageMode": { "enum": ["unknown", "month"] },
+        "barnehageMonth": { "$ref": "#/$defs/monthOrEmpty" },
+        "taxZone": { "enum": ["standard", "finnmarkAndNordTroms"] },
+        "rate": { "enum": ["both", "full", "reduced"] },
+        "equalSharing": { "type": "boolean" },
+        "sharedMode": { "enum": ["auto", "exact"] },
+        "partnerSharedWeeks": { "type": "integer", "minimum": 0, "maximum": 60 }
+      }
+    },
+    "parent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["role", "work", "employee", "self0", "self1", "self2", "freelance", "benefit", "months", "topUp", "carePaid", "holidayDays", "carried", "redPay", "partTime", "returnMode", "returnDate", "activity", "leaveMode", "leavePercent", "unpaid", "unpaidWeeks", "unpaidAfter"],
+      "properties": {
+        "role": { "enum": ["mother", "father", "coMother"] },
+        "work": { "enum": ["employee", "selfEmployed", "employeeAndSelf", "freelance", "dagpenger", "aap", "none"] },
+        "employee": { "$ref": "#/$defs/amountOrEmpty" },
+        "self0": { "$ref": "#/$defs/amountOrEmpty" },
+        "self1": { "$ref": "#/$defs/amountOrEmpty" },
+        "self2": { "$ref": "#/$defs/amountOrEmpty" },
+        "selfYear": { "type": ["integer", "null"], "minimum": 2022, "maximum": 9999 },
+        "freelance": { "$ref": "#/$defs/amountOrEmpty" },
+        "benefit": { "$ref": "#/$defs/amountOrEmpty" },
+        "months": { "type": "integer", "minimum": 0, "maximum": 10 },
+        "topUp": { "type": "boolean" },
+        "carePaid": { "type": "boolean" },
+        "holidayDays": { "type": "integer", "minimum": 0, "maximum": 40 },
+        "carried": { "type": "integer", "minimum": 0, "maximum": 30 },
+        "redPay": { "type": "boolean" },
+        "partTime": { "enum": [0, 20, 40, 50, 60] },
+        "returnMode": { "enum": ["none", "date"] },
+        "returnDate": { "$ref": "#/$defs/dateOrEmpty" },
+        "activity": { "enum": [100, 50, 0] },
+        "leaveMode": { "enum": ["auto", "exact"] },
+        "leavePercent": { "type": "number", "minimum": 1, "maximum": 100 },
+        "unpaid": { "enum": ["auto", "none", "after", "during"] },
+        "unpaidWeeks": { "type": "number", "minimum": 0, "maximum": 52 },
+        "unpaidAfter": { "type": "number", "minimum": 0, "maximum": 150 }
+      }
+    },
+    "editedPlan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rate", "segments"],
+      "properties": {
+        "rate": { "enum": ["full", "reduced"] },
+        "segments": { "type": "array", "maxItems": 400, "items": { "$ref": "#/$defs/segment" } },
+        "kontantstotteMonths": {
+          "type": "array",
+          "maxItems": 60,
+          "items": { "type": "string", "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$" }
+        }
+      }
+    },
+    "segment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["parent", "type", "from", "to"],
+      "properties": {
+        "parent": { "enum": ["mother", "partner"] },
+        "type": { "enum": ["benefit", "holiday", "unpaidLeave", "careLeave"] },
+        "bucket": { "enum": ["beforeBirth", "motherQuota", "partnerQuota", "shared", "multiples", "premature", "wholePeriod", "withoutActivityRequirement", "withActivityRequirement"] },
+        "benefitPercent": { "type": "number", "exclusiveMinimum": 0, "maximum": 100 },
+        "from": { "$ref": "#/$defs/date" },
+        "to": { "$ref": "#/$defs/date" }
+      }
+    }
+  }
+}

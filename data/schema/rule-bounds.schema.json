@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "minProperties": 1,
+  "propertyNames": { "pattern": "^[a-zA-Z0-9.]+@(?:null|\\d{4}-\\d{2}-\\d{2})$" },
+  "additionalProperties": {
+    "type": "object",
+    "required": ["pattern", "unit", "minChangePercent", "maxChangePercent"],
+    "properties": {
+      "pattern": { "type": "string", "minLength": 1 },
+      "unit": { "type": "string", "minLength": 1 },
+      "minChangePercent": { "type": "number", "minimum": -100 },
+      "maxChangePercent": { "type": "number" }
+    },
+    "additionalProperties": false
+  }
+}

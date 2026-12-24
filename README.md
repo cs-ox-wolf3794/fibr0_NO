@@ -44,6 +44,22 @@ Status: under development. See `plans/vugge.md`.
   (37.5 %, for example), and unpaid leave after the leave or during it. During the leave the
   benefit is paused and continues afterwards. A table shows what the choices change compared
   with the automatic plan. They spread the benefit days over a longer time; they do not add any.
+- The split of the shared period (fellesperioden). Parents can choose how many whole weeks the
+  father or co-mother takes; the mother takes the rest. His share can only be used while the
+  mother works or studies. Only the shared period moves: quota transfers that need illness or
+  similar grounds are never planned.
+- Weeks together on every plan, and a plan labelled "Most time together". It uses simultaneous
+  leave from week 7 (one parent's quota with the other's shared period at 50 %, 150 % in
+  total), holiday or unpaid leave alongside the other parent's leave, and the two weeks around
+  the birth. More time together usually means fewer weeks with someone at home, and the plan
+  says how many.
+
+### Not covered in 1.0
+
+- **Two fathers (adoption or surrogacy).** NAV splits the period differently for surrogacy
+  followed by stepchild adoption and for joint adoption, and those rules are not in the data
+  yet. The app says so and links to nav.no rather than showing a plan. This is on the roadmap.
+- Other countries are shown as "In roadmap" and cannot be chosen.
 
 ## How it runs
 
@@ -83,6 +99,23 @@ and `npm run build:modules` to refresh the modules the browser loads.
 
 Values that are only proposed (for example in a government budget) are stored with
 `"status": "proposed"` and are never used in calculations.
+
+The Norway rule-review workflow runs scheduled, read-only checks. Run
+`node scripts/check-rules.mjs --dry-run` to see the same results locally. Each rule gets one
+of three checks:
+
+- **Extracted number** (`bounds.json`): the current number is read from the page and
+  compared, with sanity bounds. Used for G and the kindergarten maximum fee.
+- **Values in quote** (`quoted-values.json`): the important rules (quotas, total weeks,
+  coverage, 6G, the simultaneous-leave limits, the activity threshold, tax, grants and
+  benefit amounts) must state every stored number in their quote, and the quote must still be
+  on the official page. If the page changes a number, the quote no longer matches and the
+  rule is reported. A unit test checks the stored numbers against the quotes on every change.
+- **Quote only**: the remaining rules are reported when their quote disappears from the page.
+
+Changed or unreadable sources are reported in one tracking issue; a maintainer
+must verify the applicable dates and values and submit corrections through normal
+review and CI. The checker has no permission to update or publish rule data.
 
 ## Privacy
 
@@ -140,7 +173,7 @@ Install the tooling once:
 
 ```
 npm ci
-npx playwright install chromium
+npx playwright install chromium firefox webkit
 ```
 
 Start the site at http://localhost:4173/ (add a port number to use another one, for
@@ -195,6 +228,13 @@ must, once:
 2. In the repository's Settings > Pages, set the custom domain to `vugge.fibr0.com` and turn on
    *Enforce HTTPS* once the certificate is issued.
 3. Rename the GitHub repository from `fibr0_NO` to `vugge`.
+
+Select **GitHub Actions** as the Pages source. A push to `main` must pass CI before
+the Pages workflow publishes that same commit. Check the CI and Pages runs for the
+release commit and open the live site in a fresh browser context to verify the update.
+To roll back, revert the release change in a new commit and let CI and Pages deploy
+that commit; do not rewrite `main`. Existing offline copies are refreshed on a later
+visit, so verify the updated site after opening it again.
 
 ## Font
 

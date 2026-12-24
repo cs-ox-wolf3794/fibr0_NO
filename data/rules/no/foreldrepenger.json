@@ -59,7 +59,7 @@
           "validTo": null,
           "sourceUrl": "https://lovdata.no/lov/1997-02-28-19/kap14",
           "sourceQuote": "Full sats betyr at foreldrepenger utbetales med 100 pst. av beregningsgrunnlaget. Redusert sats betyr at foreldrepenger utbetales med 80 pst. av beregningsgrunnlaget.",
-          "checkedOn": "2026-12-07"
+          "checkedOn": "2026-12-24"
         }
       ]
     },
@@ -81,7 +81,7 @@
           "validTo": null,
           "sourceUrl": "https://lovdata.no/lov/1997-02-28-19/kap14",
           "sourceQuote": "Ved fødsel er stønadsperioden 245 stønadsdager (49 uker) med full sats eller 306 stønadsdager (61 uker og 1 dag) med redusert sats.",
-          "checkedOn": "2026-12-07"
+          "checkedOn": "2026-12-24"
         }
       ]
     },
@@ -125,7 +125,7 @@
           "validTo": null,
           "sourceUrl": "https://lovdata.no/lov/1997-02-28-19/kap14",
           "sourceQuote": "Ved adopsjon er stønadsperioden 230 stønadsdager (46 uker) med full sats eller 291 (58 uker og 1 dag) med redusert sats.",
-          "checkedOn": "2026-12-07"
+          "checkedOn": "2026-12-24"
         }
       ]
     },
@@ -153,7 +153,7 @@
           "validTo": null,
           "sourceUrl": "https://lovdata.no/lov/1997-02-28-19/kap14",
           "sourceQuote": "Dersom begge foreldrene fyller vilkårene for rett til foreldrepenger, er 75 stønadsdager (15 uker) av stønadsperioden forbeholdt faren (fedrekvote) og 75 stønadsdager (15 uker) av stønadsperioden forbeholdt moren (mødrekvote) når foreldrene velger full sats. Ved redusert sats er 95 stønadsdager (19 uker) tilsvarende forbeholdt hver av foreldrene.",
-          "checkedOn": "2026-12-07",
+          "checkedOn": "2026-12-24",
           "note": "The law says \"faren\"; NAV applies the same quota to a co-mother (medmorkvote). Same for birth and adoption."
         }
       ]
@@ -176,7 +176,7 @@
           "validTo": null,
           "sourceUrl": "https://www.nav.no/foreldrepenger",
           "sourceQuote": "16 uker - Aktivitetskrav til mor [...] 20 uker og 1 dag - Aktivitetskrav til mor",
-          "checkedOn": "2026-12-07",
+          "checkedOn": "2026-12-24",
           "note": "The law does not state this number; it is what remains of the period after the birth once both quotas are taken (230 - 150 = 80 and 291 - 190 = 101 days), which matches NAV's table."
         }
       ]
@@ -199,7 +199,7 @@
           "validTo": null,
           "sourceUrl": "https://lovdata.no/lov/1997-02-28-19/kap14",
           "sourceQuote": "Unntatt fra deling er de siste 15 stønadsdagene (3 ukene) før og de første 30 stønadsdagene (6 ukene) etter fødselen, som er den delen av stønadsperioden som er forbeholdt moren ved fødsel. De første 6 ukene etter fødsel som er forbeholdt moren, inngår i mødrekvoten.",
-          "checkedOn": "2026-12-07",
+          "checkedOn": "2026-12-24",
           "note": "The 15 days before birth are outside the mother's quota; the 30 days after birth are part of it."
         }
       ]
@@ -222,7 +222,7 @@
           "validTo": null,
           "sourceUrl": "https://lovdata.no/lov/1997-02-28-19/kap14",
           "sourceQuote": "Ved fødsel kan foreldrepenger tidligst tas ut fra 60 stønadsdager (12 uker) før fødselen. Moren kan senest påbegynne uttaket 15 stønadsdager (3 uker) før fødselen.",
-          "checkedOn": "2026-12-07"
+          "checkedOn": "2026-12-24"
         }
       ]
     },
@@ -283,7 +283,7 @@
           "validTo": null,
           "sourceUrl": "https://lovdata.no/lov/1997-02-28-19/kap14",
           "sourceQuote": "Ved tvillingfødsler, eller hvis to barn blir adoptert samtidig, blir stønadsperioden utvidet med 85 stønadsdager (17 uker) dersom full sats er valgt. Dersom redusert sats er valgt, blir utvidelsen 106 stønadsdager (21 uker og 1 dag).",
-          "checkedOn": "2026-12-07"
+          "checkedOn": "2026-12-24"
         }
       ]
     },
@@ -305,7 +305,7 @@
           "validTo": null,
           "sourceUrl": "https://lovdata.no/lov/1997-02-28-19/kap14",
           "sourceQuote": "Ved fødsler av tre eller flere barn, eller hvis tre eller flere barn blir adoptert samtidig, blir stønadsperioden utvidet med 230 stønadsdager (46 uker) dersom full sats er valgt. Dersom redusert sats er valgt, blir utvidelsen 288 stønadsdager (57 uker og 3 dager).",
-          "checkedOn": "2026-12-07"
+          "checkedOn": "2026-12-24"
         }
       ]
     },
@@ -347,7 +347,7 @@
           "validTo": null,
           "sourceUrl": "https://lovdata.no/lov/1997-02-28-19/kap14",
           "sourceQuote": "Foreldrepengene må tas ut innen tre år etter fødselen eller omsorgsovertakelsen. Stønadsdager som ikke er tatt ut, faller bort når stønadsperiode for nytt barn starter.",
-          "checkedOn": "2026-12-07"
+          "checkedOn": "2026-12-24"
         }
       ]
     },
@@ -382,22 +382,21 @@
           "value": 92648,
           "unit": "NOK",
           "validFrom": "2023-01-01",
-          "validTo": null,
+          "validTo": "2026-12-31",
           "sourceUrl": "https://www.nav.no/engangsstonad",
           "sourceQuote": "Du får en engangssum på 92 648 kroner for hvert barn du føder eller adopterer.",
-          "checkedOn": "2026-12-07",
+          "checkedOn": "2026-12-24",
           "note": "For a parent who has not earned the right to foreldrepenger. The amount is set by the Storting."
         },
         {
-          "value": 67100,
+          "value": 92648,
           "unit": "NOK",
-          "validFrom": "2027-07-01",
+          "validFrom": "2027-01-01",
           "validTo": null,
-          "status": "proposed",
-          "sourceUrl": "https://www.regjeringen.no/no/dokumenter/prop.-1-s-20262027/id3175738/?ch=2",
-          "sourceQuote": "Engangsstønaden foreslås redusert til 67 100 kroner fra 1. juli 2027.",
-          "checkedOn": "2026-12-07",
-          "note": "Government proposal in the 2027 budget (Prop. 1 S 2026-2027). Not confirmed as adopted when checked; not used in calculations until it is."
+          "sourceUrl": "https://www.stortinget.no/no/Saker-og-publikasjoner/Publikasjoner/Innstillinger/Stortinget/2026-2027/inns-202627-014s/?m=2",
+          "sourceQuote": "Stortinget samtykker i at Arbeids- og velferdsdirektoratet for 2027 i medhold av lov 28. februar 1997 nr. 19 om folketrygd § 14-17 kan betale ut 92 648 kroner per barn i engangsstønad ved fødsel og adopsjon.",
+          "checkedOn": "2026-12-24",
+          "note": "The adopted 2027 budget retained NOK 92,648. This is the latest known amount until a later rate is confirmed."
         }
       ]
     }

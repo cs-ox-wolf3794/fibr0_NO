@@ -14,7 +14,7 @@
           "validTo": "2023-04-30",
           "sourceUrl": "https://www.nav.no/grunnbelopet",
           "sourceQuote": "1.5.2022 [...] 111 477 kr",
-          "checkedOn": "2026-12-07"
+          "checkedOn": "2026-12-24"
         },
         {
           "value": 118620,
@@ -23,7 +23,7 @@
           "validTo": "2024-04-30",
           "sourceUrl": "https://www.nav.no/grunnbelopet",
           "sourceQuote": "1. mai 2023 [...] 118 620 kroner",
-          "checkedOn": "2026-12-07"
+          "checkedOn": "2026-12-24"
         },
         {
           "value": 124028,
@@ -32,7 +32,7 @@
           "validTo": "2025-04-30",
           "sourceUrl": "https://www.nav.no/grunnbelopet",
           "sourceQuote": "1. mai 2024 [...] 124 028 kroner",
-          "checkedOn": "2026-12-07"
+          "checkedOn": "2026-12-24"
         },
         {
           "value": 130160,
@@ -41,7 +41,7 @@
           "validTo": "2026-04-30",
           "sourceUrl": "https://www.nav.no/grunnbelopet",
           "sourceQuote": "1. mai 2025 [...] 130 160",
-          "checkedOn": "2026-12-07"
+          "checkedOn": "2026-12-24"
         },
         {
           "value": 136549,
@@ -50,8 +50,22 @@
           "validTo": null,
           "sourceUrl": "https://www.nav.no/grunnbelopet",
           "sourceQuote": "Grunnbeløpet (G) per 1. mai 2026 er 136 549 kroner.",
-          "checkedOn": "2026-12-07"
+          "checkedOn": "2026-12-24"
         }
+      ]
+    },
+    {
+      "id": "grunnbelop.annualAverage",
+      "label": { "nb": "Gjennomsnittlig grunnbeløp per kalenderår", "en": "Average basic amount per calendar year" },
+      "appliesBy": "incomeYear",
+      "versions": [
+        { "validFrom": "2020-01-01", "validTo": "2020-12-31", "value": 100853, "unit": "NOK", "sourceUrl": "https://www.nav.no/grunnbelopet", "sourceQuote": "1.5.2020 [...] Gjennomsnitt per år 100 853 kr", "checkedOn": "2026-12-24" },
+        { "validFrom": "2021-01-01", "validTo": "2021-12-31", "value": 104716, "unit": "NOK", "sourceUrl": "https://www.nav.no/grunnbelopet", "sourceQuote": "1.5.2021 [...] Gjennomsnitt per år 104 716 kr", "checkedOn": "2026-12-24" },
+        { "validFrom": "2022-01-01", "validTo": "2022-12-31", "value": 109784, "unit": "NOK", "sourceUrl": "https://www.nav.no/grunnbelopet", "sourceQuote": "1.5.2022 [...] Gjennomsnitt per år 109 784 kr", "checkedOn": "2026-12-24" },
+        { "validFrom": "2023-01-01", "validTo": "2023-12-31", "value": 116239, "unit": "NOK", "sourceUrl": "https://www.nav.no/grunnbelopet", "sourceQuote": "1. mai 2023 [...] Gjennomsnitt per år 116 239 kroner", "checkedOn": "2026-12-24" },
+        { "validFrom": "2024-01-01", "validTo": "2024-12-31", "value": 122225, "unit": "NOK", "sourceUrl": "https://www.nav.no/grunnbelopet", "sourceQuote": "1. mai 2024 [...] Gjennomsnitt per år 122 225 kroner", "checkedOn": "2026-12-24" },
+        { "validFrom": "2025-01-01", "validTo": "2025-12-31", "value": 128116, "unit": "NOK", "sourceUrl": "https://www.nav.no/grunnbelopet", "sourceQuote": "1. mai 2025 [...] Gjennomsnitt per år 128 116 kroner", "checkedOn": "2026-12-24" },
+        { "validFrom": "2026-01-01", "validTo": "2026-12-31", "value": 134419, "unit": "NOK", "sourceUrl": "https://www.nav.no/grunnbelopet", "sourceQuote": "1. mai 2026 [...] Gjennomsnitt per år 134 419", "checkedOn": "2026-12-24" }
       ]
     },
     {

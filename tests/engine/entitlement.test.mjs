@@ -59,6 +59,29 @@ test('only-father: 40 weeks, ten of them without activity requirement, and the m
   assert.equal(e.engangsstonad.taxFree, true);
 });
 
+test('only-partner when the mother receives disability benefit: the exempt days match the partner quota', () => {
+  const { e, full, reduced } = run(household({ mother: notEarned, motherReceivesDisability: true, event: { children: 2 } }));
+  assert.equal(e.case, 'onlyPartner');
+  assert.deepEqual(bucketDays(full), { withoutActivityRequirement: 75, withActivityRequirement: 125, multiples: 85 });
+  assert.deepEqual(bucketDays(reduced), { withoutActivityRequirement: 95, withActivityRequirement: 166, multiples: 106 });
+  assert.ok(full.refs.some((r) => r.ruleId === 'uttak.fatherOnly.motherOnDisabilityBenefit'));
+});
+
+test('assessed business income is rebased to start-date G without inflating usual earnings', () => {
+  const amounts = [512_464, 488_900, 464_956]; // Four times published average G in 2025, 2024 and 2023.
+  const basisFor = (year, startDate = when.startDate) => calculationBasis({
+    role: 'mother',
+    income: { selfEmployedLastThreeYears: amounts, selfEmployedLatestYear: year },
+  }, rules, { ...when, startDate });
+  const adjusted = basisFor(2025);
+  assert.equal(adjusted.annualBasis, 546_196); // Four times G of 136,549 at the start of leave.
+  assert.equal(adjusted.usualIncome, 488_773);
+  assert.ok(adjusted.refs.some((r) => r.ruleId === 'beregning.selfEmployed.adjustForG'));
+  const unavailable = basisFor(2027, '2028-03-10');
+  assert.equal(unavailable.annualBasis, 488_773);
+  assert.ok(unavailable.notes.includes('selfEmployedYearsNotAdjustedForG'));
+});
+
 test('single-parent: a mother alone gets the whole period, a father alone the period after birth', () => {
   const mum = run(single({ role: 'mother' }));
   assert.equal(mum.e.case, 'soleMother');
@@ -92,12 +115,10 @@ test('engangsstonad: a father alone without the right is flagged as uncertain, n
   assert.ok(e.warnings.some((w) => w.code === 'engangsstonadForPartnerNotCertain'));
 });
 
-test('engangsstonad: the proposed cut is a warning only and does not change the amount', () => {
+test('engangsstonad: the adopted 2027 budget retains the amount without the obsolete proposal warning', () => {
   const { e } = run(household({ mother: notEarned, partner: notEarned, event: { dueDate: '2027-08-02' } }));
   assert.equal(e.engangsstonad.perChild, 92_648);
-  const w = e.warnings.find((x) => x.code === 'engangsstonadProposedChange');
-  assert.equal(w.proposedAmount, 67_100);
-  assert.equal(w.from, '2027-07-01');
+  assert.ok(!e.warnings.some((x) => x.code === 'engangsstonadProposedChange'));
 });
 
 test('adoption: no days before birth and no reserved weeks', () => {

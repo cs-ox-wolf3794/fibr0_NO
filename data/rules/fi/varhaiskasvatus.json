@@ -1,0 +1,140 @@
+{
+  "file": "varhaiskasvatus",
+  "description": "Finnish early childhood education (varhaiskasvatus): the municipality's duty to provide a place, the application lead time and the national client-fee rules (income limits by family size, fee percentage, maximum and minimum fee, sibling discounts, part-time fees). Municipalities may charge less than the maximums.",
+  "rules": [
+    {
+      "id": "varhaiskasvatus.municipalDuty",
+      "label": { "nb": "Kommunens plikt til å tilby plass", "en": "Municipality must provide early childhood education as needed" },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": true,
+          "unit": "boolean",
+          "validFrom": "2026-01-01",
+          "validTo": null,
+          "sourceUrl": "https://okm.fi/varhaiskasvatuspalvelut",
+          "sourceQuote": "Lapsen oikeudesta varhaiskasvatukseen sekä sen tavoitteista säädetään varhaiskasvatuslaissa (540/2018). Kunnat vastaavat siitä, että varhaiskasvatusta on saatavissa kunnan järjestämänä tai valvomana perheiden tarpeita vastaavasti.",
+          "checkedOn": "2026-12-24"
+        }
+      ]
+    },
+    {
+      "id": "varhaiskasvatus.applicationLeadTime",
+      "label": { "nb": "Søknadsfrist for plass", "en": "Apply for a place at least four months before the start" },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": { "months": 4, "urgentWeeks": 2 },
+          "unit": "table",
+          "validFrom": "2026-01-01",
+          "validTo": null,
+          "sourceUrl": "https://okm.fi/varhaiskasvatuspalvelut",
+          "sourceQuote": "Päiväkoti- tai perhepäivähoitopaikkaa haetaan omasta kunnasta viimeistään neljä kuukautta ennen aloittamista. Paikan voi saada kahdessa viikossa, jos vanhemmat saavat ennakoimatta työ- tai opiskelupaikan.",
+          "checkedOn": "2026-12-24"
+        }
+      ]
+    },
+    {
+      "id": "varhaiskasvatus.preschoolFree",
+      "label": { "nb": "Førskole er gratis", "en": "Pre-primary education (esiopetus) is free" },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": true,
+          "unit": "boolean",
+          "validFrom": "2026-01-01",
+          "validTo": null,
+          "sourceUrl": "https://okm.fi/varhaiskasvatuspalvelut",
+          "sourceQuote": "Esiopetus on maksutonta.",
+          "checkedOn": "2026-12-24"
+        }
+      ]
+    },
+    {
+      "id": "varhaiskasvatus.incomeLimits",
+      "label": { "nb": "Inntektsgrenser og prosentsats for foreldrebetaling", "en": "Fee income limits by family size and fee percentage" },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": { "incomeLimitByFamilySize": { "2": 4066, "3": 5245, "4": 5956, "5": 6667, "6": 7376 }, "increasePerFurtherChild": 275, "feePercent": 10.7 },
+          "unit": "table",
+          "validFrom": "2024-08-01",
+          "validTo": "2026-07-31",
+          "sourceUrl": "https://okm.fi/-/vaka-maksut-sisalto",
+          "sourceQuote": "Perheen henkilömäärä Tuloraja 1.8.2024 euroa/kk Tuloraja 1.8.2026 euroa/kk Maksuprosentti 2 4066 4369 10,7 % 3 5245 5635 10,7 % 4 5956 6399 10,7 % 5 6667 7163 10,7 % 6 7376 7925 10,7 % Yli kuusihenkisen perheen tulorajaa korotetaan kustakin seuraavasta lapsesta 295 euroa 1.8.2026 lähtien. (275 euroa 1.8.2024 lähtien).",
+          "checkedOn": "2026-12-24",
+          "note": "EUR/month of family gross income. The full-time fee for the youngest child is feePercent of the income above the limit, capped at the maximum fee; the page gives the limits and the percentage per family size, the 'income above the limit' reading follows the client fee act (1503/2016), whose text could not be fetched from finlex.fi."
+        },
+        {
+          "value": { "incomeLimitByFamilySize": { "2": 4369, "3": 5635, "4": 6399, "5": 7163, "6": 7925 }, "increasePerFurtherChild": 295, "feePercent": 10.7 },
+          "unit": "table",
+          "validFrom": "2026-08-01",
+          "validTo": null,
+          "sourceUrl": "https://okm.fi/-/vaka-maksut-sisalto",
+          "sourceQuote": "Perheen henkilömäärä Tuloraja 1.8.2024 euroa/kk Tuloraja 1.8.2026 euroa/kk Maksuprosentti 2 4066 4369 10,7 % 3 5245 5635 10,7 % 4 5956 6399 10,7 % 5 6667 7163 10,7 % 6 7376 7925 10,7 % Yli kuusihenkisen perheen tulorajaa korotetaan kustakin seuraavasta lapsesta 295 euroa 1.8.2026 lähtien.",
+          "checkedOn": "2026-12-24",
+          "note": "Index review every second year; the next one after 1.8.2026 is expected 1.8.2028 (not yet published)."
+        }
+      ]
+    },
+    {
+      "id": "varhaiskasvatus.feeLimits",
+      "label": { "nb": "Maksimal og minste foreldrebetaling", "en": "Maximum and minimum monthly fee" },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": { "maxFee": 311, "secondChildMaxFee": 124, "minimumFeeCharged": 30 },
+          "unit": "table",
+          "validFrom": "2024-08-01",
+          "validTo": "2026-07-31",
+          "sourceUrl": "https://okm.fi/-/vaka-maksut-sisalto",
+          "sourceQuote": "Maksu euroina 1.8.2024 Maksu euroina 1.8.2026 Enimmäismaksu 311 335 Toisen lapsen enimmäismaksu 124 134 Pienin perittävä lapsikohtainen maksu 30 32",
+          "checkedOn": "2026-12-24",
+          "note": "EUR/month, full-time care. A computed fee below the minimum is not charged."
+        },
+        {
+          "value": { "maxFee": 335, "secondChildMaxFee": 134, "minimumFeeCharged": 32 },
+          "unit": "table",
+          "validFrom": "2026-08-01",
+          "validTo": null,
+          "sourceUrl": "https://okm.fi/-/vaka-maksut-sisalto",
+          "sourceQuote": "Maksu euroina 1.8.2024 Maksu euroina 1.8.2026 Enimmäismaksu 311 335 Toisen lapsen enimmäismaksu 124 134 Pienin perittävä lapsikohtainen maksu 30 32",
+          "checkedOn": "2026-12-24"
+        }
+      ]
+    },
+    {
+      "id": "varhaiskasvatus.siblingDiscount",
+      "label": { "nb": "Søskenmoderasjon", "en": "Sibling fees as a share of the youngest child's fee" },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": { "secondChildMaxPercent": 40, "furtherChildrenPercent": 20 },
+          "unit": "table",
+          "validFrom": "2024-08-01",
+          "validTo": null,
+          "sourceUrl": "https://okm.fi/-/vaka-maksut-sisalto",
+          "sourceQuote": "Toisesta lapsesta perittävä maksu on enintään 40 prosenttia nuorimman lapsen maksusta. Seuraavien lasten maksu on 20 prosenttia nuorimman lapsen maksusta.",
+          "checkedOn": "2026-12-24"
+        }
+      ]
+    },
+    {
+      "id": "varhaiskasvatus.partTimeFee",
+      "label": { "nb": "Betaling ved deltid", "en": "Fee for part-time early childhood education" },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": { "upToWeeklyHours": 20, "maxPercentOfFullFee": 60, "fullFeeFromWeeklyHours": 35 },
+          "unit": "table",
+          "validFrom": "2024-08-01",
+          "validTo": null,
+          "sourceUrl": "https://okm.fi/-/vaka-maksut-sisalto",
+          "sourceQuote": "Jos lapsi on varhaiskasvatuksessa korkeintaan 20 tuntia viikossa, kuukausimaksu on enintään 60 prosenttia kokoaikaisesta maksusta. Varhaiskasvatuksen kestäessä keskimäärin vähintään 35 tuntia viikoittain, voidaan kuukausimaksuna periä kokoaikaisen varhaiskasvatuksen maksu. Varhaiskasvatuksen kestäessä enemmän kuin 20 tuntia, mutta alle 35 tuntia viikoittain, kunnan tulee periä maksu, joka on suhteutettu varhaiskasvatusaikaan.",
+          "checkedOn": "2026-12-24",
+          "note": "Between 20 and 35 hours a week the fee is proportional to the hours."
+        }
+      ]
+    }
+  ]
+}

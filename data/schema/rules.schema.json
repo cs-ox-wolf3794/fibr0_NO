@@ -53,7 +53,7 @@
         },
         "unit": {
           "enum": [
-            "NOK", "NOK/month", "NOK/year", "G", "weeks", "days", "weeks+days", "months", "years",
+            "NOK", "NOK/month", "NOK/year", "G", "EUR", "EUR/day", "EUR/month", "EUR/year", "weeks", "days", "weeks+days", "months", "years",
             "percent", "fraction", "boolean", "code", "table", "list"
           ]
         },
@@ -62,7 +62,8 @@
         "status": { "enum": ["inForce", "adopted", "proposed"] },
         "sourceUrl": {
           "type": "string",
-          "pattern": "^https://(www\\.)?(nav\\.no|lovdata\\.no|skatteetaten\\.no|regjeringen\\.no|udir\\.no|stortinget\\.no)/"
+          "description": "An official page. Which of these domains a country's files may cite is checked per country by scripts/validate-data.mjs and scripts/check-sources.mjs (ALLOWED_HOSTS in scripts/lib/rule-files.mjs).",
+          "pattern": "^https://(www\\.)?(nav\\.no|lovdata\\.no|skatteetaten\\.no|regjeringen\\.no|udir\\.no|stortinget\\.no|kela\\.fi|vero\\.fi|tyosuojelu\\.fi|stm\\.fi|okm\\.fi|valtioneuvosto\\.fi|kuntaliitto\\.fi|almanakka\\.helsinki\\.fi)/"
         },
         "sourceQuote": { "type": "string", "minLength": 10 },
         "checkedOn": { "type": "string", "format": "date" },

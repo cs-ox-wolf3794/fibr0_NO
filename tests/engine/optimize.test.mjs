@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createContext, segmentWeekdays } from '../../js/engine/no/plan.js';
+import { createContext, segmentWeekdays, benefitDaysUsed } from '../../js/engine/no/plan.js';
+import { countDaysOff } from '../../js/engine/no/daysoff.js';
+import { addDays } from '../../js/engine/core/dates.js';
 import { explainPlan } from '../../js/engine/no/explain.js';
 import { validateHousehold } from '../../js/engine/no/household.js';
 import { validatePlan } from '../../js/engine/no/validate.js';
@@ -32,16 +34,21 @@ for (const [name, result] of Object.entries(results)) {
 
   test(`${name}: every returned plan passes the validator`, () => {
     const ctx = createContext(FIXTURES[name], rules);
-    for (const c of [...result.frontier, ...result.picks]) {
+    for (const c of [...result.plans, ...result.picks]) {
       const checked = validatePlan(c.plan, ctx);
       assert.deepEqual(checked.violations, []);
     }
   });
 
   test(`${name}: one to five labelled picks, most pay and most time at the ends`, () => {
-    const { picks, frontier } = result;
-    assert.ok(picks.length >= 1 && picks.length <= 5);
-    assert.ok(picks.length >= Math.min(3, frontier.length));
+    const { picks, frontier, plans } = result;
+    // Up to five picks along the slider, plus at most one plan with the most time together.
+    const ordinary = picks.filter((p) => p.label !== 'mostTogether');
+    assert.ok(ordinary.length >= 1 && ordinary.length <= 5);
+    assert.ok(ordinary.length >= Math.min(3, frontier.length));
+    assert.ok(picks.length - ordinary.length <= 1);
+    assert.deepEqual(plans.slice(0, frontier.length), frontier);
+    assert.ok(plans.length - frontier.length <= 1);
     assert.equal(new Set(picks.map((p) => p.label)).size, picks.length);
     const mostPay = picks.find((p) => p.label === 'mostPay');
     assert.ok(mostPay);
@@ -64,8 +71,134 @@ for (const [name, result] of Object.entries(results)) {
   });
 }
 
-test('the default household gets five different picks', () => {
-  assert.deepEqual(results.twoParents.picks.map((p) => p.label), ['mostPay', 'morePay', 'bestBalance', 'moreTime', 'mostTime']);
+test('the default household gets five different picks, and a plan with the most time together', () => {
+  assert.deepEqual(results.twoParents.picks.map((p) => p.label), ['mostPay', 'morePay', 'bestBalance', 'moreTime', 'mostTime', 'mostTogether']);
+});
+
+const bothHome = (c) => c.daysOff.daysWithBothHome;
+const benefitOf = (plan, parent, bucket) => plan.segments.filter((s) => s.parent === parent && s.type === 'benefit' && (!bucket || s.bucket === bucket));
+const addDaysIso = addDays;
+// Weekdays strictly between two dates.
+const weekdaysBetween = (cal, before, after) => (addDays(before, 1) > addDays(after, -1) ? 0 : segmentWeekdays({ from: addDays(before, 1), to: addDays(after, -1) }, cal));
+
+test('most time together: more weekdays with both parents at home than any other pick, outside the slider', () => {
+  for (const name of ['twoParents', 'twins', 'highIncomeWithTopUp', 'selfEmployedMother']) {
+    const { picks, plans, frontier } = results[name];
+    const together = picks.find((p) => p.label === 'mostTogether');
+    assert.ok(together, name);
+    for (const p of picks) if (p !== together) assert.ok(bothHome(together) >= bothHome(p) + 1, name);
+    const index = plans.findIndex((c) => c.recipe === together.recipe);
+    assert.ok(index >= 0);
+    // A plan that is not on the money-and-time frontier is placed after it, so slider places do not move.
+    if (index >= frontier.length) assert.equal(index, frontier.length);
+    assert.ok(rank(frontier, 0.5).every((c) => frontier.includes(c)));
+  }
+  // One parent alone, or only one parent with leave: nothing to arrange together.
+  for (const name of ['motherAlone', 'fatherAlone', 'neitherEntitled']) {
+    assert.ok(!results[name].picks.some((p) => p.label === 'mostTogether'), name);
+    assert.ok(results[name].plans.every((c) => (c.recipe.together ?? 'none') === 'none'), name);
+  }
+});
+
+test('handover: the partner starts with his own quota as soon as the mother\'s benefit ends, during her holiday', () => {
+  const ctx = createContext(household(), rules);
+  const base = { rate: 'full', motherShare: 0.5, motherGrade: 100, partnerGrade: 100, aroundBirth: 'none', motherHoliday: 21, partnerHoliday: 21, motherUnpaidWeeks: 0, partnerUnpaidWeeks: 0 };
+  const apart = buildPlan(ctx, base);
+  const handover = buildPlan(ctx, { ...base, together: 'handover' });
+  assert.deepEqual(validatePlan(handover, ctx).violations, []);
+  const motherLast = benefitOf(handover, 'mother').map((s) => s.to).sort().at(-1);
+  const [first] = benefitOf(handover, 'partner').sort((a, b) => a.from.localeCompare(b.from));
+  assert.equal(first.bucket, 'partnerQuota');
+  assert.ok(first.from > motherLast);
+  assert.equal(weekdaysBetween(ctx.cal, motherLast, first.from), 0);
+  const [holiday] = ofParent({ plan: handover }, 'mother', 'holiday');
+  assert.ok(holiday.from >= first.from && holiday.to <= first.to, 'her holiday falls inside his quota');
+  // His shared days come after her holiday, when she is back at work.
+  for (const s of benefitOf(handover, 'partner', 'shared')) assert.ok(s.from > holiday.to);
+  const together = countDaysOff(handover, ctx).daysWithBothHome - countDaysOff(apart, ctx).daysWithBothHome;
+  assert.equal(together, segmentWeekdays(holiday, ctx.cal));
+  // Without holiday or unpaid leave after her benefit there is nothing to overlap.
+  assert.equal(buildPlan(ctx, { ...base, motherHoliday: 0, together: 'handover' }), null);
+});
+
+test('simultaneous leave: from week 7 his quota at 100 % runs alongside her shared days at 50 %, and nothing more', () => {
+  const ctx = createContext(household(), rules);
+  const base = { rate: 'full', motherShare: 1, motherGrade: 100, partnerGrade: 100, aroundBirth: 'quota', motherHoliday: 21, partnerHoliday: 21, motherUnpaidWeeks: 0, partnerUnpaidWeeks: 0 };
+  const plan = buildPlan(ctx, { ...base, together: 'simultaneous' });
+  assert.deepEqual(validatePlan(plan, ctx).violations, []);
+  const hers = benefitOf(plan, 'mother', 'shared').find((s) => s.benefitPercent === 50);
+  const his = benefitOf(plan, 'partner', 'partnerQuota').find((s) => s.from === hers.from);
+  assert.ok(hers && his);
+  assert.equal(his.benefitPercent, 100);
+  assert.ok(hers.from >= ctx.marks.sixWeeksEnd);
+  assert.ok(hers.to <= his.to);
+  // Her holiday also falls inside his quota.
+  const [holiday] = ofParent({ plan }, 'mother', 'holiday');
+  assert.ok(holiday.to <= his.to);
+  const explained = explainPlan(plan, ctx);
+  for (const s of [hers, his]) {
+    const line = explained.lines.find((l) => l.kind === 'benefit' && l.parent === s.parent && l.from === s.from);
+    assert.ok(line.rules.some((r) => r.ruleId === 'uttak.simultaneous.quotaWithGradedSharedPeriod'));
+  }
+  assert.ok(explained.checklist.some((c) => c.code === 'markSimultaneousLeave'));
+  // Above the limits the validator names the rule.
+  const tooMuch = structuredClone(plan);
+  tooMuch.segments.find((s) => s.parent === 'mother' && s.from === hers.from).benefitPercent = 60;
+  assert.ok(validatePlan(tooMuch, ctx).violations.some((v) => v.code === 'simultaneousTooHigh'));
+  // Not tried when a parent has asked for an exact part-time share.
+  const exact = createContext(household({ mother: { leavePercent: 80 } }), rules);
+  assert.equal(buildPlan(exact, { ...base, motherGrade: 80, together: 'simultaneous' }), null);
+});
+
+test('unpaid leave together: after the last benefit day both parents are on unpaid leave until the same day', () => {
+  const ctx = createContext(household(), rules);
+  const base = { rate: 'full', motherShare: 0.5, motherGrade: 100, partnerGrade: 100, aroundBirth: 'none', motherHoliday: 21, partnerHoliday: 21, motherUnpaidWeeks: 0, partnerUnpaidWeeks: 4 };
+  const plan = buildPlan(ctx, { ...base, together: 'unpaidEnd' });
+  assert.deepEqual(validatePlan(plan, ctx).violations, []);
+  const last = plan.segments.filter((s) => s.type === 'benefit').map((s) => s.to).sort().at(-1);
+  const [hers] = ofParent({ plan }, 'mother', 'unpaidLeave');
+  const [his] = ofParent({ plan }, 'partner', 'unpaidLeave');
+  assert.equal(weekdaysBetween(ctx.cal, last, hers.from), 0);
+  assert.equal(hers.to, his.to);
+  assert.equal(segmentWeekdays(his, ctx.cal), 20);
+  const line = explainPlan(plan, ctx).lines.find((l) => l.kind === 'unpaidLeave' && l.parent === 'mother');
+  assert.ok(line.rules.some((r) => r.ruleId === 'permisjon.additionalLeaveMonthsPerParent'));
+  // Only when nobody has said how much unpaid leave they want.
+  const stated = run(household({ partner: { unpaidLeave: { placement: 'none' } } }));
+  assert.ok(stated.plans.every((c) => c.recipe.together !== 'unpaidEnd'));
+});
+
+test('time together never comes from shared days while the mother is away from activity', () => {
+  const ctx = createContext(household(), rules);
+  const base = { rate: 'full', motherShare: 0.5, motherGrade: 100, partnerGrade: 100, aroundBirth: 'none', motherHoliday: 21, partnerHoliday: 0, motherUnpaidWeeks: 0, partnerUnpaidWeeks: 0 };
+  const plan = buildPlan(ctx, { ...base, together: 'handover' });
+  // Swap his quota and his shared days: the shared days would fall in her holiday.
+  const swapped = structuredClone(plan);
+  const [quotaSeg] = benefitOf(swapped, 'partner', 'partnerQuota');
+  const [sharedSeg] = benefitOf(swapped, 'partner', 'shared');
+  sharedSeg.from = quotaSeg.from;
+  sharedSeg.to = addDaysIso(quotaSeg.from, 6 * 7 - 3);
+  swapped.segments = swapped.segments.filter((s) => s !== quotaSeg);
+  assert.ok(validatePlan(swapped, ctx).violations.some((v) => v.code === 'activityRequirementNotMet'));
+});
+
+test('an exact split of the shared period: the partner takes exactly those weeks, the mother the rest', () => {
+  const ctx = createContext(household(), rules);
+  for (const weeks of [0, 6, 16]) {
+    const result = optimize(ctx, { partnerSharedWeeks: weeks });
+    assert.ok(result.plans.length > 0);
+    for (const c of result.plans) {
+      const total = ctx.quota[c.plan.rate].buckets.find((b) => b.id === 'shared').days;
+      const used = (parent) => benefitOf(c.plan, parent, 'shared').reduce((n, s) => n + benefitDaysUsed(s, ctx.cal), 0);
+      assert.equal(Math.round(used('partner')), Math.min(total, weeks * 5));
+      assert.equal(Math.round(used('mother') + used('partner')), total);
+    }
+  }
+  // More weeks than there are: the partner takes the whole shared period.
+  const all = optimize(ctx, { partnerSharedWeeks: 40, rates: ['full'] });
+  for (const c of all.plans) assert.equal(benefitOf(c.plan, 'mother', 'shared').length, 0);
+  assert.throws(() => optimize(ctx, { partnerSharedWeeks: 2.5 }), RangeError);
+  assert.throws(() => optimize(ctx, { partnerSharedWeeks: -1 }), RangeError);
 });
 
 test('a household with no right to foreldrepenger still gets a plan, without benefit', () => {
@@ -77,8 +210,42 @@ test('a household with no right to foreldrepenger still gets a plan, without ben
 test('no sick leave or other absence type is ever generated', () => {
   const allowed = new Set(['benefit', 'holiday', 'unpaidLeave', 'careLeave']);
   for (const result of Object.values(results)) {
-    for (const c of result.frontier) for (const s of c.plan.segments) assert.ok(allowed.has(s.type));
+    for (const c of result.plans) for (const s of c.plan.segments) assert.ok(allowed.has(s.type));
   }
+});
+
+test('joint time never moves a quota to the other parent', () => {
+  // Quota transfers need illness or similar grounds, which the planner never assumes.
+  const othersQuota = { mother: new Set(['partnerQuota']), partner: new Set(['motherQuota', 'beforeBirth']) };
+  for (const result of Object.values(results)) {
+    for (const c of result.plans) {
+      for (const s of c.plan.segments) if (s.type === 'benefit') assert.ok(!othersQuota[s.parent].has(s.bucket), `${s.parent} uses ${s.bucket}`);
+    }
+  }
+});
+
+test('optimizer recommendations retain the disclosed household and cite their rules', () => {
+  const input = household({
+    mother: { income: { employee: 930_000 } },
+    partner: { leavePercent: 62.5, unpaidLeave: { placement: 'none' } },
+  });
+  const original = structuredClone(input);
+  const ctx = createContext(input, rules);
+  const { frontier } = optimize(ctx);
+  assert.ok(frontier.length > 0);
+  for (const { plan } of frontier) {
+    for (const segment of plan.segments) {
+      if (segment.parent === 'partner' && segment.type === 'benefit' && segment.from > ctx.arrival) {
+        assert.equal(segment.benefitPercent, 62.5);
+      }
+      assert.ok(segment.parent !== 'partner' || segment.type !== 'unpaidLeave');
+    }
+    for (const line of explainPlan(plan, ctx).lines) {
+      assert.ok(line.rules.length > 0);
+      assert.ok(line.rules.every(({ ruleId }) => rules.has(ruleId)));
+    }
+  }
+  assert.deepEqual(input, original);
 });
 
 test('rank orders the frontier for the slider', () => {

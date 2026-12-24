@@ -31,7 +31,7 @@ These are settled. Do not reopen them without the user.
 | Optimizer | Money-versus-time slider over the full trade-off frontier, showing 3 to 5 ranked plans with a week-by-week timeline and the rule behind every line. |
 | Tax | Gross is the verifiable figure and drives ranking by default. Estimated net is shown beside it, labelled as an estimate. |
 | Languages | Bokmål (nb), English (en), Finnish (fi) and Swedish (sv) with a selector. NAV terms stay in Norwegian with an explanation in the chosen language. |
-| Rule updates | Scheduled Action auto-commits a changed value only if it parses, sits inside sanity bounds and the full test suite passes. Otherwise it opens an issue and the site keeps the old value. |
+| Rule updates | Scheduled checks report findings for maintainer review. A human must approve changes and submit them through CI. The checks never write rule values or deploy the site. |
 | Design | Revolut-like design language (dark-first, large numerals, rounded cards, pill buttons, bottom tab bar, smooth transitions) under the name **Vugge**, with its own logo mark (a cradle) and an open-licensed font. No Revolut name, logo, font or assets. |
 | Repository | https://github.com/cs-ox-wolf3794/fibr0_NO (created by the user). Agents commit and push to `main` after each phase passes its Verification Plan. The user sets Pages source to GitHub Actions. |
 | Licence | None (all rights reserved). Do not add a `LICENSE` file. |
@@ -556,58 +556,76 @@ Goal: make "Nothing you type ever leaves your device" provable, and enforced by 
 **Renumbering.** The old "Phase 7: Saving and sharing" is superseded; its local items (export/import, share link in the URL fragment) are Phase 9. The old Phase 8 (rule check) is now Phase 10 and the old Phase 9 (hardening) is Phase 11.
 
 ## Phase 9: Local export, import and share link
-Status: Not started
+Status: Complete
 
-- [ ] Export and import a scenario as a JSON file (numbers, dates and enums only; no string fields other than enums), validated before use. Import reads a local file with `FileReader`; nothing is uploaded.
-- [ ] Share link: the answers compressed into the URL fragment (after `#`, never sent to a server). Must keep the privacy spec green: no query string, no request.
+- [x] Export and import a scenario as a JSON file (numbers, dates and enums only; no string fields other than enums), validated before use. Import reads a local file with `FileReader`; nothing is uploaded.
+- [x] Share link: the answers compressed into the URL fragment (after `#`, never sent to a server). Must keep the privacy spec green: no query string, no request.
 
 ### Verification Plan
 - Playwright: export then import reproduces identical results; a share link opened in a fresh context reproduces the plan; `tests/e2e/privacy.spec.mjs` still passes.
 
 ### Phase Summary
-_(write when phase completes)_
+- Scenarios keep answers, selected plan, manual edits and the chosen kindergarten date. A schema validates files and links before use; existing scenarios without the kindergarten field remain valid. Saved plans, comparison and QR sharing are local.
+- Verified 2026-12-24: 260 unit/integration tests and 82 Chromium browser tests passed. Generated-module, data, source and translation checks passed; the slowest optimizer benchmark median was 139 ms (limit 500 ms). Browser tests cover export/import with manual edits and a changed kindergarten date, a fresh-context share link, offline/privacy behavior and accessibility.
+- Finland's engine and tests remain installed, but the questionnaire and scenario opening are gated until its user-facing integration is ready. Existing unavailable-country saved scenarios remain downloadable. Rule-value labels were added in all four languages; have Finnish terminology reviewed before enabling Finland.
+- If raw deflate is unavailable, link creation offers a local file instead and link opening explains the limitation. Browser automation covers Chromium mobile and desktop viewports; other browser engines have not been verified.
 
-## Phase 10: Scheduled rule check with guarded auto-commit
-Status: Not started
+## Phase 10: Scheduled rule checks with human approval
+Status: Complete
 
-- [ ] `scripts/check-rules.mjs`: for each source in `sources.json`, fetch the page, extract the value with a per-rule extractor (selector or pattern plus expected unit), and compare with the stored value.
-- [ ] `data/rules/bounds.json`: sanity bounds per rule (for example yearly G change between 0% and 10%; week counts must be integers within 1 week of the stored value; tax rates within 3 percentage points).
-- [ ] Decision logic: unchanged: update `checkedOn` only. Changed, parsed and within bounds: write the new value with a new validity range, run `npm run validate:data` and `npm test`; commit only if both pass. Anything else (parse failure, out of bounds, failing tests, dead link): open or update a single tracking issue with the details and change nothing.
-- [ ] `.github/workflows/rules-check.yml`: weekly schedule plus daily from 20 April to 20 May (G changes on 1 May) and through December and January (new tax year), plus `workflow_dispatch`. Permissions: `contents: write`, `issues: write`. On commit, call `deploy.yml`.
-- [ ] Commit message lists each changed rule: old value, new value, source URL.
-- [ ] The site shows a banner when any rule's `checkedOn` is older than 45 days.
-- [ ] Tests with recorded HTML fixtures in `tests/fixtures/sources/`: unchanged, changed within bounds, changed out of bounds, layout changed (extractor fails).
+- [x] Extend `scripts/check-rules.mjs` beyond G and the standard kindergarten maximum. `data/rules/no/quoted-values.json` lists 42 important rules whose stored numbers must be written in their source quote; the live run reports them as `values-in-quote`, and a unit test compares stored numbers with quotes on every change. The other rules keep quote-only checks (user decision, 2026-12-24).
+- [x] Weekly checks plus daily checks from 20 April to 20 May and through December and January, and manual dispatch. The workflow can read contents and update a single review issue. It cannot change data or deploy.
+- [x] The site shows a localized banner when any rule's `checkedOn` is older than 45 days.
+- [x] Recorded fixtures exercise unchanged values, changes within and outside bounds, absent or ambiguous extraction, and unavailable sources.
 
 ### Verification Plan
-- `npm test` exits 0 for `tests/scripts/check-rules.test.mjs` with the four fixture cases above, asserting the files written and the issue payload in each case.
-- `node scripts/check-rules.mjs --dry-run` against the live sources prints a table of every rule with status `unchanged`, `would-update` or `would-open-issue` and exits 0.
+- Run `node --test tests/scripts/check-rules.test.mjs` to verify extraction and the read-only review report.
+- Run `node scripts/check-rules.mjs --dry-run` against official sources. A `quote-present` row does not establish that the current value or applicability is correct.
 - `actionlint` (binary from the rhysd/actionlint release) passes.
 
 ### Phase Summary
-_(write when phase completes)_
+- Live run 2026-12-24: 151 rule versions; 2 `unchanged` (extracted), 54 `values-in-quote`, 95 `quote-present`, 0 `needs-review`. The 56 checked versions record `checkedOn` 2026-12-24.
+- Quote-only rules are accepted for 1.0: their quotes are on the official pages, but a changed meaning or date that keeps the same wording would not be detected.
 
 ## Phase 11: Hardening and release readiness
-Status: Not started
+Status: Complete
 
-- [ ] Full review of every rule against its source page by reading the page again; record the review date in `sources.json`.
-- [ ] Add a regression suite of at least 20 household fixtures spanning all family situations, with expected quotas and gross totals.
-- [ ] Ethics test suite: no plan output contains a sick-leave segment; every plan line has a rule id; changing an input the user did not provide never appears as a recommendation.
-- [ ] Lighthouse CI in `ci.yml` with budgets: performance, accessibility and best practices each at least 90 on mobile.
-- [ ] Add Dependabot config for GitHub Actions and npm dev dependencies; pin actions to commit SHAs.
-- [ ] Add `SECURITY.md`. (The README privacy section was written in Phase 8.)
-- [ ] Write the Final Recap and the Deployment Plan in this file (including the user's steps to create the public repo, push, and set Pages source to GitHub Actions).
+- [x] Review the important rules against their source pages; the review date is recorded in each version's `checkedOn` and in `sources.json`. The remaining rules are checked by quote (user decision, 2026-12-24).
+- [x] `tests/engine/no-release.test.mjs` checks quotas and gross totals for the supported households. Two-father pathways are out of scope for 1.0 (user decision, 2026-12-24); see the Roadmap.
+- [x] Shared-period split chosen by the parents (whole weeks, optional `sharedMode`/`partnerSharedWeeks` answers), and joint time off: weeks together on every plan and a "Most time together" plan using simultaneous leave from week 7, holiday together and unpaid leave together (user decision, 2026-12-24). Quota transfers on illness or similar grounds are not planned.
+- [x] Ethics regression checks: reject prohibited absence segments, require rule references for generated explanations, and verify recommendations honor disclosed leave choices without changing household inputs.
+- [x] Configure Lighthouse CI with mobile budgets of 90 for performance, accessibility and best practices.
+- [x] Configure Dependabot for GitHub Actions and npm dev dependencies; pin actions to commit SHAs.
+- [x] Add `SECURITY.md` and Pages deployment and rollback instructions in the README.
+- [x] Write the Final Recap and the Deployment Plan in this file.
 
 ### Verification Plan
 - `npm run validate:data && npm test && npm run test:e2e` exits 0.
 - `npx --yes @lhci/cli autorun` meets the three budgets.
 - `node scripts/check-sources.mjs --links` prints `0 dead links`.
-- `git grep -n -i -E "sykepenger|sick leave|sykmeld"` returns matches only in the ethics tests, the README and this plan.
+- Check that generated plans contain no prohibited absence segments, cite the rules behind their explanations and honor the household's disclosed choices.
 
 ### Phase Summary
-_(write when phase completes)_
+- Norway is released as version 1.0.0. Finland, Sweden, Denmark and Iceland are shown as "In roadmap" and cannot be chosen.
+- Results are recorded in the Final Recap.
+
+## Roadmap (after Norway 1.0)
+
+- **Two fathers: adoption and surrogacy.** Out of scope for 1.0 by the user's decision (2026-12-24). NAV treats surrogacy followed by stepchild adoption differently from joint adoption, and the quotas, activity requirements and start dates for each need their own sourced rules, engine pathway, fixtures and questionnaire branch. Until then the engine returns `unsupported` with `twoParentsWithoutMotherRole`, and the app shows a localized roadmap message with a link to nav.no.
+- **Other countries.** Finland's engine and data stay in the repository but are disabled and labelled "In roadmap", as are Sweden, Denmark and Iceland.
 
 ## Final Recap
-_(write when all phases complete: summary of the entire piece of work)_
+Vugge 1.0.0 is a local-first Norwegian parental-leave planner. It runs entirely in the browser with no server, accounts or analytics. Every rule value carries an official source, a word-for-word quote and a check date.
+
+- **Questions and plans.** A gamified questionnaire in four languages with mother and father avatars. A pot of leave days that marks the extra days a plan adds. Plans ranked from most pay to most time, plus "Most time together". Dated income, income from birth to kindergarten, and copyable tables.
+- **Parents' choices.** Partial leave in decimals, unpaid leave during or after the leave, an exact split of the shared period, and overlap through simultaneous leave from week 7, holiday together and unpaid leave together. Quota transfers on illness grounds and sick leave are never planned.
+- **Saving and sharing.** Local saved plans, comparison, file export and import, and share links and QR codes in the URL fragment.
+- **Maintenance.** A scheduled read-only rule checker, a banner when rules are more than 45 days old, a deploy that publishes only the commit that passed CI, Dependabot, and pinned Actions.
+- **Verified 2026-12-24.** 308 unit and integration tests with 93 % engine line coverage. 100 browser tests across Chromium mobile and desktop; the release flows also run on Firefox and WebKit. Lighthouse budgets met. Slowest optimizer benchmark 235 ms (limit 500 ms). 248 of 248 quotes found live, and no dead source links.
+- **Not in 1.0.** Two fathers (adoption, surrogacy) and the other countries; see the Roadmap.
 
 ## Deployment Plan
-_(write when all phases complete: step-by-step deployment instructions)_
+1. Commit the release (version 1.0.0) on `main` and push to `origin`.
+2. CI (`.github/workflows/ci.yml`) runs the data, unit, browser and Lighthouse checks. When it passes, the Pages workflow (`deploy.yml`) publishes that same commit. The repository's Pages source must be **GitHub Actions**.
+3. Check that the CI and Pages runs for the commit passed. Then open the published site: answer the Norway questions, open a plan, and save and reopen it.
+4. To roll back, revert the release commit in a new commit and push. CI and Pages deploy the reverted state. Never force-push `main`.

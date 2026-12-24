@@ -335,6 +335,16 @@ test('the entitlement is shown in weeks for both coverage rates, with the date i
   await expect(page.locator('#window-bars')).toContainText('157 ukene fram til fristen');
 });
 
+test('disability benefit changes the other parent’s exemption from the activity requirement', async ({ page }) => {
+  await answerQuestions(page, { choose: { 'p0.work': 6, 'p0.activity': 2, motherReceivesDisability: 1 } });
+  const row = page.locator('#entitlement tbody tr').filter({ hasText: /uten aktivitetskrav/i });
+  await expect(row).toContainText('15 uker');
+  await expect(row).toContainText('19 uker');
+  await page.locator('#top-plan a.btn').click();
+  await ready(page, 'plan');
+  await expect(page.locator('a[href*="lovdata.no"]')).not.toHaveCount(0);
+});
+
 test('salary and plan totals are shown before and after tax, with income year by year', async ({ page }) => {
   await page.goto('/#/start');
   // The income question shows what the yearly salary is after estimated tax.
@@ -510,8 +520,9 @@ test('the rules can be searched and filtered, and each choice shows how many rul
   await page.locator('#rules-search').fill('makspris barnehageplass per måned');
   await expect(visible).toHaveCount(1);
   await expect(visible.first()).toHaveAttribute('open', '');
-  await expect(visible.first().locator('blockquote')).toBeVisible();
-  await expect(visible.first().locator('a[href^="https://www.udir.no/"]')).toBeVisible();
+  await expect(visible.first().locator('blockquote')).toHaveCount(2);
+  for (const quote of await visible.first().locator('blockquote').all()) await expect(quote).toBeVisible();
+  await expect(visible.first().locator('a[href^="https://www.udir.no/"]')).toHaveCount(2);
 
   await page.locator('#rules-search').fill('finnes-ikke-xyz');
   await expect(page.locator('#rules-empty')).toBeVisible();
@@ -628,7 +639,7 @@ test('partial leave in decimals and unpaid leave during the leave change the pla
   const table = page.locator('#custom-comparison');
   await expect(table).toBeVisible();
   await expect(page.locator('#customize-status')).toBeFocused();
-  await expect(table.locator('tbody tr')).toHaveCount(6);
+  await expect(table.locator('tbody tr')).toHaveCount(7);
   await noMissingText(page);
   expect(await page.evaluate(() => document.scrollingElement.scrollWidth <= window.innerWidth)).toBe(true);
   // main clips what sticks out, so the page never scrolls: look at the parts of the card themselves.

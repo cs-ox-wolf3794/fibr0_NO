@@ -2,13 +2,32 @@
   "generatedFrom": "scripts/build-sources.mjs",
   "sources": [
     {
+      "url": "https://lovdata.no/dokument/LTI/forskrift/2026-12-14-2922",
+      "publisher": "Lovdata",
+      "ruleIds": [
+        "tax.bracketTax",
+        "tax.minimumDeduction.upperLimit",
+        "tax.personalAllowance"
+      ],
+      "lastCheckedOn": "2026-12-24"
+    },
+    {
+      "url": "https://lovdata.no/dokument/LTI/forskrift/2026-12-14-2923",
+      "publisher": "Lovdata",
+      "ruleIds": [
+        "tax.nationalInsurance.businessRatePercent",
+        "tax.nationalInsurance.wageRatePercent"
+      ],
+      "lastCheckedOn": "2026-12-24"
+    },
+    {
       "url": "https://lovdata.no/dokument/NL/lov/1997-02-28-19/KAPITTEL_8-1",
       "publisher": "Lovdata",
       "ruleIds": [
         "tax.nationalInsurance.benefitFollowsReplacedIncome",
         "tax.nationalInsurance.lowerLimit"
       ],
-      "lastCheckedOn": "2026-12-07"
+      "lastCheckedOn": "2026-12-24"
     },
     {
       "url": "https://lovdata.no/dokument/NL/lov/1999-03-26-14/KAPITTEL_5-2",
@@ -33,7 +52,7 @@
       "ruleIds": [
         "tax.minimumDeduction.ratePercent"
       ],
-      "lastCheckedOn": "2026-12-07"
+      "lastCheckedOn": "2026-12-24"
     },
     {
       "url": "https://lovdata.no/dokument/STV/forskrift/2025-12-18-2747",
@@ -43,7 +62,7 @@
         "tax.minimumDeduction.upperLimit",
         "tax.personalAllowance"
       ],
-      "lastCheckedOn": "2026-12-07"
+      "lastCheckedOn": "2026-12-24"
     },
     {
       "url": "https://lovdata.no/dokument/STV/forskrift/2025-12-18-2748",
@@ -52,7 +71,7 @@
         "tax.nationalInsurance.businessRatePercent",
         "tax.nationalInsurance.wageRatePercent"
       ],
-      "lastCheckedOn": "2026-12-07"
+      "lastCheckedOn": "2026-12-24"
     },
     {
       "url": "https://lovdata.no/lov/1947-04-26-1",
@@ -75,7 +94,7 @@
         "holidays.holidayPayRate",
         "holidays.statutoryHolidayDays"
       ],
-      "lastCheckedOn": "2026-12-07"
+      "lastCheckedOn": "2026-12-24"
     },
     {
       "url": "https://lovdata.no/lov/1995-02-24-12",
@@ -123,7 +142,7 @@
         "uttak.simultaneous.maxPercent",
         "uttak.soleCare.getsRemainingPeriod"
       ],
-      "lastCheckedOn": "2026-12-07"
+      "lastCheckedOn": "2026-12-24"
     },
     {
       "url": "https://lovdata.no/lov/1997-02-28-19/kap8",
@@ -134,7 +153,7 @@
         "beregning.selfEmployed.basisYears",
         "beregning.selfEmployed.incomeAbove6G"
       ],
-      "lastCheckedOn": "2026-12-07"
+      "lastCheckedOn": "2026-12-24"
     },
     {
       "url": "https://lovdata.no/lov/1998-06-26-41",
@@ -159,7 +178,7 @@
         "permisjon.partialLeaveWindowYears",
         "permisjon.pregnancyLeaveWeeks"
       ],
-      "lastCheckedOn": "2026-12-07"
+      "lastCheckedOn": "2026-12-24"
     },
     {
       "url": "https://lovdata.no/lov/2005-06-17-64/§16",
@@ -172,6 +191,14 @@
       "lastCheckedOn": "2026-12-07"
     },
     {
+      "url": "https://lovdata.no/nav/rundskriv/r08-00",
+      "publisher": "Lovdata",
+      "ruleIds": [
+        "beregning.selfEmployed.adjustForG"
+      ],
+      "lastCheckedOn": "2026-12-24"
+    },
+    {
       "url": "https://lovdata.no/nav/rundskriv/r14-00",
       "publisher": "Lovdata",
       "ruleIds": [
@@ -182,7 +209,7 @@
         "uttak.postponement.free",
         "uttak.simultaneous.multiplesMaxPercent"
       ],
-      "lastCheckedOn": "2026-12-07"
+      "lastCheckedOn": "2026-12-24"
     },
     {
       "url": "https://www.nav.no/arbeidsgiver/foreldrepenger",
@@ -201,7 +228,7 @@
         "stotte.barnetrygd.monthlyAmount",
         "stotte.barnetrygd.northSupplement"
       ],
-      "lastCheckedOn": "2026-12-07"
+      "lastCheckedOn": "2026-12-24"
     },
     {
       "url": "https://www.nav.no/engangsstonad",
@@ -209,7 +236,7 @@
       "ruleIds": [
         "engangsstonad.amount"
       ],
-      "lastCheckedOn": "2026-12-07"
+      "lastCheckedOn": "2026-12-24"
     },
     {
       "url": "https://www.nav.no/foreldrepenger",
@@ -238,19 +265,21 @@
         "uttak.motherOnly.getsWholePeriod",
         "uttak.postponement.earliestWeekAfterBirth",
         "uttak.postponement.fatherOnlyNeedsMotherActivity",
+        "uttak.simultaneous.holidayOrUnpaidAlongsideBenefit",
         "uttak.simultaneous.quotaWithGradedSharedPeriod",
         "uttak.soleCare.fatherGetsPeriodAfterBirth"
       ],
-      "lastCheckedOn": "2026-12-07"
+      "lastCheckedOn": "2026-12-24"
     },
     {
       "url": "https://www.nav.no/grunnbelopet",
       "publisher": "NAV",
       "ruleIds": [
         "grunnbelop.amount",
+        "grunnbelop.annualAverage",
         "grunnbelop.changeDate"
       ],
-      "lastCheckedOn": "2026-12-07"
+      "lastCheckedOn": "2026-12-24"
     },
     {
       "url": "https://www.nav.no/kontantstotte",
@@ -260,7 +289,7 @@
         "kontantstotte.maxMonths",
         "kontantstotte.monthlyAmountByHours"
       ],
-      "lastCheckedOn": "2026-12-07"
+      "lastCheckedOn": "2026-12-24"
     },
     {
       "url": "https://www.nav.no/omsorgsopptjening-barn",
@@ -270,7 +299,7 @@
         "stotte.omsorgsopptjening.toBarnetrygdRecipient",
         "stotte.omsorgsopptjening.transferable"
       ],
-      "lastCheckedOn": "2026-12-07"
+      "lastCheckedOn": "2026-12-24"
     },
     {
       "url": "https://www.nav.no/overgangsstonad-enslig",
@@ -295,15 +324,7 @@
         "stotte.barnetrygd.taxFree",
         "stotte.utvidetBarnetrygd.monthlyAmount"
       ],
-      "lastCheckedOn": "2026-12-07"
-    },
-    {
-      "url": "https://www.regjeringen.no/no/dokumenter/prop.-1-s-20262027/id3175738/?ch=2",
-      "publisher": "Regjeringen",
-      "ruleIds": [
-        "engangsstonad.amount"
-      ],
-      "lastCheckedOn": "2026-12-07"
+      "lastCheckedOn": "2026-12-24"
     },
     {
       "url": "https://www.skatteetaten.no/person/skatt/hjelp-til-riktig-skatt/familie-og-helse/barn/foreldrefradrag/",
@@ -328,7 +349,23 @@
       "ruleIds": [
         "tax.generalIncomeRatePercent"
       ],
-      "lastCheckedOn": "2026-12-07"
+      "lastCheckedOn": "2026-12-24"
+    },
+    {
+      "url": "https://www.skatteetaten.no/satser/trygdeavgift/",
+      "publisher": "Skatteetaten",
+      "ruleIds": [
+        "tax.nationalInsurance.lowerLimit"
+      ],
+      "lastCheckedOn": "2026-12-24"
+    },
+    {
+      "url": "https://www.stortinget.no/no/Saker-og-publikasjoner/Publikasjoner/Innstillinger/Stortinget/2026-2027/inns-202627-014s/?m=2",
+      "publisher": "Stortinget",
+      "ruleIds": [
+        "engangsstonad.amount"
+      ],
+      "lastCheckedOn": "2026-12-24"
     },
     {
       "url": "https://www.udir.no/regelverk-og-tilsyn/barnehage/foreldrebetaling/",
@@ -338,7 +375,7 @@
         "stotte.barnehage.maxMonthlyFee",
         "stotte.barnehage.siblingDiscount"
       ],
-      "lastCheckedOn": "2026-12-07"
+      "lastCheckedOn": "2026-12-24"
     }
   ]
 }

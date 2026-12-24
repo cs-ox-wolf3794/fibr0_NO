@@ -1,0 +1,54 @@
+{
+  "file": "holidays",
+  "description": "Finnish public holidays and annual-leave accrual that interact with family leave. Holiday dates are computed from these definitions (fixed dates, offsets from Easter Sunday, or the Saturday in a date range), not stored per year. Holidays falling Monday to Saturday (arkipyhät) are not Kela payment days (see perhevapaat.publicHolidaysNotPaymentDays).",
+  "rules": [
+    {
+      "id": "holidays.publicHolidays",
+      "label": { "nb": "Helligdager i Finland", "en": "Public holidays in Finland (church holidays and national holidays)" },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": [
+            { "id": "newYearsDay", "fixed": "01-01" },
+            { "id": "epiphany", "fixed": "01-06" },
+            { "id": "goodFriday", "easterOffsetDays": -2 },
+            { "id": "easterSunday", "easterOffsetDays": 0 },
+            { "id": "easterMonday", "easterOffsetDays": 1 },
+            { "id": "mayDay", "fixed": "05-01" },
+            { "id": "ascensionDay", "easterOffsetDays": 39 },
+            { "id": "whitSunday", "easterOffsetDays": 49 },
+            { "id": "midsummerDay", "saturdayBetween": ["06-20", "06-26"] },
+            { "id": "allSaintsDay", "saturdayBetween": ["10-31", "11-06"] },
+            { "id": "independenceDay", "fixed": "12-06" },
+            { "id": "christmasDay", "fixed": "12-25" },
+            { "id": "boxingDay", "fixed": "12-26" }
+          ],
+          "unit": "list",
+          "validFrom": null,
+          "validTo": null,
+          "sourceUrl": "https://almanakka.helsinki.fi/en/flag-days-and-holidays",
+          "sourceQuote": "Under the Church Act, the church holidays of the Evangelical Lutheran Church of Finland are Christmas Day, Boxing Day, New Year's Day, Epiphany, Good Friday, Easter Day, Easter Monday, Ascension Day, Whit Sunday, Midsummer Day and All Saints' Day. In addition to these, May Day and Independence Day are national holidays and paid public holidays in Finland. [...] New Year's Day, 1 January [...] Epiphany, 6 January [...] Good Friday is the Friday before Easter. [...] Easter almost always falls on the first Sunday following the full moon occurring after 21 March (in practice, between 22 March and 25 April). [...] Easter Monday is the Monday following Easter Day. [...] May Day, Day of Finnish Labour, 1 May [...] Ascension Day is the 39th day after Easter [...] Whit Sunday is the seventh Sunday after Easter. [...] Midsummer Day, Day of the Finnish Flag, the Saturday between 20 and 26 June [...] All Saints' Day is the Saturday between 31 October and 6 November. [...] Independence Day, 6 December [...] Christmas Day, 25 December [...] Boxing Day, 26 December",
+          "checkedOn": "2026-12-24",
+          "note": "Source: the University of Helsinki Almanac Office, which holds the statutory almanac privilege; finlex.fi law text could not be fetched as plain HTML. Offsets are days from Easter Sunday (Gregorian computus). Easter Day and Whit Sunday are Sundays and never payment days anyway. Midsummer Day and All Saints' Day always fall on Saturday, so they always remove a Kela payment day. Midsummer Eve and Christmas Eve are holidays under many collective agreements but are not listed here because no official page states whether Kela treats them as arkipyhät."
+        }
+      ]
+    },
+    {
+      "id": "holidays.annualLeaveAccrual",
+      "label": { "nb": "Opptjening av ferie per måned", "en": "Annual leave accrual per month worked" },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": { "daysPerMonthFirstYear": 2, "daysPerMonthAfterOneYear": 2.5, "minDaysWorkedPerMonth": 14, "minHoursWorkedPerMonth": 35, "holidayCreditYear": "04-01..03-31" },
+          "unit": "table",
+          "validFrom": null,
+          "validTo": null,
+          "sourceUrl": "https://tyosuojelu.fi/tyosuhde/vuosiloma/lomapaivien-maara",
+          "sourceQuote": "Vuosilomapäivien lukumäärää lasketaan lomanmääräytymisvuodelta. Se on 1.4. ja 31.3. välinen aika (esim. 1.4.2019-31.3.2020). Vuosilomapäiviä kertyy 2 päivää/kuukausi, jos työtä on vähintään 14 päivää tai 35 tuntia kalenterikuukaudessa ja työsuhde on 31.3. mennessä kestänyt alle vuoden 2,5 päivää/kuukausi, jos työtä on vähintään 14 päivää tai 35 tuntia kalenterikuukaudessa ja työsuhde on 31.3. mennessä kestänyt keskeytymättä vähintään vuoden. Puolikkaat lomapäivät pyöristetään aina ylöspäin.",
+          "checkedOn": "2026-12-24",
+          "note": "Leave days are arkipäivät (Saturdays count). Pregnancy and parental leave count as days equivalent to work for at most 160 arkipäivää per birth (tyosuhde.annualLeaveAccrual)."
+        }
+      ]
+    }
+  ]
+}

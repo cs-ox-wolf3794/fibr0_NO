@@ -1,0 +1,87 @@
+{
+  "$comment": "Rules whose stored numbers must be written in their source quote. The weekly check confirms the quote is still on the official page, so a changed number there is reported for review. \"stated\" gives the words a source uses instead of the number; \"notInQuote\" names numbers not checked against the quote, with the reason. Other rules are checked by their quote only.",
+  "rules": {
+    "foreldrepenger.coverageRate": {},
+    "foreldrepenger.totalDays.birth": {},
+    "foreldrepenger.totalDays.adoption": {},
+    "foreldrepenger.quotaDays": {},
+    "foreldrepenger.sharedPeriodDays": {
+      "stated": {
+        "full": "16 uker",
+        "reduced": "20 uker og 1 dag"
+      }
+    },
+    "foreldrepenger.motherReservedDays": {},
+    "foreldrepenger.startBeforeBirthDays": {},
+    "foreldrepenger.multiples.twinsExtraDays": {},
+    "foreldrepenger.multiples.threeOrMoreExtraDays": {},
+    "foreldrepenger.latestUseYears": {
+      "stated": {
+        "": "tre år"
+      }
+    },
+    "beregning.earning.months": {},
+    "beregning.capG": {
+      "stated": {
+        "": "seks ganger grunnbeløpet"
+      }
+    },
+    "beregning.selfEmployed.basisYears": {
+      "stated": {
+        "": "tre siste årene"
+      }
+    },
+    "beregning.selfEmployed.coveragePercent": {},
+    "beregning.militaryServiceMinimumG": {
+      "stated": {
+        "": "tre ganger grunnbeløpet"
+      }
+    },
+    "engangsstonad.amount": {},
+    "grunnbelop.amount": {},
+    "holidays.statutoryHolidayDays": {},
+    "holidays.holidayPayRate": {},
+    "kontantstotte.monthlyAmountByHours": {
+      "stated": {
+        "0.maxHoursPerWeek": "Ikke fått barnehageplass",
+        "5.percent": "ikke rett til kontantstøtte",
+        "5.amount": "ikke rett til kontantstøtte"
+      }
+    },
+    "kontantstotte.ageWindow": {},
+    "kontantstotte.maxMonths": {},
+    "permisjon.careLeaveWeeks": {
+      "stated": {
+        "": "to ukers permisjon"
+      }
+    },
+    "permisjon.additionalLeaveMonthsPerParent": {
+      "stated": {
+        "": "tolv måneder"
+      }
+    },
+    "stotte.barnehage.maxMonthlyFee": {},
+    "stotte.barnehage.incomeCapPercent": {},
+    "stotte.barnetrygd.monthlyAmount": {},
+    "stotte.utvidetBarnetrygd.monthlyAmount": {},
+    "stotte.omsorgsopptjening.basisG": {},
+    "tax.bracketTax": {},
+    "tax.nationalInsurance.wageRatePercent": {},
+    "tax.nationalInsurance.businessRatePercent": {},
+    "tax.nationalInsurance.lowerLimit": {},
+    "tax.minimumDeduction.ratePercent": {},
+    "tax.minimumDeduction.upperLimit": {},
+    "tax.personalAllowance": {},
+    "tax.generalIncomeRatePercent": {},
+    "uttak.activityRequirement.motherFullTimeThresholdPercent": {},
+    "uttak.fatherAroundBirth": {
+      "notInQuote": {
+        "fromWeeksBeforeDueDate": "The window is stated on nav.no/foreldrepenger (\"innenfor to uker før termin til seks uker etter fødsel\"), not in this Lovdata quote.",
+        "toWeeksAfterBirth": "The window is stated on nav.no/foreldrepenger (\"innenfor to uker før termin til seks uker etter fødsel\"), not in this Lovdata quote."
+      }
+    },
+    "uttak.simultaneous.maxPercent": {},
+    "uttak.simultaneous.quotaWithGradedSharedPeriod": {},
+    "uttak.simultaneous.multiplesMaxPercent": {}
+  }
+}

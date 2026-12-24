@@ -21,6 +21,13 @@ for (const lang of LANGUAGES.filter((l) => l !== 'nb')) {
   }
 }
 
+// Letters lost to a wrong file encoding: "Forel?pig", "P? veikartet", or the replacement character.
+for (const lang of LANGUAGES) {
+  for (const [key, text] of Object.entries(texts[lang])) {
+    if (typeof text === 'string' && (/\uFFFD|\p{L}\?(?:\p{L}|\s\p{Ll})/u.test(text) || /Ã[\u0080-\u00BF]/u.test(text))) problems.push(`${lang} ${key} has a damaged letter: ${text}`);
+  }
+}
+
 async function files(dir) {
   const out = [];
   for (const entry of await readdir(new URL(dir, root), { withFileTypes: true })) {

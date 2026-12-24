@@ -20,7 +20,7 @@
           "validTo": null,
           "sourceUrl": "https://www.nav.no/kontantstotte",
           "sourceQuote": "Du kan få kontantstøtte for barn mellom 13 og 19 måneder, det vil si fra og med den måneden barnet fyller 13 måneder til og med den måneden barnet fyller 19 måneder.",
-          "checkedOn": "2026-12-07",
+          "checkedOn": "2026-12-24",
           "note": "Both ends inclusive, counted in calendar months of the child's age. The date this window took effect is not stated on the page."
         }
       ]
@@ -40,7 +40,7 @@
           "validTo": null,
           "sourceUrl": "https://www.nav.no/kontantstotte",
           "sourceQuote": "Du kan maksimalt få kontantstøtte i 7 måneder.",
-          "checkedOn": "2026-12-07"
+          "checkedOn": "2026-12-24"
         }
       ]
     },
@@ -90,7 +90,7 @@
           "validTo": null,
           "sourceUrl": "https://www.nav.no/kontantstotte",
           "sourceQuote": "Satser for kontantstøtte fra og med 1. august 2018: [...] Ikke fått barnehageplass (100 prosent kontantstøtte) [...] 7 500 kroner [...] Til og med 8 timer (80 prosent kontantstøtte) [...] 6 000 kroner [...] Fra 9 til og med 16 timer (60 prosent kontantstøtte) [...] 4 500 kroner [...] Fra 17 til og med 24 timer (40 prosent kontantstøtte) [...] 3 000 kroner [...] Fra 25 til og med 32 timer (20 prosent kontantstøtte) [...] 1 500 kroner [...] 33 timer eller mer (ikke rett til kontantstøtte)",
-          "checkedOn": "2026-12-07",
+          "checkedOn": "2026-12-24",
           "note": "NOK per month per child. Rows are upper bounds on agreed weekly hours; the last row (null) is 33 hours or more. Rates are set yearly by the Storting. The government's 2027 budget proposal keeps these rates; the final 2027 decision was not confirmed when this was checked."
         }
       ]

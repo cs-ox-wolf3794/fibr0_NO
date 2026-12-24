@@ -26,6 +26,11 @@ for (const lang of LANGUAGES) {
   });
 }
 
+test('scenario-schema.js deep-equals data/schema/scenario.schema.json', async () => {
+  const module = await import('../../js/generated/scenario-schema.js');
+  assert.deepEqual(module.default, await readJson('data/schema/scenario.schema.json'));
+});
+
 test('js/generated/ is what build-modules writes (no drift)', async () => {
   const { generated, files, version } = await buildAll();
   for (const [rel, content] of generated) {

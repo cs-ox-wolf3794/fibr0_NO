@@ -1,0 +1,131 @@
+{
+  "file": "stotte",
+  "description": "Finnish child benefit (lapsilisä) paid by Kela: monthly amount by child order, the supplement for children under 3, the single-parent supplement and the age limit. Mainland Finland amounts; Åland has its own amounts.",
+  "rules": [
+    {
+      "id": "stotte.childBenefitByOrder",
+      "label": { "nb": "Barnetrygd (lapsilisä) per barn etter rekkefølge", "en": "Child benefit (lapsilisä) per child by birth order" },
+      "appliesBy": "incomeYear",
+      "versions": [
+        {
+          "value": [94.88, 104.84, 133.79, 173.24, 192.69],
+          "unit": "EUR/month",
+          "validFrom": "2026-01-01",
+          "validTo": "2026-12-31",
+          "sourceUrl": "https://www.kela.fi/lapsilisa",
+          "sourceQuote": "Lapsilisä yhdestä lapsesta 94,88 e/kk Kahdesta lapsesta 199,72 e/kk Kolmesta lapsesta 333,51 e/kk Neljästä lapsesta 506,75 e/kk Viidestä lapsesta 699,44 e/kk Jos lapsia on enemmän, viidestä lapsesta maksettavaan 699,44 euroon kuukaudessa lisätään kuudennesta ja jokaisesta sitä seuraavasta lapsesta 192,69 euroa. [...] 94,88 e + 104,84 e + 133,79 e + 173,24 e = 506,75 e",
+          "checkedOn": "2026-12-24",
+          "note": "Index i = child number (1st, 2nd, 3rd, 4th, 5th and each further). 5th child = 699,44 - 506,75 = 192,69. Tax-free. The page does not state a start date; recorded for 2026."
+        },
+        {
+          "value": [94.88, 104.84, 133.79, 173.24, 192.69],
+          "unit": "EUR/month",
+          "validFrom": "2027-01-01",
+          "validTo": "2027-12-31",
+          "sourceUrl": "https://www.kela.fi/ajankohtaista/muutoksia-kelan-etuuksiin-vuonna-2027",
+          "sourceQuote": "Muutoksia lapsiperheiden tukiin Lapsilisien määrät pysyvät ennallaan.",
+          "checkedOn": "2026-12-24",
+          "note": "Kela: amounts unchanged in 2027, so the 2026 values carry over."
+        }
+      ]
+    },
+    {
+      "id": "stotte.childBenefitUnder3Supplement",
+      "label": { "nb": "Tillegg for barn under 3 år", "en": "Child benefit supplement for a child under 3" },
+      "appliesBy": "incomeYear",
+      "versions": [
+        {
+          "value": 26,
+          "unit": "EUR/month",
+          "validFrom": "2026-01-01",
+          "validTo": "2026-12-31",
+          "sourceUrl": "https://www.kela.fi/lapsilisa",
+          "sourceQuote": "Alle 3-vuotiaasta lapsesta maksettavaa lapsilisää korotetaan 26 eurolla kuukaudessa. Korotettua lapsilisää maksetaan sen kuukauden loppuun, jonka kuluessa lapsi täyttää 3 vuotta.",
+          "checkedOn": "2026-12-24"
+        },
+        {
+          "value": 26,
+          "unit": "EUR/month",
+          "validFrom": "2027-01-01",
+          "validTo": "2027-12-31",
+          "sourceUrl": "https://www.kela.fi/ajankohtaista/muutoksia-kelan-etuuksiin-vuonna-2027",
+          "sourceQuote": "Muutoksia lapsiperheiden tukiin Lapsilisien määrät pysyvät ennallaan.",
+          "checkedOn": "2026-12-24"
+        }
+      ]
+    },
+    {
+      "id": "stotte.singleParentSupplement",
+      "label": { "nb": "Eneforsørgertillegg per barn", "en": "Single-parent supplement per child (yksinhuoltajakorotus)" },
+      "appliesBy": "incomeYear",
+      "versions": [
+        {
+          "value": 73.3,
+          "unit": "EUR/month",
+          "validFrom": "2026-01-01",
+          "validTo": "2026-12-31",
+          "sourceUrl": "https://www.kela.fi/lapsilisa",
+          "sourceQuote": "Saat yksinhuoltajakorotuksen jokaisesta lapsesta, josta saat lapsilisää. Yksinhuoltajakorotus on 73,30 e/kk.",
+          "checkedOn": "2026-12-24"
+        },
+        {
+          "value": 73.3,
+          "unit": "EUR/month",
+          "validFrom": "2027-01-01",
+          "validTo": "2027-12-31",
+          "sourceUrl": "https://www.kela.fi/ajankohtaista/muutoksia-kelan-etuuksiin-vuonna-2027",
+          "sourceQuote": "Muutoksia lapsiperheiden tukiin Lapsilisien määrät pysyvät ennallaan.",
+          "checkedOn": "2026-12-24"
+        }
+      ]
+    },
+    {
+      "id": "stotte.childBenefitAgeLimit",
+      "label": { "nb": "Aldersgrense for barnetrygd", "en": "Child benefit age limit" },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": 17,
+          "unit": "years",
+          "validFrom": "2026-01-01",
+          "validTo": null,
+          "sourceUrl": "https://www.kela.fi/lapsilisa",
+          "sourceQuote": "Kela maksaa lapsilisää Suomessa asuvista alle 17-vuotiaista lapsista.",
+          "checkedOn": "2026-12-24"
+        }
+      ]
+    },
+    {
+      "id": "stotte.childBenefitStart",
+      "label": { "nb": "Start på barnetrygd", "en": "Child benefit starts the month after birth" },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": "monthAfterBirth",
+          "unit": "code",
+          "validFrom": "2026-01-01",
+          "validTo": null,
+          "sourceUrl": "https://www.kela.fi/lapsilisa",
+          "sourceQuote": "Lapsilisän maksaminen alkaa lapsen syntymää seuraavan kuukauden alusta.",
+          "checkedOn": "2026-12-24"
+        }
+      ]
+    },
+    {
+      "id": "stotte.childBenefitTaxFree",
+      "label": { "nb": "Barnetrygd er skattefri", "en": "Child benefit is tax-free" },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": true,
+          "unit": "boolean",
+          "validFrom": "2026-01-01",
+          "validTo": null,
+          "sourceUrl": "https://www.kela.fi/lapsilisa",
+          "sourceQuote": "Lapsilisä on verotonta tuloa.",
+          "checkedOn": "2026-12-24"
+        }
+      ]
+    }
+  ]
+}

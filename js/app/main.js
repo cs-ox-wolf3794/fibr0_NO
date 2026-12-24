@@ -8,22 +8,28 @@ import { isComplete } from './model.js';
 import { loadEngine } from './engine.js';
 import { segmented, button } from './components/controls.js';
 import { renderOnboarding } from './views/onboarding.js';
-import { renderResults } from './views/results.js';
-import { renderPlan } from './views/plan.js';
-import { renderRules } from './views/rules.js';
-import { renderPrivacy } from './views/privacy.js';
+import { hasStaleRules } from '../engine/core/rules.js';
 
 const root = document.getElementById('app');
 let view;
 let checkedOn = '';
+let ruleFiles = [];
 let renderId = 0;
 
 const TABS = [
   { route: 'start', icon: 'person', label: 'nav.situation' },
   { route: 'plans', icon: 'plans', label: 'nav.plans' },
+  { route: 'scenarios', icon: 'saved', label: 'nav.scenarios' },
   { route: 'rules', icon: 'rules', label: 'nav.rules' },
 ];
-const TITLES = { start: 'nav.situation', plans: 'nav.plans', plan: 'plan.title', rules: 'nav.rules', privacy: 'privacy.title' };
+const TITLES = { start: 'nav.situation', plans: 'nav.plans', plan: 'plan.title', rules: 'nav.rules', privacy: 'privacy.title', scenarios: 'scenarios.title' };
+const renderers = {
+  plans: () => import('./views/results.js').then((m) => m.renderResults),
+  plan: () => import('./views/plan.js').then((m) => m.renderPlan),
+  rules: () => import('./views/rules.js').then((m) => m.renderRules),
+  privacy: () => import('./views/privacy.js').then((m) => m.renderPrivacy),
+  scenarios: () => import('./views/scenarios.js').then((m) => m.renderScenarios),
+};
 // The browser's own colour around the app (the address bar on phones), per theme.
 const THEME_COLOR = { dark: '#0a0b0f', light: '#f3f4f7' };
 
@@ -38,12 +44,16 @@ function parseRoute() {
   if (name === 'plan' && /^\d+$/.test(arg ?? '')) return { name: 'plan', tab: 'plans', index: Number(arg) };
   if (name === 'rules' && arg) return { name, tab: name, arg: decodeURIComponent(arg) };
   if (name === 'privacy') return { name, tab: null };
+  // A share link: the plan is in the fragment, which the browser never sends to a server.
+  if (name === 's' && /^[A-Za-z0-9_-]+$/.test(arg ?? '')) return { name: 'scenarios', tab: 'scenarios', shared: arg };
   if (TABS.some((tab) => tab.route === name)) return { name, tab: name };
   return null;
 }
 
 async function route(moveFocus = true) {
   const current = parseRoute();
+  // The shared plan is taken out of the address at once, so it is not kept in the history.
+  if (current?.shared) history.replaceState(null, '', '#/scenarios');
   if (!current) {
     location.replace(state.done && isComplete(state.answers) ? '#/plans' : '#/start');
     return;
@@ -57,23 +67,40 @@ async function route(moveFocus = true) {
   }
   view.dataset.ready = 'false';
   view.dataset.view = current.name;
+  const today = new Date().toISOString().slice(0, 10);
+  const { eventType, born, birthDate, date: plannedDate } = state.answers;
+  const eventDate = eventType === 'birth' && born && birthDate ? birthDate : plannedDate;
+  document.getElementById('rules-stale').hidden = !hasStaleRules(ruleFiles, today, eventDate && eventDate < today ? eventDate : today);
   document.title = `${t(TITLES[current.name])} · ${APP_NAME}`;
   try {
     if (current.name === 'start') renderOnboarding(view);
-    else if (current.name === 'plans') await renderResults(view, isCurrent);
-    else if (current.name === 'plan') await renderPlan(view, isCurrent, current.index);
-    else if (current.name === 'privacy') await renderPrivacy(view, isCurrent);
-    else await renderRules(view, isCurrent, current.arg);
+    else {
+      const render = await renderers[current.name]();
+      if (isCurrent()) await render(view, isCurrent, current.index ?? current.arg);
+    }
   } catch (error) {
     console.error(error);
     if (isCurrent()) view.replaceChildren(h('h1', { tabindex: -1 }, t('error.title')), h('p', {}, t('error.text')));
   }
   if (!isCurrent()) return;
+  if (current.shared) await showShared(current.shared);
+  if (!isCurrent()) return;
   view.dataset.ready = 'true';
-  if (moveFocus) {
+  if (moveFocus && !current.shared) {
     view.querySelector('h1')?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }
+}
+
+async function showShared(data) {
+  const [{ decodeShare }, { openIncoming, incomingProblem }] = await Promise.all([
+    import('./scenario.js'),
+    import('./views/share.js'),
+  ]);
+  const read = await decodeShare(data);
+  const reload = () => route(false);
+  if (read.ok) openIncoming(read.scenario, 'link', reload);
+  else incomingProblem(read.reason);
 }
 
 function buildShell() {
@@ -109,7 +136,10 @@ function buildShell() {
           themeButton)),
       h('nav', { class: 'tabs', 'aria-label': t('nav.label') },
         TABS.map((tab) => h('a', { class: 'tab', href: `#/${tab.route}`, dataset: { route: tab.route } }, icon(tab.icon), h('span', {}, t(tab.label))))),
-      h('main', { id: 'main', tabindex: -1 }, view),
+      h('main', { id: 'main', tabindex: -1 },
+        h('aside', { id: 'rules-stale', hidden: true },
+          t('notice.staleRules'), ' ', h('a', { href: '#/rules' }, t('footer.seeRules'))),
+        view),
       h('footer', { class: 'footer' },
         h('p', {}, t('notice.notNav'), ' ', h('a', { href: NAV_APPLY_URL, target: '_blank', rel: 'noopener noreferrer' }, t('notice.navLink'))),
         h('p', {}, t('footer.privacy'), ' ', h('a', { href: '#/privacy', id: 'privacy-link' }, t('footer.verify'))),
@@ -157,7 +187,7 @@ async function start() {
   if (await takeNewVersion()) return;
   try {
     await setLanguage(state.language);
-    ({ checkedOn } = await loadEngine());
+    ({ checkedOn, files: ruleFiles } = await loadEngine());
   } catch (error) {
     console.error(error);
     root.replaceChildren(h('p', {}, `${APP_NAME}: could not load. Check your connection and reload the page.`));
@@ -165,6 +195,7 @@ async function start() {
   }
   buildShell();
   window.addEventListener('hashchange', () => route());
+  window.addEventListener('vugge:refresh-route', () => route());
   await route(false);
   document.documentElement.dataset.ready = 'true';
   keepOfflineCopy();

@@ -38,6 +38,14 @@ export function explainPlan(plan, ctx) {
   // Unpaid leave with more of the parent's benefit to come: the benefit is paused meanwhile.
   const pausesBenefit = (s) => s.type === unpaidLeave && plan.segments.some((b) => b.type === benefit && b.parent === s.parent && b.from > s.to);
   const lastBenefitLine = {};
+  // Benefit taken by both parents on the same days, outside the partner's weeks around the birth.
+  const overlapOf = (s) => (s.type !== benefit ? null : plan.segments.find((o) => o.type === benefit && o.parent !== s.parent
+    && o.from <= s.to && s.from <= o.to && !(ctx.marks.aroundFrom && [o, s].some((x) => x.parent === 'partner' && x.from >= ctx.marks.aroundFrom && x.to < ctx.marks.aroundTo))) ?? null);
+  const isSimultaneous = (s) => overlapOf(s) !== null;
+  const simultaneousRule = (s) => ([s, overlapOf(s)].some((x) => x.bucket === 'multiples') ? 'uttak.simultaneous.multiplesMaxPercent' : 'uttak.simultaneous.quotaWithGradedSharedPeriod');
+  // Holiday or unpaid leave on days the other parent receives the benefit: at home together.
+  const alongsideBenefit = (s) => plan.segments.some((o) => o.type === benefit && o.parent !== s.parent && o.from <= s.to && s.from <= o.to);
+  const togetherRules = (s) => (alongsideBenefit(s) ? [source('uttak.simultaneous.holidayOrUnpaidAlongsideBenefit')] : []);
   const ordered = [...plan.segments].sort((a, b) => a.from.localeCompare(b.from) || a.parent.localeCompare(b.parent));
   for (const s of ordered) {
     const base = { kind: s.type, parent: s.parent, role: ctx.people[s.parent].role, from: s.from, to: s.to, weekdays: segmentWeekdays(s, ctx.cal) };
@@ -55,20 +63,25 @@ export function explainPlan(plan, ctx) {
     if (s.type === benefit) {
       const b = bucketOf(ctx, plan, s.bucket);
       const ruleIds = [BUCKET_RULE[s.bucket] ?? (ctx.case === 'solePartner' ? 'uttak.soleCare.fatherGetsPeriodAfterBirth' : ctx.case === 'soleMother' ? 'uttak.soleCare.getsRemainingPeriod' : 'uttak.motherOnly.getsWholePeriod')];
+      if (s.bucket === 'withoutActivityRequirement' && ctx.household.motherReceivesDisability) {
+        ruleIds.splice(0, 1, 'uttak.fatherOnly.motherOnDisabilityBenefit', 'foreldrepenger.quotaDays');
+      }
       if (s.bucket === 'multiples' && ctx.household.event.children > 2) ruleIds[0] = 'foreldrepenger.multiples.threeOrMoreExtraDays';
       if (s.benefitPercent < 100) ruleIds.push('uttak.graded.extendsPeriod', 'uttak.graded.requiresWrittenAgreement');
       if (b.activityRequirement && s.parent === 'partner') ruleIds.push(ctx.case === 'onlyPartner' ? 'uttak.activityRequirement.daysLostWhenNotMet' : 'uttak.activityRequirement.appliesToSharedPeriod');
+      if (isSimultaneous(s)) ruleIds.push(simultaneousRule(s));
       const line = { ...base, bucket: s.bucket, benefitPercent: s.benefitPercent, workPercent: Math.round((100 - s.benefitPercent) * 100) / 100, benefitDaysUsed: benefitDaysUsed(s, ctx.cal), pausedOn: [], rules: ruleIds.map(source) };
       lines.push(line);
       lastBenefitLine[s.parent] = line;
     } else if (s.type === holiday) {
-      lines.push({ ...base, rules: [source('uttak.holiday.options'), source('holidays.employeeMayTakeHolidayDuringPaidLeave')] });
+      lines.push({ ...base, rules: [source('uttak.holiday.options'), source('holidays.employeeMayTakeHolidayDuringPaidLeave'), ...togetherRules(s)] });
     } else if (s.type === unpaidLeave) {
       const during = pausesBenefit(s);
       lines.push({ ...base, during, rules: [
         source(ctx.isSole ? 'permisjon.additionalLeaveSoleCarerYears' : 'permisjon.additionalLeaveMonthsPerParent'),
         ...(during ? [source('uttak.postponement.free')] : []),
         ...(during && ctx.isBirth ? [source('uttak.postponement.earliestWeekAfterBirth')] : []),
+        ...togetherRules(s),
       ] });
     } else if (s.type === careLeave) {
       lines.push({ ...base, paidByEmployer: ctx.people[s.parent].employerPaysCareLeave === true, rules: [source('permisjon.careLeaveWeeks'), source('permisjon.careLeavePay')] });
@@ -124,6 +137,8 @@ export function explainPlan(plan, ctx) {
   if (benefits.some((s) => s.parent === 'partner' && bucketOf(ctx, plan, s.bucket).activityRequirement)) {
     todo('documentMothersActivity', ['uttak.activityRequirement.activities', 'uttak.activityRequirement.motherFullTimeThresholdPercent']);
   }
+  const together = benefits.filter(isSimultaneous);
+  if (together.length) todo('markSimultaneousLeave', [...new Set(together.map(simultaneousRule))]);
   if (ks.length) todo('applyForKontantstotteAtNav', ['kontantstotte.membershipYears', 'kontantstotte.maxMonths']);
   if (ctx.household.barnehageStart) todo('applyForBarnehagePlace', ['barnehage.applicationDeadline', 'barnehage.rightFromAugust']);
 

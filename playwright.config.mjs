@@ -19,5 +19,7 @@ export default defineConfig({
   projects: [
     { name: 'mobile', use: { ...devices['Desktop Chrome'], viewport: { width: 360, height: 740 } } },
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
+    { name: 'firefox', testMatch: '**/release.spec.mjs', use: { ...devices['Desktop Firefox'] } },
+    { name: 'webkit', testMatch: '**/release.spec.mjs', use: { ...devices['Desktop Safari'] } },
   ],
 });

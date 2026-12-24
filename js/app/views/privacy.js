@@ -5,11 +5,12 @@ import { h, icon } from '../dom.js';
 import { t } from '../i18n.js';
 import { num } from '../format.js';
 import { KEY, OLD_KEY } from '../store.js';
+import { SCENARIOS_KEY } from '../storage.js';
 import { SOURCE_URL, PRIVACY_TEST_URL } from '../config.js';
 import { button, notice, openSheet } from '../components/controls.js';
 
 // What each key the app writes holds.
-const STORED = { [KEY]: 'privacy.stored.state' };
+const STORED = { [KEY]: 'privacy.stored.state', [SCENARIOS_KEY]: 'privacy.stored.scenarios' };
 const ours = (key) => key.startsWith('vugge.') || key === OLD_KEY;
 
 const KINDS = [

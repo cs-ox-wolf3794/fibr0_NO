@@ -1,3 +1,5 @@
+import { addDays } from './dates.js';
+
 // Access to a country's rule data in data/rules/<country>/. Pure and country-neutral: the
 // caller supplies the parsed JSON files (each country pack lists its own file names).
 //
@@ -24,6 +26,18 @@ export async function loadRules(readJson, names) {
 
 const isInForce = (v) => (v.status ?? 'inForce') === 'inForce';
 const covers = (v, date) => (v.validFrom === null || v.validFrom <= date) && (v.validTo === null || date <= v.validTo);
+
+export function hasStaleRules(files, today, asOf = today) {
+  const cutoff = addDays(today, -45);
+  return files.some(({ rules }) => rules.some(({ appliesBy, versions }) => {
+    const adopted = versions.filter(isInForce);
+    if (adopted.some((v) => (v.validTo === null || v.validTo >= asOf) && v.checkedOn < cutoff)) return true;
+    if (appliesBy !== 'incomeYear' || adopted.some((v) => covers(v, asOf))) return false;
+    const fallback = adopted.filter((v) => v.validFrom && v.validFrom <= asOf)
+      .sort((a, b) => a.validFrom.localeCompare(b.validFrom)).at(-1);
+    return Boolean(fallback && fallback.checkedOn < cutoff);
+  }));
+}
 
 export function createRules(files) {
   const byId = new Map();

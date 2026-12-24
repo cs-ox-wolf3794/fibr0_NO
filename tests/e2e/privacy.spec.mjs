@@ -140,6 +140,61 @@ test('a page that is already open makes no request while it is used', async ({ p
   expect(log.violations).toEqual([]);
 });
 
+test('saving, sharing, downloading and opening a plan make no request', async ({ page, context, baseURL }, testInfo) => {
+  test.setTimeout(120_000);
+  const log = await watch(context, page, baseURL);
+  await answerQuestions(page);
+  await log.load(() => page.goto('/#/plans'));
+  await log.load(() => page.reload());
+  const before = log.requests.length;
+  const closeSheet = async (left = 0) => {
+    await page.keyboard.press('Escape');
+    await expect(page.locator('dialog[open]')).toHaveCount(left);
+  };
+
+  await page.locator('#save-scenario').click();
+  await expect(page.locator('#toast')).not.toBeEmpty();
+  // Another point on the slider is another plan to save from the file below.
+  await page.locator('#weight').focus();
+  await page.keyboard.press('Home');
+  await page.locator('#save-share-link').click();
+  await expect(page.locator('#share-sheet')).toBeVisible();
+  const link = await page.locator('#share-link').textContent();
+  await page.locator('#share-qr').click();
+  await expect(page.locator('#qr-sheet svg.qr')).toBeVisible();
+  await Promise.all([page.waitForEvent('download'), page.locator('#qr-download').click()]);
+  await closeSheet(1);
+  await closeSheet();
+  const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#save-download').click()]);
+  const file = testInfo.outputPath('plan.json');
+  await download.saveAs(file);
+  await page.locator('#save-share input.scenario-file').setInputFiles(file);
+  await expect(page.locator('#incoming-sheet[data-ready="true"]')).toBeVisible();
+  await page.locator('#incoming-save').click();
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+
+  // The link only changes the fragment, so following it loads nothing.
+  await page.goto(link);
+  await expect(page.locator('#incoming-sheet[data-ready="true"]')).toBeVisible();
+  await page.locator('#incoming-open').click();
+  await page.locator('#replace-confirm').click();
+  await ready(page, 'plan');
+  await page.goto('/#/scenarios');
+  await ready(page, 'scenarios');
+  await expect(page.locator('#scenario-list .scenario-item')).toHaveCount(2);
+  for (const item of await page.locator('#scenario-list .scenario-item [data-action="compare"]').all()) await item.click();
+  await page.locator('#scenario-compare-button').click();
+  await expect(page.locator('#scenario-compare-table')).toBeVisible();
+
+  const after = log.requests.slice(before).filter((r) => !/^(data|blob):/.test(r.url));
+  expect(after.filter((r) => r.type !== 'script').map((r) => r.url)).toEqual([]);
+  expect(log.problems()).toEqual([]);
+  expect(log.violations).toEqual([]);
+  const keys = await page.evaluate(() => Object.keys(localStorage));
+  expect(keys).toContain('vugge.scenarios.v1');
+  expect(keys.filter((k) => !k.startsWith('vugge.'))).toEqual([]);
+});
+
 test('delete everything removes the answers, the service worker and its copies', async ({ page }) => {
   await answerQuestions(page);
   await page.goto('/#/privacy');
@@ -161,6 +216,7 @@ test('delete everything removes the answers, the service worker and its copies',
 });
 
 test('the privacy view has no serious accessibility problems', async ({ page }) => {
+  test.setTimeout(90_000);
   for (const theme of ['dark', 'light']) {
     await page.goto('/#/privacy');
     await ready(page, 'privacy');

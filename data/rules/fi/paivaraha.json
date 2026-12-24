@@ -1,0 +1,175 @@
+{
+  "file": "paivaraha",
+  "description": "Finnish earnings-related pregnancy and parental allowance (raskausraha, vanhempainraha) amount: income basis (vuositulo), the daily-amount formula, the higher rate for the first 16 days, the minimum daily amount and the insurance-contribution deduction from wage income. Amounts are EUR per arkipäivä (Monday to Saturday except public holidays).",
+  "rules": [
+    {
+      "id": "paivaraha.dailyAmountFormula",
+      "label": { "nb": "Dagsats: formel etter årsinntekt", "en": "Daily allowance formula by annual income (vanhempainraha)" },
+      "appliesBy": "incomeYear",
+      "versions": [
+        {
+          "value": [
+            { "incomeFrom": 0, "incomeTo": 13712, "fixed": 31.99 },
+            { "incomeFrom": 13713, "incomeTo": 45744, "base": 0, "rate": 0.7, "over": 0, "divisor": 300 },
+            { "incomeFrom": 45745, "incomeTo": 70379, "base": 106.74, "rate": 0.4, "over": 45744, "divisor": 300 },
+            { "incomeFrom": 70380, "incomeTo": null, "base": 139.58, "rate": 0.25, "over": 70379, "divisor": 300 }
+          ],
+          "unit": "table",
+          "validFrom": "2026-01-01",
+          "validTo": "2026-12-31",
+          "sourceUrl": "https://www.kela.fi/vanhempainvapaalla",
+          "sourceQuote": "Vuosituloihin perustuva vanhempainrahan määrä vuonna 2026 Vuositulo euroa/vuosi Päivärahan laskentakaava euroa/arkipäivä enintään 13 712 31,99 13 713-45 744 0,7 x vuositulo: 300 45 745-70 379 106,74 + 0,40 x (vuositulo - 45 744): 300 yli 70 379 139,58 + 0,25 x (vuositulo - 70 379): 300",
+          "checkedOn": "2026-12-24",
+          "note": "Daily amount = base + rate x (vuositulo - over) / 300 (EUR per arkipäivä). Applies to raskausraha and vanhempainraha from day 17 on. Kela has not published the 2027 thresholds as of the check date; only the 2027 minimum (31,99) is confirmed (paivaraha.minimumDailyAmount)."
+        }
+      ]
+    },
+    {
+      "id": "paivaraha.firstDaysFormula",
+      "label": { "nb": "Forhøyet dagsats de første 16 dagene", "en": "Higher daily allowance formula for the first 16 days" },
+      "appliesBy": "incomeYear",
+      "versions": [
+        {
+          "value": [
+            { "incomeFrom": 0, "incomeTo": 10664, "fixed": 31.99 },
+            { "incomeFrom": 10665, "incomeTo": 70379, "base": 0, "rate": 0.9, "over": 0, "divisor": 300 },
+            { "incomeFrom": 70380, "incomeTo": null, "base": 211.14, "rate": 0.325, "over": 70379, "divisor": 300 }
+          ],
+          "unit": "table",
+          "validFrom": "2026-01-01",
+          "validTo": "2026-12-31",
+          "sourceUrl": "https://www.kela.fi/vanhempainvapaalla",
+          "sourceQuote": "Vuosituloihin perustuva raskausraha ja vanhempainraha ensimmäisen 16 arkipäivän ajalta vuonna 2026 Vuositulo euroa/vuosi Päivärahan laskentakaava euroa/arkipäivä enintään 10 664 31,99 10 665 - 70 379 0,9 x vuositulo: 300 yli 70 379 211,14 + 0,325 x (vuositulo - 70 379): 300",
+          "checkedOn": "2026-12-24",
+          "note": "Used for the first 16 arkipäivät of raskausraha and of each parent's vanhempainraha (see paivaraha.higherRateDays)."
+        }
+      ]
+    },
+    {
+      "id": "paivaraha.higherRateDays",
+      "label": { "nb": "Antall dager med forhøyet sats", "en": "Number of days paid at the higher rate" },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": 16,
+          "unit": "days",
+          "validFrom": "2026-01-01",
+          "validTo": null,
+          "sourceUrl": "https://www.kela.fi/vanhempainvapaalla",
+          "sourceQuote": "Jos vuositulosi ylittävät 10 664 euroa, voit saada vanhempainrahaa korotettuna. [...] Saat vanhempainrahaa korotettuna 16 ensimmäiseltä arkipäivältä. Korotettu päiväraha on enintään 90 % vuosituloista.",
+          "checkedOn": "2026-12-24",
+          "note": "10 664 EUR is the 2026 income threshold for the higher rate."
+        }
+      ]
+    },
+    {
+      "id": "paivaraha.minimumDailyAmount",
+      "label": { "nb": "Minste dagsats", "en": "Minimum daily allowance" },
+      "appliesBy": "incomeYear",
+      "versions": [
+        {
+          "value": 31.99,
+          "unit": "EUR/day",
+          "validFrom": "2026-01-01",
+          "validTo": "2026-12-31",
+          "sourceUrl": "https://www.kela.fi/vuositulot",
+          "sourceQuote": "Jos vuositulon perusteella laskettu päiväraha on pienempi kuin päivärahan vähimmäismäärä, saat päivärahan vähimmäismäärän. Vuonna 2026 päivärahan vähimmäismäärä on 31,99 e/arkipäivä (ma-la)",
+          "checkedOn": "2026-12-24"
+        },
+        {
+          "value": 31.99,
+          "unit": "EUR/day",
+          "validFrom": "2027-01-01",
+          "validTo": "2027-12-31",
+          "sourceUrl": "https://www.kela.fi/ajankohtaista/muutoksia-kelan-etuuksiin-vuonna-2027",
+          "sourceQuote": "Raskaus- ja vanhempainpäivärahan sekä erityishoitorahan vähimmäismäärä on vuonna 2027 sama kuin vuosina 2024-2026 eli 31,99 e/pv.",
+          "checkedOn": "2026-12-24"
+        }
+      ]
+    },
+    {
+      "id": "paivaraha.incomePeriod",
+      "label": { "nb": "Inntektsperiode for årsinntekt", "en": "Income period for vuositulo (annual income)" },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": { "months": 12, "gapMonthsBeforeStart": 1 },
+          "unit": "table",
+          "validFrom": "2026-01-01",
+          "validTo": null,
+          "sourceUrl": "https://www.kela.fi/vuositulot",
+          "sourceQuote": "Vuositulo lasketaan edellisen 12 kalenterikuukauden jaksolta. Tarkastelujakson ja päivärahan alkamisajankohdan väliin jää kuitenkin 1 kalenterikuukausi, jonka aikana saatuja tuloja ei lasketa vuosituloon.",
+          "checkedOn": "2026-12-24",
+          "note": "Example: allowance starting in month M uses income from months M-13 to M-2."
+        }
+      ]
+    },
+    {
+      "id": "paivaraha.insuranceContributionDeduction",
+      "label": { "nb": "Fradrag for trygdeavgift i årsinntekten", "en": "Insurance-contribution deduction (vakuutusmaksuvähennys) from wage income" },
+      "appliesBy": "incomeYear",
+      "versions": [
+        {
+          "value": 9.07,
+          "unit": "percent",
+          "validFrom": "2026-01-01",
+          "validTo": "2026-12-31",
+          "sourceUrl": "https://www.kela.fi/vuositulot",
+          "sourceQuote": "Vuosituloon huomioidusta palkkatulosta ja vakuutuspalkasta tehdään vähennys, jonka suuruus on 9,07 prosenttia vuonna 2026. Tätä kutsutaan vakuutusmaksuvähennykseksi. Vastaavaa vähennystä ei tehdä YEL- ja MYEL-vuositulosta.",
+          "checkedOn": "2026-12-24",
+          "note": "Applied to wage income before the formula; not applied to YEL/MYEL income. The 2027 percentage was not found on an official page on the check date."
+        }
+      ]
+    },
+    {
+      "id": "paivaraha.selfEmployedIncome",
+      "label": { "nb": "Selvstendig næringsdrivende: YEL/MYEL-inntekt", "en": "Self-employed: YEL/MYEL insured income is the basis" },
+      "appliesBy": "birthOrTakeover",
+      "versions": [
+        {
+          "value": true,
+          "unit": "boolean",
+          "validFrom": "2026-01-01",
+          "validTo": null,
+          "sourceUrl": "https://www.kela.fi/vuositulot-laskukaavat",
+          "sourceQuote": "Laskukaava on sama palkansaajille ja yrittäjille. YEL- tai MYEL-vakuutetulla yrittäjällä vuositulo vastaa YEL- tai MYEL-vakuutuksen vuosituloa.",
+          "checkedOn": "2026-12-24",
+          "note": "YEL/MYEL income counts only for the time the insurance was in force (kela.fi/vuositulot)."
+        }
+      ]
+    },
+    {
+      "id": "paivaraha.paidPerWeek",
+      "label": { "nb": "Utbetalingsdager per uke", "en": "Payment days per week" },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": 6,
+          "unit": "days",
+          "validFrom": "2026-01-01",
+          "validTo": null,
+          "sourceUrl": "https://www.kela.fi/vuositulot",
+          "sourceQuote": "Vuositulon perusteella maksettavia päivärahoja maksetaan 6 päivältä viikossa eli maanantaista lauantaihin lukuun ottamatta arkipyhiä.",
+          "checkedOn": "2026-12-24"
+        }
+      ]
+    },
+    {
+      "id": "paivaraha.taxWithholding",
+      "label": { "nb": "Skattetrekk på foreldrepenger", "en": "Tax withholding on parental allowances" },
+      "appliesBy": "calendarDate",
+      "versions": [
+        {
+          "value": { "minimumWithholdingPercent": 25, "minimumAmountAllowanceWithholdingPercent": 20 },
+          "unit": "table",
+          "validFrom": "2026-01-01",
+          "validTo": null,
+          "sourceUrl": "https://www.kela.fi/verotus",
+          "sourceQuote": "Vanhempainpäivärahojen veroprosentti on yleensä sama kuin palkkasi veroprosentti. Jos palkkasi veroprosentti on kuitenkin alle 25 %, päivärahoista menee veroa 25 %. Vähimmäismääräisenä maksettavasta vanhempainpäivärahasta menee veroa 20 %.",
+          "checkedOn": "2026-12-24",
+          "note": "Withholding only; the final tax is set in the annual assessment as earned income (see tax.json)."
+        }
+      ]
+    }
+  ]
+}

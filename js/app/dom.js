@@ -54,6 +54,12 @@ const ICONS = {
   scales: 'M12 4v16M7 20h10M4 7h16M6 7l-3 7h6L6 7Zm12 0-3 7h6l-3-7Z',
   coins: 'M9 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10Zm6-4a6 6 0 1 1-5 9',
   clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-14v5l3 2',
+  saved: 'M6 3h12v18l-6-4-6 4V3Z',
+  share: 'M18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm12 7a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM8.600 13.500l6.800 4m0-11-6.800 4',
+  qr: 'M3 3h7v7H3V3Zm11 0h7v7h-7V3ZM3 14h7v7H3v-7Zm11 0h3v3h-3v-3Zm4 4h3v3h-3v-3ZM6 6h1v1H6V6Zm11 0h1v1h-1V6ZM6 17h1v1H6v-1Z',
+  download: 'M12 3v12m-5-5 5 5 5-5M4 20h16',
+  upload: 'M12 16V4M7 9l5-5 5 5M4 20h16',
+  compare: 'M4 4h6v16H4V4Zm10 0h6v16h-6V4Z',
 };
 
 export const icon = (name) => svg('svg', { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', focusable: 'false' },

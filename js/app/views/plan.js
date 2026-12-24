@@ -13,6 +13,7 @@ import { currentComputation, ruleLabeller, notNavNotice, needsAnswers, daysAtHom
 import { amount } from '../components/controls.js';
 import { planPot } from '../pot.js';
 import { createScene, potDetails } from '../components/pot.js';
+import { saveShareCard } from './share.js';
 
 export async function renderPlan(root, isCurrent, index) {
   const heading = h('h1', { tabindex: -1 }, t('plan.title'));
@@ -20,10 +21,12 @@ export async function renderPlan(root, isCurrent, index) {
   const data = await currentComputation();
   const labelOf = await ruleLabeller();
   if (!isCurrent()) return;
-  const candidate = data?.result?.frontier[index];
+  const candidate = data?.result?.plans[index];
   if (!candidate) { root.replaceChildren(heading, needsAnswers()); return; }
 
   const { ctx, result, edits } = data;
+  if (state.planIndex !== index) { state.planIndex = index; save(); }
+  const shareCard = saveShareCard(data, () => index);
   const roleOf = (parent) => t(`role.${ctx.people[parent].role}`);
   const pick = result.picks.find((p) => JSON.stringify(p.recipe) === JSON.stringify(candidate.recipe));
   const violationText = (v) => tCode('violation', v.code, { ...v, role: v.parent && ctx.people[v.parent] ? roleOf(v.parent) : '' });
@@ -98,10 +101,10 @@ export async function renderPlan(root, isCurrent, index) {
     fill();
     return h('section', { class: 'card', id: 'until-kindergarten', 'aria-labelledby': 'until-h' }, h('h2', { id: 'until-h' }, t(`until.title.${kind}`)), field, body);
   };
-  const payFor = (plan) => payOver(plan, ctx, yearsCovering([...result.frontier.map((c) => c.plan), plan], ctx));
+  const payFor = (plan) => payOver(plan, ctx, yearsCovering([...result.plans.map((c) => c.plan), plan], ctx));
   const figuresMoney = (plan) => moneyTable(plan, payFor(plan), ctx, t('money.caption', { plan: t(pick ? `label.${pick.label}` : 'label.between') }));
   let adjust = false;
-  const scene = createScene({ large: true, baby: true, capacity: Math.max(...result.frontier.map((c) => c.daysOff.planDays)) });
+  const scene = createScene({ large: true, baby: true, capacity: Math.max(...result.plans.map((c) => c.daysOff.planDays)) });
 
   // --- reconciliation: what the plan uses against what the household is entitled to ---
   const table = (id, caption, head, body) => numberTable({ id, caption, head, groups: [body] });
@@ -181,7 +184,8 @@ export async function renderPlan(root, isCurrent, index) {
           h('div', { class: 'stat' }, h('span', { class: 'label' }, t('plan.afterTaxYear')), amount(num(year.net), currencySymbol(), 'hero'))),
         h('div', { class: 'stats' },
           h('div', { class: 'stat' }, h('span', { class: 'label' }, t('plan.timeAtHome')), h('strong', {}, weeks(time))),
-          stat(t('plan.daysAtHome'), num1(time), t('unit.days'))),
+          stat(t('plan.daysAtHome'), num1(time), t('unit.days')),
+          ctx.people.mother && ctx.people.partner && h('div', { class: 'stat', id: 'plan-together' }, h('span', { class: 'label' }, t('compare.together')), h('strong', {}, weeks(off.daysWithBothHome ?? 0)))),
         h('div', { id: 'figures-money' }, figuresMoney(plan)),
         h('h3', {}, t('years.title')),
         table('income-years', t('years.title'),
@@ -224,7 +228,7 @@ export async function renderPlan(root, isCurrent, index) {
               h('td', {}, sentence(roleOf(s.parent))), h('td', {}, sentence(segmentWhat(s))),
               h('td', {}, date(s.from)), h('td', {}, date(s.to)), h('td', { class: 'num' }, num(packOf(ctx).segmentWeekdays(s, ctx.cal))))))))));
 
-    const sections = [figures];
+    const sections = [figures, shareCard];
     if (check.ok) {
       sections.push(untilKindergarten(plan), h('section', { class: 'card', id: 'income-dates', 'aria-labelledby': 'dates-h' },
         h('h2', { id: 'dates-h' }, t('dates.title')),

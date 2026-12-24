@@ -18,7 +18,7 @@
           "sourceUrl": "https://www.nav.no/barnetrygd",
           "sourceQuote": "Fra 1. februar 2026 er det disse satsene som gjelder: [...] 2 012 kroner",
           "note": "Ordinary barnetrygd for children aged 0 to 18. No rate for 2027 was published when checked.",
-          "checkedOn": "2026-12-07"
+          "checkedOn": "2026-12-24"
         }
       ]
     },
@@ -115,7 +115,7 @@
           "sourceUrl": "https://www.nav.no/utvidet-barnetrygd",
           "sourceQuote": "Du får 2 572 kroner i måneden. Dette får du i tillegg til den ordinære barnetrygden.",
           "note": "One amount per recipient, whatever the number of children. Must be applied for.",
-          "checkedOn": "2026-12-07"
+          "checkedOn": "2026-12-24"
         }
       ]
     },
@@ -177,7 +177,7 @@
           "sourceUrl": "https://www.nav.no/omsorgsopptjening-barn",
           "sourceQuote": "Omsorgsopptjening garanterer at du får pensjonsopptjening som tilsvarer inntekt inntil 4,5 G (grunnbeløpet i folketrygden) i årene du har ekstra omsorgsansvar.",
           "note": "For years with care of a child under six. Gives nothing extra to a parent whose own income is higher.",
-          "checkedOn": "2026-12-07"
+          "checkedOn": "2026-12-24"
         }
       ]
     },
@@ -229,13 +229,23 @@
       "versions": [
         {
           "validFrom": "2025-08-01",
-          "validTo": null,
+          "validTo": "2027-07-31",
           "value": 1200,
           "unit": "NOK",
           "sourceUrl": "https://www.udir.no/regelverk-og-tilsyn/barnehage/foreldrebetaling/",
-          "sourceQuote": "Fra 1. august 2025 er maksprisen til 1 200 kroner per måned.",
-          "note": "Lower in some sparsely populated municipalities and free in the Finnmark and Nord-Troms action zone. Food money can come in addition. The government has proposed the same maximum for 2027; not adopted when checked.",
-          "checkedOn": "2026-12-07"
+          "sourceQuote": "Fra 1. august 2025 er maksprisen 1 200 kroner per måned.",
+          "note": "NOK 700 in centrality zones 5 and 6; free in the Finnmark and Nord-Troms action zone. Food costs may be extra.",
+          "checkedOn": "2026-12-24"
+        },
+        {
+          "validFrom": "2027-08-01",
+          "validTo": null,
+          "value": 1000,
+          "unit": "NOK",
+          "sourceUrl": "https://www.udir.no/regelverk-og-tilsyn/barnehage/foreldrebetaling/",
+          "sourceQuote": "Fra 1. august 2027 reduseres maksprisen til 1 000 kroner per måned.",
+          "note": "NOK 500 in centrality zones 5 and 6; free in the Finnmark and Nord-Troms action zone. Food costs may be extra.",
+          "checkedOn": "2026-12-24"
         }
       ]
     },
@@ -255,7 +265,7 @@
           "sourceUrl": "https://www.udir.no/regelverk-og-tilsyn/barnehage/foreldrebetaling/",
           "sourceQuote": "Hvis maksprisen er høyere enn 6 prosent av den samlede inntekten til husholdningen, skal du ha en redusert pris.",
           "note": "Applied for at the municipality. A lasting fall in income during the year also counts.",
-          "checkedOn": "2026-12-07"
+          "checkedOn": "2026-12-24"
         }
       ]
     },

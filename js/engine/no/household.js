@@ -48,13 +48,16 @@ function validateParent(p, path, errors) {
 
   if (!isPlainObject(p.income)) fail(`${path}.income`, 'notAnObject');
   else {
-    onlyKeys(p.income, INCOME_SOURCES, `${path}.income.`);
+    onlyKeys(p.income, [...INCOME_SOURCES, 'selfEmployedLatestYear'], `${path}.income.`);
     for (const key of ['employee', 'freelance', 'dagpenger', 'aap']) {
       if (p.income[key] !== undefined && !isAmount(p.income[key])) fail(`${path}.income.${key}`, 'invalidAmount');
     }
     const years = p.income.selfEmployedLastThreeYears;
     if (years !== undefined && !(Array.isArray(years) && years.length === 3 && years.every(isAmount))) {
       fail(`${path}.income.selfEmployedLastThreeYears`, 'needsThreeAmounts');
+    }
+    if (p.income.selfEmployedLatestYear !== undefined && (!years || !isIntIn(p.income.selfEmployedLatestYear, 2022, 9999))) {
+      fail(`${path}.income.selfEmployedLatestYear`, 'outOfRange');
     }
     if (p.income.dagpenger !== undefined && p.income.aap !== undefined) fail(`${path}.income`, 'dagpengerAndAapTogether');
   }
@@ -118,7 +121,7 @@ export function validateHousehold(h) {
   const errors = [];
   const { fail, onlyKeys } = checker(errors);
   if (!isPlainObject(h)) return { ok: false, errors: [{ path: '', code: 'notAnObject' }] };
-  onlyKeys(h, ['country', 'event', 'householdType', 'parents', 'barnehageStart', 'taxZone'], '');
+  onlyKeys(h, ['country', 'event', 'householdType', 'parents', 'barnehageStart', 'taxZone', 'motherReceivesDisability'], '');
   // A household saved before there were country packs has no country: it is Norwegian.
   if (h.country !== undefined && h.country !== 'NO') fail('country', 'unknownCountry');
 
@@ -156,6 +159,7 @@ export function validateHousehold(h) {
 
   if (h.barnehageStart !== undefined && !isYearMonth(h.barnehageStart)) fail('barnehageStart', 'invalidMonth');
   if (h.taxZone !== undefined && !TAX_ZONES.includes(h.taxZone)) fail('taxZone', 'invalidChoice');
+  if (h.motherReceivesDisability !== undefined && typeof h.motherReceivesDisability !== 'boolean') fail('motherReceivesDisability', 'notBoolean');
 
   return { ok: errors.length === 0, errors };
 }

@@ -106,14 +106,20 @@ export function quotaFor(entitlementCase, household, rules, rate) {
     add('premature', 'partner', premature);
   } else if (entitlementCase === 'onlyPartner') {
     const total = cite('uttak.fatherOnly.totalDays')[rate];
-    const free = cite('uttak.fatherOnly.daysWithoutActivityRequirement');
+    let free;
+    if (household.motherReceivesDisability) {
+      cite('uttak.fatherOnly.motherOnDisabilityBenefit');
+      free = cite('foreldrepenger.quotaDays').father[rate];
+    } else {
+      free = cite('uttak.fatherOnly.daysWithoutActivityRequirement');
+      warnings.push({ code: 'motherOnDisabilityBenefitGivesMoreFreeDays', ruleId: 'uttak.fatherOnly.motherOnDisabilityBenefit' });
+    }
     cite('uttak.activityRequirement.daysLostWhenNotMet');
     cite('uttak.activityRequirement.notForQuotaOrMultiplesDays');
     add('withoutActivityRequirement', 'partner', free);
     add('withActivityRequirement', 'partner', total - free, { activityRequirement: true, lostWhileRequirementNotMet: true });
     add('multiples', 'partner', extra);
     add('premature', 'partner', premature, { activityRequirement: true });
-    warnings.push({ code: 'motherOnDisabilityBenefitGivesMoreFreeDays', ruleId: 'uttak.fatherOnly.motherOnDisabilityBenefit' });
   }
 
   const totalDays = buckets.reduce((sum, b) => sum + b.days, 0);

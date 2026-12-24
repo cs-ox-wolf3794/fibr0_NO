@@ -1,0 +1,11 @@
+{
+  "format": "vugge-scenario",
+  "version": 1,
+  "country": "NO",
+  "answers": [],
+  "plan": {
+    "weight": 50,
+    "index": 7
+  },
+  "edits": {}
+}

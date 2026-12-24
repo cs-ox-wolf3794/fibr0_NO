@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as d from '../../js/engine/core/dates.js';
-import { createRules, RuleError } from '../../js/engine/core/rules.js';
+import { createRules, hasStaleRules, RuleError } from '../../js/engine/core/rules.js';
 import { validateHousehold, eventDate } from '../../js/engine/no/household.js';
 import { loadTestRules, household, single } from './helpers.mjs';
 
@@ -69,17 +69,37 @@ test('rules: a later income year falls back to the latest adopted rates and says
   const y2026 = rules.get('tax.personalAllowance', { incomeYear: 2026 });
   assert.equal(y2026.value, 114_540);
   assert.equal(y2026.fallback, false);
+  const y2027 = rules.get('tax.personalAllowance', { incomeYear: 2027 });
+  assert.equal(y2027.value, 121_155);
+  assert.equal(y2027.fallback, false);
   const y2028 = rules.get('tax.personalAllowance', { incomeYear: 2028 });
-  assert.equal(y2028.value, 114_540);
+  assert.equal(y2028.value, 121_155);
   assert.equal(y2028.fallback, true);
 });
 
 test('rules: proposed values are listed separately and never returned by get', () => {
-  const proposed = rules.proposed('engangsstonad.amount');
+  const catalog = createRules([{ rules: [{
+    id: 'grant.amount', appliesBy: 'birthOrTakeover', versions: [
+      { value: 100, validFrom: null, validTo: null },
+      { value: 90, validFrom: '2027-07-01', validTo: null, status: 'proposed' },
+    ],
+  }] }]);
+  const proposed = catalog.proposed('grant.amount');
   assert.equal(proposed.length, 1);
-  assert.equal(proposed[0].value, 67_100);
-  assert.equal(rules.get('engangsstonad.amount', { birthOrTakeover: '2028-01-01' }).value, 92_648);
-  assert.deepEqual(rules.proposed('grunnbelop.amount'), []);
+  assert.equal(proposed[0].value, 90);
+  assert.equal(catalog.get('grant.amount', { birthOrTakeover: '2028-01-01' }).value, 100);
+  assert.deepEqual(rules.proposed('engangsstonad.amount'), []);
+});
+
+test('rule freshness warns after 45 days, excluding proposals and irrelevant history', () => {
+  const current = { validFrom: '2026-01-01', validTo: null, checkedOn: '2026-12-01' };
+  const old = { validFrom: '2025-01-01', validTo: '2025-12-31', checkedOn: '2025-01-01' };
+  const proposed = { ...old, validTo: null, status: 'proposed' };
+  const files = [{ rules: [{ appliesBy: 'calendarDate', versions: [current, old, proposed] }] }];
+  assert.equal(hasStaleRules(files, '2027-01-15'), false);
+  assert.equal(hasStaleRules(files, '2027-01-16'), true);
+  assert.equal(hasStaleRules(files, '2027-01-15', '2025-12-31'), true);
+  assert.equal(hasStaleRules([{ rules: [{ appliesBy: 'incomeYear', versions: [old] }] }], '2027-01-15'), true);
 });
 
 test('household: a complete, valid household passes', () => {

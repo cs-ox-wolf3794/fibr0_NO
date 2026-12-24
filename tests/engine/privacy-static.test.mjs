@@ -40,6 +40,8 @@ export const NAVIGATION_ALLOWLIST = {
   'js/app/main.js': [new RegExp(`^location\\.replace\\([\\w.&|!() ]+\\?\\s*${ROUTE}\\s*:\\s*${ROUTE}\\);$`)],
   'js/app/views/onboarding.js': [new RegExp(`^location\\.hash = ${ROUTE};$`)],
   'js/app/views/privacy.js': [new RegExp(`^location\\.replace\\(${ROUTE}\\);$`)],
+  // Opening a saved or shared plan shows it: only the app's own plan route with a number.
+  'js/app/views/share.js': [/^location\.hash = `#\/plan\/\$\{Number\(\w+\)\}`;$/],
   // Reserved: builds links to official services (Phase 9+); still under connect-src 'none'.
   'js/app/handoff/nav.js': [/.*/],
 };
@@ -105,6 +107,9 @@ test('the scanner catches what it should', () => {
   assert.deepEqual(rules('js/app/main.js', "    location.replace(state.done ? '#/plans' : '#/start');"), []);
   assert.deepEqual(rules('js/app/views/onboarding.js', "location.hash = '#/plans';"), []);
   assert.deepEqual(rules('js/app/views/onboarding.js', 'location.hash = route;'), ['navigation outside the allowlist']);
+  assert.deepEqual(rules('js/app/views/share.js', '  location.hash = `#/plan/${Number(index)}`;'), []);
+  assert.deepEqual(rules('js/app/views/share.js', 'location.hash = `#/plan/${index}`;'), ['navigation outside the allowlist']);
+  assert.deepEqual(rules('js/app/views/share.js', "location.href = 'https://x.example/#' + data;"), ['navigation outside the allowlist']);
   assert.deepEqual(rules('js/app/x.js', "import('https://x.example/m.js')"), ['import() of a non-relative module']);
   assert.deepEqual(rules('js/app/x.js', 'if (location.hash === x) go();'), []);
 });
@@ -113,5 +118,5 @@ test('index.html enforces connect-src none and the full policy', async () => {
   const html = await readFile(join(ROOT, 'index.html'), 'utf8');
   const policy = html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)?.[1];
   assert.equal(policy, "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; worker-src 'self'; manifest-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'");
-  assert.match(html, /<meta name="referrer" content="no-referrer">/);
+  assert.match(html, /<meta name="referrer" content="no-referrer">/);
 });
