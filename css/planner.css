@@ -14,7 +14,8 @@
 .panel-field .field > label, .panel-field .field > .label { font-size: var(--fs-s); font-weight: 600; margin-bottom: var(--s-1); }
 .panel-field .segmented { width: 100%; }
 .panel-field .segmented label { flex: 1; text-align: center; }
-.panel-field .segmented span { display: block; white-space: normal; font-size: var(--fs-s); }
+/* Full text colour: the muted one is too faint at this size on the light sheet. */
+.panel-field .segmented span { display: block; white-space: normal; font-size: var(--fs-s); color: var(--text); }
 .panel select {
   width: 100%; min-height: 44px; padding: 0 var(--s-3); border-radius: var(--r-control); border: 1px solid var(--line);
   background: var(--surface-2); color: var(--text); font: inherit;
