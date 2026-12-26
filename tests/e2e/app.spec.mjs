@@ -149,13 +149,108 @@ test('a plan shows a source link on every line, a timeline, a chart and a to-do 
   expect(await page.evaluate(() => document.scrollingElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
-test('manual adjustment re-checks the plan and names the rule when a change is not allowed', async ({ page }) => {
+async function noSeriousProblems(page, label) {
+  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  const bad = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')
+    .map((v) => `${label}: ${v.id} (${v.nodes.length}) ${v.nodes[0].target.join(' ')} — ${v.nodes[0].failureSummary?.split('\n')[1] ?? ''}`);
+  expect(bad).toEqual([]);
+}
+
+const openPlan = async (page) => {
   await answerQuestions(page);
   await page.locator('#top-plan a.btn').click();
   await ready(page, 'plan');
-  await expect(page.locator('#figures')).toBeVisible();
-  await page.getByRole('button', { name: 'Juster selv' }).click();
+};
+
+test('a period shows its weeks, start and stop when pressed, and the timeline comes before the figures', async ({ page }) => {
+  await openPlan(page);
+  // The timeline is the first card, and starts with the weeks before the birth.
+  await expect(page.locator('.view > section').first()).toHaveAttribute('aria-labelledby', 'timeline-h');
+  await expect(page.locator('#timeline-marks')).toHaveText(/Permisjonen starter 17\.\sfeb\.\s2027\..*termin, 10\.\smars\s2027.*brukt før 1\.\saug\.\s2028/);
+  const first = page.locator('button.tl-seg[data-period="0"]');
+  await expect(first).toHaveAttribute('aria-label', /^Ukene før fødsel · 3 uker\. Mor: /);
   expect(await page.evaluate(() => document.scrollingElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+  await first.evaluate((el) => el.scrollIntoView({ block: 'center', inline: 'center' }));
+  await first.click();
+  const sheet = page.locator('#period-sheet');
+  await expect(sheet).toBeVisible();
+  await expect(page.locator('dialog.sheet h2')).toHaveText('Mor: Ukene før fødsel');
+  await expect(sheet.locator('#period-summary')).toHaveText(/3 uker \(15 hverdager\), fra 17\.\sfeb\.\s2027 til 9\.\smars\s2027\./);
+  await expect(sheet.locator('#period-from')).toHaveValue('2027-02-17');
+  await expect(sheet.locator('#period-to')).toHaveValue('2027-03-09');
+  await expect(sheet.locator('#period-quota')).toContainText('ukene før fødsel');
+  await expect(sheet.locator('#period-work')).toContainText('50 % jobb i 10 uker bruker 5 uker foreldrepenger');
+  await noSeriousProblems(page, 'period sheet');
+  await noMissingText(page);
+  await page.keyboard.press('Escape');
+  await expect(sheet).toHaveCount(0);
+
+  // The keyboard opens it too: Enter on the period.
+  await first.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#period-sheet')).toBeVisible();
+});
+
+test('a period can be split, set to part-time and removed, a period can be added, and every change can be undone', async ({ page }) => {
+  await openPlan(page);
+  const blocks = page.locator('button.tl-seg');
+  const count = await blocks.count();
+  const figures = await page.locator('#figures').innerText();
+  await expect(page.locator('#plan-undo')).toBeDisabled();
+
+  // The partner's last benefit period: half-time work makes it twice as long.
+  const last = page.locator('.tl-row').last().locator('button.tl-seg.seg-benefit').last();
+  await last.evaluate((el) => el.scrollIntoView({ block: 'center', inline: 'center' }));
+  await last.click();
+  const sheet = page.locator('#period-sheet');
+  const weekdays = async () => Number((await sheet.locator('#period-summary').innerText()).match(/\((\d+)\shverdager\)/)[1]);
+  const before = await weekdays();
+  await sheet.locator('label', { hasText: '50 %' }).click();
+  await expect.poll(weekdays).toBe(before * 2);
+  await expect(page.locator('#plan-undo')).toBeEnabled();
+  // The parent's later periods have moved with it. Unpaid leave after part-time leave is not
+  // allowed, so that period is now marked.
+  await expect(page.locator('button.tl-seg.seg-unpaidLeave.tl-invalid')).toHaveCount(1);
+
+  // Split in two: one more period on the timeline, each half as long.
+  await sheet.locator('#period-split').click();
+  await expect(blocks).toHaveCount(count + 1);
+  await expect.poll(weekdays).toBe(before);
+
+  // Remove asks once more.
+  await sheet.locator('#period-remove').click();
+  await expect(sheet.locator('#period-remove')).toHaveText('Bekreft sletting');
+  await sheet.locator('#period-remove').click();
+  await expect(sheet).toHaveCount(0);
+  await expect(blocks).toHaveCount(count);
+
+  // Add a week of unpaid leave for the partner after the leave.
+  await page.locator('#period-add').click();
+  const add = page.locator('#add-sheet');
+  await expect(add).toBeVisible();
+  await noSeriousProblems(page, 'add sheet');
+  await add.locator('label', { hasText: 'Ulønnet permisjon' }).click();
+  await add.locator('#add-confirm').click();
+  await expect(add).toHaveCount(0);
+  await expect(blocks).toHaveCount(count + 1);
+  await expect(page.locator('button.tl-seg.seg-unpaidLeave').last()).toHaveAttribute('aria-label', /1 uke/);
+
+  // Undo takes each change back, the last with the keyboard, until the plan is as suggested.
+  for (let i = 0; i < 3; i += 1) await page.locator('#plan-undo').click();
+  await page.locator('#timeline-h').click();
+  await page.keyboard.press('Control+z');
+  await expect(page.locator('#plan-undo')).toBeDisabled();
+  await expect(blocks).toHaveCount(count);
+  await expect(page.getByText('Justert av deg')).toHaveCount(0);
+  expect(await page.locator('#figures').innerText()).toBe(figures);
+  await noMissingText(page);
+});
+
+test('a change the rules do not allow is marked on the period, names the rule and can be put right', async ({ page }) => {
+  await openPlan(page);
+  await expect(page.locator('#figures')).toBeVisible();
+  await expect(page.locator('#plan-status')).toHaveText('Planen følger reglene.');
 
   // Start the first period three weeks earlier with the keyboard: more days than the rules give.
   const start = page.locator('[data-handle="0-from"]');
@@ -165,20 +260,42 @@ test('manual adjustment re-checks the plan and names the rule when a change is n
   await expect(page.locator('#violations .violation a').first()).toHaveAttribute('href', /^https:\/\/(www\.)?(nav|lovdata)\.no\//);
   await expect(page.locator('#figures')).toHaveCount(0);
   await expect(page.locator('[data-handle="0-from"]')).toBeFocused();
+  // The period is marked with more than colour: an icon and words.
+  const broken = page.locator('button.tl-seg.tl-invalid');
+  await expect(broken).not.toHaveCount(0);
+  await expect(broken.first()).toHaveAttribute('aria-label', /Bryter en regel/);
+  await noSeriousProblems(page, 'plan that breaks a rule');
 
-  await page.getByRole('button', { name: 'Tilbakestill' }).click();
+  // Its sheet says why and offers to put it right.
+  await broken.first().evaluate((el) => el.scrollIntoView({ block: 'center', inline: 'center' }));
+  await broken.first().click();
+  await expect(page.locator('#period-violations a').first()).toHaveAttribute('href', /^https:\/\/(www\.)?(nav|lovdata)\.no\//);
+  await page.locator('#period-fix').click();
+  await expect(page.locator('#period-violations')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#figures')).toBeVisible();
+  await expect(page.locator('button.tl-seg.tl-invalid')).toHaveCount(0);
+  await expect(page.locator('#plan-status')).toHaveText('Planen følger reglene.');
+
+  // The same from the page: break it again, then "Rett opp" under the reasons.
+  await page.locator('[data-handle="0-from"]').focus();
+  for (let i = 0; i < 3; i += 1) await page.keyboard.press('PageDown');
+  await page.locator('#plan-fix').click();
   await expect(page.locator('#figures')).toBeVisible();
 
-  // Shorten the last period by dragging its end: still allowed, and the figures follow.
+  await page.getByRole('button', { name: 'Tilbakestill' }).click();
+  await expect(page.getByText('Justert av deg')).toHaveCount(0);
+
+  // Shorten the last period by dragging the grip under its end: still allowed, and the figures follow.
   const before = await page.locator('#figures').innerText();
   const handles = page.locator('.tl-handle[data-handle$="-to"]');
   const last = handles.nth((await handles.count()) - 1);
   // In the middle of the screen, clear of the top bar and the tab bar.
   await last.evaluate((el) => el.scrollIntoView({ block: 'center', inline: 'center' }));
   const box = await last.boundingBox();
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.move(box.x + box.width - 3, box.y + box.height / 2);
   await page.mouse.down();
-  await page.mouse.move(box.x + box.width / 2 - 30, box.y + box.height / 2, { steps: 5 });
+  await page.mouse.move(box.x + box.width - 33, box.y + box.height / 2, { steps: 5 });
   await page.mouse.up();
   await expect(page.getByText('Justert av deg')).toBeVisible();
   expect(await page.locator('#figures').innerText()).not.toBe(before);
@@ -198,7 +315,6 @@ test('every language shows every view without a missing text', async ({ page }) 
     await noMissingText(page);
     await page.locator('#top-plan a.btn').click();
     await ready(page, 'plan');
-    await page.locator('button[data-handle="adjust"]').click();
     await noMissingText(page);
     await page.goto('/#/rules');
     await ready(page, 'rules');
@@ -280,7 +396,6 @@ for (const theme of ['dark', 'light']) {
     await page.locator('#top-plan a.btn').click();
     await ready(page, 'plan');
     await scan('plan');
-    await page.locator('button[data-handle="adjust"]').click();
     await page.locator('details summary').first().click();
     await scan('plan, adjusting');
     await page.locator('[data-handle="0-from"]').focus();
@@ -487,7 +602,6 @@ test('reconciliation: weeks, public holidays and paid holiday with carry-over ad
   // A period with pauses is one block on the timeline and can still be adjusted.
   const blocks = await page.locator('.tl-seg').count();
   expect(blocks).toBeLessThanOrEqual(8);
-  await page.locator('button[data-handle="adjust"]').click();
   const handles = page.locator('.tl-handle[data-edge="to"][aria-label*="foreldrepenger"]');
   await handles.nth((await handles.count()) - 1).focus();
   await page.keyboard.press('ArrowLeft');

@@ -49,7 +49,7 @@ function compareTable(items) {
 
 function timelineOf({ item, figures }) {
   const body = figures
-    ? timeline({ plan: figures.plan, ctx: figures.ctx, roleOf: (parent) => t(`role.${figures.ctx.people[parent].role}`), adjust: false, arrivalLabel: t(figures.ctx.isBirth ? (figures.ctx.household.event.birthDate ? 'timeline.birth' : 'timeline.due') : 'timeline.takeover') })
+    ? timeline({ plan: figures.plan, ctx: figures.ctx, roleOf: (parent) => t(`role.${figures.ctx.people[parent].role}`), arrivalLabel: t(figures.ctx.isBirth ? (figures.ctx.household.event.birthDate ? 'timeline.birth' : 'timeline.due') : 'timeline.takeover') })
     : notice('warning', h('p', {}, t('scenario.noPlan')));
   return h('div', { class: 'stack-s compare-timeline' }, h('h3', {}, scenarioLabel(item)), body);
 }

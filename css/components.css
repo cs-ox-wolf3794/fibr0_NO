@@ -125,11 +125,26 @@ dialog.sheet::backdrop { background: rgb(0 0 0 / 0.6); }
 .tl-row { position: relative; display: grid; gap: var(--s-1); }
 .tl-row-label { position: sticky; left: 0; justify-self: start; font-size: var(--fs-s); font-weight: 650; padding: 0 var(--s-2); background: var(--surface); border-radius: 6px; z-index: 2; }
 .tl-track { position: relative; height: 44px; border-radius: 10px; background: var(--surface-2); }
-.tl-seg { position: absolute; top: 4px; bottom: 4px; border-radius: 6px; min-width: 3px; box-shadow: 0 0 0 1px var(--surface); }
+.tl-item { display: contents; }
+.tl-seg { position: absolute; top: 4px; height: 36px; border-radius: 6px; min-width: 3px; box-shadow: 0 0 0 1px var(--surface); container-type: inline-size; overflow: hidden; padding: 0; border: 0; display: flex; align-items: center; }
+button.tl-seg { cursor: pointer; font: inherit; }
+button.tl-seg:hover { filter: brightness(1.08); }
+button.tl-seg:focus-visible, .tl-handle:focus-visible { outline: 3px solid var(--focus, var(--accent)); outline-offset: 1px; z-index: 4; }
+.tl-seg-label { display: inline-flex; align-items: center; gap: 4px; margin-left: 4px; padding: 1px 6px; border-radius: 6px; background: var(--surface); color: var(--text); font-size: var(--fs-xs); font-weight: 600; white-space: nowrap; pointer-events: none; }
+.tl-seg-label svg { width: 12px; height: 12px; flex: none; }
+@container (max-width: 96px) { .tl-seg-label { display: none; } }
+.tl-invalid { outline: 3px solid var(--critical, #e5484d); outline-offset: -3px; }
+@container (max-width: 96px) { .tl-invalid .tl-seg-label { display: inline-flex; padding: 1px 3px; font-size: 0; gap: 0; } }
+/* A timeline that can be edited has a strip under the blocks for the grips, one under each end. */
+.tl-editable { height: 64px; }
 .tl-handle {
-  position: absolute; top: -2px; bottom: -2px; width: 24px; margin-left: -12px; padding: 0; border: 0; background: none; cursor: ew-resize; z-index: 3; touch-action: none;
+  position: absolute; top: 42px; height: 20px; width: 18px; padding: 0; border: 0; background: none; cursor: ew-resize; z-index: 3; touch-action: none;
 }
-.tl-handle::after { content: ""; position: absolute; left: 9px; top: 6px; bottom: 6px; width: 6px; border-radius: 3px; background: var(--text); box-shadow: 0 0 0 2px var(--surface); }
+.tl-handle-to { margin-left: -18px; }
+.tl-handle::after { content: ""; position: absolute; top: 3px; bottom: 3px; width: 6px; border-radius: 3px; background: var(--text); box-shadow: 0 0 0 2px var(--surface-2); }
+.tl-handle-from::after { left: 0; }
+.tl-handle-to::after { right: 0; }
+.tl-mark-end { border-left-style: dotted; }
 
 .seg-benefit { background: var(--seg-benefit); }
 .seg-graded { background: repeating-linear-gradient(45deg, var(--seg-benefit) 0 6px, color-mix(in srgb, var(--seg-benefit) 45%, var(--surface)) 6px 10px); }
@@ -250,3 +265,4 @@ details > summary { cursor: pointer; font-weight: 650; padding: var(--s-2) 0; }
 .qr { display: block; width: min(100%, 400px); height: auto; border-radius: var(--r-control); }/* Two plans and their labels fit a phone: text cells wrap, amounts keep their no-break spaces. */
 #scenario-compare-table td.num { white-space: normal; }
 @media (max-width: 480px) { #scenario-compare-table th, #scenario-compare-table td { font-size: 0.75rem; } }
+#period-sheet .custom-parents, #add-sheet .custom-parents { align-items: start; }

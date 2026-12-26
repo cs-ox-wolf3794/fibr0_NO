@@ -67,7 +67,13 @@ test('a whole session sends nothing off the device and works offline', async ({ 
   await answerQuestions(page);
   await page.locator('#top-plan a.btn').click();
   await ready(page, 'plan');
-  await page.locator('button[data-handle="adjust"]').click();
+  // A period's sheet, and a change to the plan with the keyboard.
+  await page.locator('button.tl-seg').last().evaluate((el) => el.scrollIntoView({ block: 'center', inline: 'center' }));
+  await page.locator('button.tl-seg').last().click();
+  await expect(page.locator('#period-sheet')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.locator('.tl-handle[data-edge="to"]').last().focus();
+  await page.keyboard.press('ArrowLeft');
   await page.locator('.chart-plot').focus();
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowRight');
@@ -127,7 +133,13 @@ test('a page that is already open makes no request while it is used', async ({ p
   const before = log.requests.length;
   await page.locator('#top-plan a.btn').click();
   await ready(page, 'plan');
-  await page.locator('button[data-handle="adjust"]').click();
+  // A period's sheet, and a change to the plan with the keyboard.
+  await page.locator('button.tl-seg').last().evaluate((el) => el.scrollIntoView({ block: 'center', inline: 'center' }));
+  await page.locator('button.tl-seg').last().click();
+  await expect(page.locator('#period-sheet')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.locator('.tl-handle[data-edge="to"]').last().focus();
+  await page.keyboard.press('ArrowLeft');
   await page.locator('.chart-plot').focus();
   await page.keyboard.press('ArrowRight');
   await page.goto('/#/start');

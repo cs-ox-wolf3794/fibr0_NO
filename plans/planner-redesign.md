@@ -145,7 +145,7 @@ later phases build on the engine work.
 - `node -e "const nb=require('./data/i18n/nb.json'); if(/januar \{from\}/.test(nb['plan.beforeTaxYear']||'')) process.exit(1)"` exits 0, and `grep -c "uten overtid du ikke regner med" data/i18n/nb.json` prints `0`.
 
 ### Phase Summary
-Done 2026-12-26, committed locally on `main`, not pushed (waiting for the user's local check).
+Done 2026-12-26. Pushed to `main` on 2026-12-27 after the user's go (commit bdd7069). The CI and Pages runs could not be checked from the agent's shell (`gh` is not signed in); the user was asked to look at the Actions tab.
 
 - Engine: `optimize(ctx, { useBy })` in `js/engine/no/optimize.js`; `resolveUseBy(ctx, option)` is exported. The result carries `useBy: { mode, date, earliest? }`. A plan is rejected when its last segment ends on or after the date. `earliest` is on `result.useBy`, not in `warnings` (the warnings list is rendered through `warning.<code>` texts and source links, which did not fit).
 - With a use-by date the optimizer also tries plans without holiday next to the leave and without public-holiday pauses (as it already did for a return-to-work date), because the shorter plan may be the only one that fits. Example: due 20 Aug 2027 with barnehage start 1 Aug 2028 gives one plan at 100 %; the 80 % plans do not fit.
@@ -161,23 +161,23 @@ Done 2026-12-26, committed locally on `main`, not pushed (waiting for the user's
 Verification (2026-12-26, Windows): `build:modules -- --check`, `validate:data` (22 files), `check:sources`, `check:i18n` (971 keys) all pass; `npm run test:coverage` 319 pass, 0 fail, lines 93.4 %, branches 89.7 %; `npm run bench` slowest median 258 ms; `npm run test:e2e` 104 passed (mobile, desktop, firefox, webkit); `grep -c "uten overtid du ikke regner med" data/i18n/nb.json` prints 0.
 
 ## Phase 2: The timeline as an editor
-Status: Not started
+Status: Complete
 
 Done on today's plan page (`#/plan/<n>`), which keeps working, so it can be published before
 the planner exists.
 
-- [ ] `js/engine/no/edit.js`, pure functions returning a new plan, each exposed on the pack in `js/engine/no/index.js`: `moveEdge(plan, i, edge, date, ctx)`, `setWorkPercent(plan, i, percent, ctx)` (sets `benefitPercent = 100 - percent` and moves the segment's end so that it uses the same number of benefit days), `splitSegment(plan, i, date, ctx)`, `removeSegment(plan, i)`, `insertSegment(plan, { parent, type, from, weeks }, ctx)` for `holiday`, `unpaidLeave` and `benefit` (with bucket), and `nearestValid(plan, lastValidPlan, ctx)` (walks the changed dates back toward the last valid plan one weekday at a time until `validatePlan` passes; bounded at 400 steps; returns the last valid plan if none passes).
-- [ ] Each edit takes `{ reflow: true }`: later periods of the same parent shift by the same number of weekdays, so lengthening one period does not overlap the next. Public-holiday pauses are rebuilt with `splitAtPublicHolidays`.
-- [ ] Rewrite `js/app/components/timeline.js`: handles always present (no `adjust` flag); the visible range is the leave period from Phase 1 plus two weeks each side; month ticks with the year on January; a marker for the birth or due date and one for the use-by date; the weeks before birth drawn as their own period with the label "3 uker før termin" and its start date.
-- [ ] Period labels on the blocks where there is room: type and weeks ("Mødrekvote · 15 uker"), with the full text in the accessible name as today.
-- [ ] `js/app/components/period-sheet.js`: tapping or pressing Enter on a period opens a sheet with who, what, weeks and weekdays, start and stop as date inputs, the quota it draws from and what is left of it, "Jobber X %" (0, 20, 40, 50, 60, 80 and an exact decimal), and buttons Del i to, Slett, and Rett opp when the period breaks a rule. The part-time explanation and example from Phase 1 are shown beside "Jobber X %".
-- [ ] "+ periode" button: choose who, what (ferie, ulønnet permisjon, foreldrepenger) and from/weeks; inserts with `insertSegment`.
-- [ ] Rule breaks: the offending period gets the class `tl-invalid`, an icon and text (not colour alone), the reason from `tCode('violation', ...)` with its source link under the timeline, and "Rett opp" calling `nearestValid`.
-- [ ] Undo: an "Angre" button and Ctrl/Cmd+Z step back through up to 20 edits of the plan in this visit.
-- [ ] Keyboard: arrow keys move a focused handle one weekday, PageUp/PageDown five, as today; Enter opens the sheet; Delete removes after a confirmation.
-- [ ] Remove the "Juster" button, the adjust-mode texts and the "Vis tidslinjen som tabell" disclosure's dependence on it; keep the table of periods as the accessible alternative.
-- [ ] Move the timeline card to the top of the plan page, above the figures (order: timeline, headline figures, then the rest).
-- [ ] Tests: `tests/engine/edit.test.mjs` (each function; `setWorkPercent` keeps the benefit days used; `nearestValid` returns a valid plan for the mother working in the first six weeks; property test that `removeSegment` after `insertSegment` gives the original plan), and e2e tests "a period shows its weeks, start and stop when tapped", "a period can be split, set to part-time and removed", "a change the rules do not allow is marked on the period and can be put right", replacing "manual adjustment re-checks the plan...".
+- [x] `js/engine/no/edit.js`, pure functions returning a new plan, each exposed on the pack in `js/engine/no/index.js`: `moveEdge(plan, i, edge, date, ctx)`, `setWorkPercent(plan, i, percent, ctx)` (sets `benefitPercent = 100 - percent` and moves the segment's end so that it uses the same number of benefit days), `splitSegment(plan, i, date, ctx)`, `removeSegment(plan, i)`, `insertSegment(plan, { parent, type, from, weeks }, ctx)` for `holiday`, `unpaidLeave` and `benefit` (with bucket), and `nearestValid(plan, lastValidPlan, ctx)` (walks the changed dates back toward the last valid plan one weekday at a time until `validatePlan` passes; bounded at 400 steps; returns the last valid plan if none passes).
+- [x] Each edit takes `{ reflow: true }`: later periods of the same parent shift by the same number of weekdays, so lengthening one period does not overlap the next. Public-holiday pauses are rebuilt with `splitAtPublicHolidays`.
+- [x] Rewrite `js/app/components/timeline.js`: handles always present (no `adjust` flag); the visible range is the leave period from Phase 1 plus two weeks each side; month ticks with the year on January; a marker for the birth or due date and one for the use-by date; the weeks before birth drawn as their own period with the label "3 uker før termin" and its start date.
+- [x] Period labels on the blocks where there is room: type and weeks ("Mødrekvote · 15 uker"), with the full text in the accessible name as today.
+- [x] `js/app/components/period-sheet.js`: tapping or pressing Enter on a period opens a sheet with who, what, weeks and weekdays, start and stop as date inputs, the quota it draws from and what is left of it, "Jobber X %" (0, 20, 40, 50, 60, 80 and an exact decimal), and buttons Del i to, Slett, and Rett opp when the period breaks a rule. The part-time explanation and example from Phase 1 are shown beside "Jobber X %".
+- [x] "+ periode" button: choose who, what (ferie, ulønnet permisjon, foreldrepenger) and from/weeks; inserts with `insertSegment`.
+- [x] Rule breaks: the offending period gets the class `tl-invalid`, an icon and text (not colour alone), the reason from `tCode('violation', ...)` with its source link under the timeline, and "Rett opp" calling `nearestValid`.
+- [x] Undo: an "Angre" button and Ctrl/Cmd+Z step back through up to 20 edits of the plan in this visit.
+- [x] Keyboard: arrow keys move a focused handle one weekday, PageUp/PageDown five, as today; Enter opens the sheet; Delete removes after a confirmation.
+- [x] Remove the "Juster" button, the adjust-mode texts and the "Vis tidslinjen som tabell" disclosure's dependence on it; keep the table of periods as the accessible alternative.
+- [x] Move the timeline card to the top of the plan page, above the figures (order: timeline, headline figures, then the rest).
+- [x] Tests: `tests/engine/edit.test.mjs` (each function; `setWorkPercent` keeps the benefit days used; `nearestValid` returns a valid plan for the mother working in the first six weeks; property test that `removeSegment` after `insertSegment` gives the original plan), and e2e tests "a period shows its weeks, start and stop when tapped", "a period can be split, set to part-time and removed", "a change the rules do not allow is marked on the period and can be put right", replacing "manual adjustment re-checks the plan...".
 
 ### Verification Plan
 - `npm run test:coverage` exits 0 with `edit.test.mjs` included and the engine thresholds met.
@@ -186,7 +186,19 @@ the planner exists.
 - The accessibility tests in `tests/e2e/app.spec.mjs` ("no serious accessibility problems", both themes) pass with a period sheet open.
 
 ### Phase Summary
-_(write when phase completes)_
+Done 2026-12-27, committed locally on `main`, not pushed (waiting for the user's local check).
+
+- `js/engine/no/edit.js` (all on the pack): `toPeriods`, `fromPeriods`, `moveEdge`, `setWorkPercent`, `splitSegment`, `removeSegment(plan, i, ctx, { reflow })`, `insertSegment`, `nearestValid`, `periodLength`, `moveWeekdays`, `snapToWeekday`. They work on *periods*: the plan's segments with benefit segments joined across public-holiday pauses. A period's index is its index in `toPeriods(plan, ctx)`; the timeline's `data-period` and `data-handle="<i>-from|to"` use the same index. Functions return the plan itself (same object) when the change cannot be made.
+- Reflow: only an end date pushes later periods (of the same parent); a start date never does. Dragging a grip does not reflow (as before); the Stop date in the sheet, part-time and "add a period" do.
+- `nearestValid(plan, lastValid, ctx)` walks every changed date back one weekday at a time; if the two plans do not have the same periods (after a split, removal or addition) it returns `lastValid`.
+- `js/app/components/timeline.js`: options `{ plan, ctx, roleOf, arrivalLabel, range, useBy, editable, invalid, onPreview, onCommit, onOpen }`. Editable blocks are buttons that open the period sheet (Enter, click, or Delete); grips sit in a strip under the blocks, one under each end, so narrow periods can still be pressed. Read-only use (saved-plan comparison) passes no `editable`. Blocks carry a text label where there is room (container query, 96 px). `periodsInViolation(periods, violations)` picks the periods to mark from a violation's parent and date, its bucket, or its kind (holiday, unpaid leave, care leave).
+- `js/app/components/period-sheet.js`: `openPeriodSheet` and `openAddSheet`. Dates are applied on `change`, not while typing. The exact work share is applied when the field is left.
+- Plan page: timeline card first; buttons Tilbakestill, Angre, Legg til periode; Undo keeps 20 steps for the visit and also answers Ctrl/Cmd+Z (one listener on `window`, module level in `plan.js`); "Rett opp" in the reasons card and in the period sheet. The marker line under the timeline states the leave start, the due date and the use-by date.
+- Decision: the weeks before the birth are labelled with their quota name and length ("Ukene før fødsel · 3 uker") like every other period, and the start date is stated under the timeline, instead of a special "3 uker før termin" label.
+- Found while testing: half-time work in the partner's last period of the default plan breaks two real rules (unpaid leave is not allowed with partial leave; holiday days per year), because the later periods move into the next year. The planner marks those periods; Phase 3 should make this easy to understand at a glance.
+- Texts `adjust.start`, `adjust.done`, `adjust.help` removed; `timeline.*` and `period.*` texts added in four languages.
+
+Verification (2026-12-27, Windows): `build:modules -- --check`, `validate:data`, `check:sources`, `check:i18n` (996 keys) pass; `npm run test:coverage` 342 pass, 0 fail, lines 94.0 %, branches 89.8 %; `npm run bench` slowest median 264 ms; `npm run test:e2e` 108 passed, including the three timeline tests on mobile and desktop and the axe checks with the period sheet and the add sheet open; `grep -c "adjust.start" data/i18n/nb.json` prints 0.
 
 ## Phase 3: The planner and the parameter panel
 Status: Not started

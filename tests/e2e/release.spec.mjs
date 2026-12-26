@@ -76,7 +76,7 @@ test('Norway shared-period split and the most-time-together plan, saved and reop
   await expect.poll(() => page.locator('#figures').innerText()).toBe(figures);
 
   // The partner takes none of the shared period, then six weeks of it.
-  const fellesFar = (labels) => labels.filter((l) => /^far: .*fellesperiode/i.test(l));
+  const fellesFar = (labels) => labels.filter((l) => /\. far: .*fellesperiode/i.test(l));
   for (const [weeks, count] of [['0', 0], ['6', 1]]) {
     await page.goto('/#/plans');
     await ready(page, 'plans');

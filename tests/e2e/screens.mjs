@@ -18,7 +18,6 @@ for (const [name, viewport] of [['mobile', { width: 360, height: 740 }], ['deskt
     await page.screenshot({ path: `${out}/${name}-${theme}-2-plans.png`, fullPage: true });
     await page.locator('#top-plan a.btn').click();
     await ready(page, 'plan');
-    await page.locator('button[data-handle="adjust"]').click();
     await page.locator('.chart-plot').focus();
     await page.keyboard.press('ArrowRight');
     await page.screenshot({ path: `${out}/${name}-${theme}-3-plan.png`, fullPage: true });

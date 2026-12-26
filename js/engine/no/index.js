@@ -4,6 +4,7 @@ import { createRules as createCoreRules } from '../core/rules.js';
 import { validateHousehold, eventDate } from './household.js';
 import { createContext, segmentWeekdays, pausedPublicHolidays, splitAtPublicHolidays } from './plan.js';
 import { optimize, rank } from './optimize.js';
+import { toPeriods, fromPeriods, moveEdge, setWorkPercent, splitSegment, removeSegment, insertSegment, nearestValid, periodLength, moveWeekdays, snapToWeekday } from './edit.js';
 import { validatePlan } from './validate.js';
 import { explainPlan } from './explain.js';
 import { reconcilePlan } from './reconcile.js';
@@ -57,4 +58,16 @@ export const NO = Object.freeze({
   segmentWeekdays,
   pausedPublicHolidays,
   splitAtPublicHolidays,
+  // Changing a plan by hand (edit.js).
+  toPeriods,
+  fromPeriods,
+  moveEdge,
+  setWorkPercent,
+  splitSegment,
+  removeSegment,
+  insertSegment,
+  nearestValid,
+  periodLength,
+  moveWeekdays,
+  snapToWeekday,
 });

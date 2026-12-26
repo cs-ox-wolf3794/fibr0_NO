@@ -5,7 +5,8 @@ import { t, tCode, sentence } from '../i18n.js';
 import { kr, num, signedNum, signedKr, monthLong, num1, num2, date, weeks, month as formatMonth, currencySymbol } from '../format.js';
 import { packOf } from '../engine.js';
 import { button, linkButton, stat, notice, sourceLinks, toast, dateInput } from '../components/controls.js';
-import { timeline, timelineLegend } from '../components/timeline.js';
+import { timeline, timelineLegend, periodsInViolation } from '../components/timeline.js';
+import { openPeriodSheet, openAddSheet } from '../components/period-sheet.js';
 import { numberTable } from '../components/data-table.js';
 import { state, save } from '../store.js';
 import { incomeChart } from '../components/chart.js';
@@ -13,6 +14,14 @@ import { periodFor, periodFigures, shareHeadline, periodText, currentComputation
 import { planPot } from '../pot.js';
 import { createScene, potDetails } from '../components/pot.js';
 import { saveShareCard } from './share.js';
+
+// Ctrl+Z or Cmd+Z outside a field takes back the last change to the plan on show.
+let undoShown = () => {};
+window.addEventListener('keydown', (event) => {
+  if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.key.toLowerCase() !== 'z' || event.target.closest?.('input, textarea, select')) return;
+  event.preventDefault();
+  undoShown();
+});
 
 export async function renderPlan(root, isCurrent, index) {
   const heading = h('h1', { tabindex: -1 }, t('plan.title'));
@@ -102,7 +111,11 @@ export async function renderPlan(root, isCurrent, index) {
   };
   const payFor = (plan) => payOver(plan, ctx, yearsCovering([...result.plans.map((c) => c.plan), plan], ctx));
   const figuresMoney = (plan) => moneyTable(plan, payFor(plan), ctx, t('money.caption', { plan: t(pick ? `label.${pick.label}` : 'label.between') }));
-  let adjust = false;
+  // Changes made in this visit, newest last, for Undo: each entry is the plan before a change
+  // (null for the plan as suggested).
+  const history = [];
+  let lastValid = candidate.plan;
+  const planNow = () => edits.get(index) ?? candidate.plan;
   const scene = createScene({ large: true, baby: true, capacity: Math.max(...result.plans.map((c) => c.daysOff.planDays)) });
 
   // --- reconciliation: what the plan uses against what the household is entitled to ---
@@ -165,6 +178,22 @@ export async function renderPlan(root, isCurrent, index) {
     const off = check.ok ? (edited ? packOf(ctx).countDaysOff(plan, ctx) : candidate.daysOff) : null;
     const explained = check.ok ? packOf(ctx).explainPlan(plan, ctx) : null;
     const scrollLeft = root.querySelector('.timeline-scroll')?.scrollLeft ?? null;
+    if (check.ok) lastValid = plan;
+    const commit = (next, focusKey) => {
+      history.push(edits.get(index) ?? null);
+      if (history.length > 20) history.shift();
+      edits.set(index, next);
+      draw(focusKey);
+    };
+    const undo = () => {
+      if (history.length === 0) return;
+      const previous = history.pop();
+      if (previous) edits.set(index, previous);
+      else edits.delete(index);
+      draw('undo');
+    };
+    const fix = () => commit(packOf(ctx).nearestValid(planNow(), lastValid, ctx), 'fix');
+    undoShown = () => { if (root.isConnected && root.dataset.view === 'plan') undo(); };
 
     const status = h('p', { class: 'small', role: 'status', id: 'plan-status' }, check.ok ? t('adjust.valid') : t('adjust.invalid', { count: check.violations.length }));
 
@@ -197,26 +226,38 @@ export async function renderPlan(root, isCurrent, index) {
       figures = h('section', { class: 'card', id: 'violations', 'aria-labelledby': 'violations-h' },
         h('h2', { id: 'violations-h' }, t('adjust.notAllowed')),
         notice('critical', h('ul', {}, check.violations.map((v) => h('li', { class: 'stack-s violation' }, h('span', {}, violationText(v)), v.sourceUrl && sourceLinks([v], labelOf))))),
+        h('div', { class: 'row' }, button(t('period.fix'), { variant: 'primary small', id: 'plan-fix', dataset: { handle: 'fix' }, onClick: fix })),
         h('p', { class: 'small muted' }, t('adjust.fixOrReset')));
     }
 
     // --- timeline ---
-    const adjustButton = button(t(adjust ? 'adjust.done' : 'adjust.start'), { variant: 'small', 'aria-pressed': String(adjust), dataset: { handle: 'adjust' }, onClick: () => { adjust = !adjust; draw('adjust'); } });
-    const resetButton = edited && button(t('adjust.reset'), { variant: 'quiet small', onClick: () => { edits.delete(index); toast(t('adjust.resetDone')); draw('adjust'); } });
+    const sheetOptions = { getPlan: planNow, ctx, roleOf, labelOf, onChange: (next) => commit(next), onFix: fix };
+    const addButton = button(t('timeline.add'), { variant: 'small', id: 'period-add', dataset: { handle: 'add' }, onClick: () => openAddSheet(sheetOptions) });
+    const undoButton = button(t('timeline.undo'), { variant: 'quiet small', id: 'plan-undo', disabled: history.length === 0, dataset: { handle: 'undo' }, onClick: undo });
+    const resetButton = edited && button(t('adjust.reset'), { variant: 'quiet small', dataset: { handle: 'reset' }, onClick: () => { history.push(edits.get(index) ?? null); edits.delete(index); toast(t('adjust.resetDone')); draw('add'); } });
+    const period = periodFor(data, [plan]);
+    const useByDate = result.useBy?.date ?? null;
+    const firstDay = plan.segments.map((s) => s.from).sort()[0];
     const arrivalLabel = t(ctx.isBirth ? (ctx.household.event.birthDate ? 'timeline.birth' : 'timeline.due') : 'timeline.takeover');
     const timelineCard = h('section', { class: 'card', 'aria-labelledby': 'timeline-h' },
-      h('div', { class: 'row spread' }, h('h2', { id: 'timeline-h' }, t('timeline.title')), h('div', { class: 'row' }, resetButton, adjustButton)),
+      h('div', { class: 'row spread' }, h('h2', { id: 'timeline-h' }, t('timeline.title')), h('div', { class: 'row' }, resetButton, undoButton, addButton)),
       timelineLegend(),
       timeline({
-        plan, ctx, roleOf, adjust, arrivalLabel,
+        plan, ctx, roleOf, arrivalLabel, editable: true, range: { from: period.from, to: period.to }, useBy: useByDate,
+        invalid: check.ok ? new Set() : periodsInViolation(packOf(ctx).toPeriods(plan, ctx), check.violations),
+        onOpen: (at) => openPeriodSheet({ ...sheetOptions, index: at }),
         onPreview: (next) => {
           const live = packOf(ctx).validatePlan(next, ctx);
           status.textContent = live.ok ? t('adjust.valid') : `${t('adjust.notAllowed')}: ${violationText(live.violations[0])}`;
         },
-        onCommit: (next, key) => { edits.set(index, next); draw(key); },
+        onCommit: (next, key) => commit(next, key),
       }),
-      h('p', { class: 'small muted' }, t('timeline.mark', { mark: arrivalLabel, date: date(ctx.arrival) })),
-      adjust && h('p', { class: 'small muted' }, t('adjust.help')),
+      h('p', { class: 'small muted', id: 'timeline-marks' }, [
+        firstDay && t('timeline.starts', { date: date(firstDay) }),
+        t('timeline.mark', { mark: arrivalLabel, date: date(ctx.arrival) }),
+        useByDate && t('timeline.useBy', { date: date(useByDate) }),
+      ].filter(Boolean).join(' ')),
+      h('p', { class: 'small muted' }, t('timeline.help')),
       status,
       h('details', {},
         h('summary', {}, t('timeline.showTable')),
@@ -228,7 +269,7 @@ export async function renderPlan(root, isCurrent, index) {
               h('td', {}, sentence(roleOf(s.parent))), h('td', {}, sentence(segmentWhat(s))),
               h('td', {}, date(s.from)), h('td', {}, date(s.to)), h('td', { class: 'num' }, num(packOf(ctx).segmentWeekdays(s, ctx.cal))))))))));
 
-    const sections = [figures, shareCard];
+    const sections = [timelineCard, figures, shareCard];
     if (check.ok) {
       sections.push(untilKindergarten(plan), h('section', { class: 'card', id: 'income-dates', 'aria-labelledby': 'dates-h' },
         h('h2', { id: 'dates-h' }, t('dates.title')),
@@ -251,7 +292,6 @@ export async function renderPlan(root, isCurrent, index) {
       sections.push(h('section', { class: 'card', id: 'pot', 'aria-labelledby': 'pot-h' },
         h('h2', { id: 'pot-h' }, t('pot.title')), scene.el, h('p', { class: 'small muted' }, t('pot.key')), potDetails(days)));
     }
-    sections.push(timelineCard);
     if (check.ok) sections.push(reconciliation(packOf(ctx).reconcilePlan(plan, ctx), off));
 
     if (check.ok) {

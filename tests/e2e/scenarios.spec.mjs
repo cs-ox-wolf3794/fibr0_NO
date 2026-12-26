@@ -114,7 +114,6 @@ test('a downloaded file opens again with identical figures', async ({ page }, te
   await toPlan(page);
   await page.locator('#kindergarten-date').fill('2028-09-01');
   await page.locator('#kindergarten-date').blur();
-  await page.getByRole('button', { name: 'Juster selv' }).click();
   const handles = page.locator('.tl-handle[data-handle$="-to"]');
   const last = handles.last();
   await last.evaluate((el) => el.scrollIntoView({ block: 'center', inline: 'center' }));
