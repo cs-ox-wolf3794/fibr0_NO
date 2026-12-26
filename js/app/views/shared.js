@@ -1,13 +1,14 @@
 // Pieces used by both the results view and the plan view.
 import { h } from '../dom.js';
 import { t, language } from '../i18n.js';
-import { state } from '../store.js';
-import { toHousehold, isComplete, optionsFor } from '../model.js';
+import { state, save } from '../store.js';
+import { toHousehold, isComplete, optionsFor, steps } from '../model.js';
+import { leavePeriod, periodFigures } from '../period.js';
 import { compute, loadEngine, packOf } from '../engine.js';
 import { numberTable } from '../components/data-table.js';
-import { date, num, signedNum, currencySymbol } from '../format.js';
+import { date, num, kr, signedNum, currencySymbol } from '../format.js';
 import { NAV_APPLY_URL } from '../config.js';
-import { notice, linkButton } from '../components/controls.js';
+import { notice, linkButton, amount } from '../components/controls.js';
 import { daysBetween } from '../../engine/core/dates.js';
 
 // The same years with everyone in ordinary work and no leave: what the plans are measured against.
@@ -125,6 +126,29 @@ export function moneyTable(plan, pay, ctx, caption) {
     ]],
   });
 }
+// The leave period of a calculation: every plan it suggests, and any plan given as well, are
+// measured over the same dates.
+export const periodFor = ({ ctx, result }, extra = []) => leavePeriod([...result.plans.map((c) => c.plan), ...extra], ctx, result.useBy);
+export { periodFigures };
+// A share as whole per cent, "92".
+export const percentOf = (share) => (share === null ? '–' : num(share * 100));
+// The headline of a plan: its income in the leave period as a share of ordinary work.
+export function shareHeadline(figures) {
+  return [
+    h('div', { class: 'money-pair', dataset: { share: '' } },
+      h('div', { class: 'stat' }, h('span', { class: 'label' }, t('period.share')), amount(percentOf(figures.shareOfNormalNet), '%', 'hero'))),
+    h('p', { class: 'small muted', dataset: { share: 'kroner' } }, t('period.inKroner', { net: kr(figures.net), working: kr(figures.workingNet) })),
+  ];
+}
+// What the dates of the period are, in words.
+export const periodText = (period, useBy) => t(useBy?.date ? 'period.dates.useBy' : 'period.dates.limit', { from: date(period.from), to: date(period.to) });
+// Opens the question with this id.
+export function openQuestion(id) {
+  const index = steps(state.answers).findIndex((s) => s.id === id);
+  if (index >= 0) { state.step = index; save(); }
+  location.hash = '#/start';
+}
+
 // Weeks from the birth or takeover to the last day the benefit can be taken.
 export const windowWeeks = (ctx, latestUseDate) => Math.round((daysBetween(ctx.arrival, latestUseDate) + 1) / 7);
 

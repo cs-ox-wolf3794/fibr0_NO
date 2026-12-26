@@ -28,6 +28,8 @@ export const defaultAnswers = () => ({
   p0: defaultParent('mother'), p1: defaultParent('father'),
   motherReceivesDisability: false,
   barnehageMode: 'unknown', barnehageMonth: '', taxZone: 'standard', rate: 'both', equalSharing: false,
+  // When all the leave is to be used: before barnehage starts, before a date, or only within the limit in the rules.
+  useBy: 'kindergarten', useByDate: '',
   // Set on the plans page: how many whole weeks of the shared period the partner takes.
   sharedMode: 'auto', partnerSharedWeeks: 8,
 });
@@ -45,6 +47,12 @@ const isBirth = (a) => a.eventType === 'birth';
 const isPartner = (a, key) => (isSingle(a) ? a.p0.role !== 'mother' : key === 'p1');
 const asksActivity = (a) => !isSingle(a) && (a.p0.work === 'none' || a.p0.months < 6);
 const asksDisability = (a) => !isSingle(a) && a.p1.work !== 'none' && a.p1.months >= 6;
+
+export const USE_BY = ['kindergarten', 'date', 'limit'];
+// A date of one's own must be after the child arrives and within the three years the rules give.
+const arrivalOf = (a) => (isBirth(a) && a.born && isIsoDate(a.birthDate) ? a.birthDate : a.date);
+const isUseByDate = (a) => isIsoDate(a.useByDate) && isIsoDate(arrivalOf(a)) && a.useByDate > arrivalOf(a)
+  && a.useByDate <= `${Number(arrivalOf(a).slice(0, 4)) + 3}${arrivalOf(a).slice(4)}`;
 
 const choice = (path, values, disabled = []) => ({ type: 'choice', path, values, disabled });
 const stepper = (path, min, max) => ({ type: 'stepper', path, min, max });
@@ -99,6 +107,7 @@ export function steps(a) {
   if (asksDisability(a)) add('motherReceivesDisability', [choice('motherReceivesDisability', [false, true])]);
   add('barnehage', [choice('barnehageMode', ['unknown', 'month']), a.barnehageMode === 'month' && { type: 'month', path: 'barnehageMonth' }],
     () => a.barnehageMode === 'unknown' || isYearMonth(a.barnehageMonth));
+  add('useBy', [choice('useBy', USE_BY), a.useBy === 'date' && { type: 'date', path: 'useByDate' }], () => a.useBy !== 'date' || isUseByDate(a));
   add('taxZone', [choice('taxZone', ['standard', 'finnmarkAndNordTroms'])]);
   add('rate', [choice('rate', ['both', 'full', 'reduced'])]);
   if (!isSingle(a)) add('sharing', [choice('equalSharing', [false, true])]);
@@ -166,6 +175,8 @@ export const optionsFor = (a) => ({
   equalSharing: a.equalSharing && a.householdType === 'twoParents',
   ...(hasExactSplit(a) && Number.isInteger(a.partnerSharedWeeks) ? { partnerSharedWeeks: a.partnerSharedWeeks } : {}),
   rates: a.rate === 'full' ? ['full'] : a.rate === 'reduced' ? ['reduced'] : ['full', 'reduced'],
+  // Answers saved before the question existed have no limit of their own, so their plans stay the same.
+  useBy: a.useBy === 'date' ? a.useByDate : a.useBy === 'kindergarten' ? 'kindergarten' : 'limit',
 });
 
 // The household in the engine's format (see js/engine/no/household.js).

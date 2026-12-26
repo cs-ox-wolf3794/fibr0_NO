@@ -206,18 +206,19 @@ test('a share link opened in another browser shows the same plan, and its QR cod
   await expect(qr).toBeVisible();
   await noSeriousProblems(page, 'qr sheet');
   await settled(page);
-  // At 360 px a long link gets about 3 CSS pixels per module. Phones draw that with 2–3 device
-  // pixels per CSS pixel; this test browser draws one, so widen the window for the reading.
-  const box = await qr.boundingBox();
+  // On screen a long link gets 3 to 4 CSS pixels per module, and phones draw that with 2–3 device
+  // pixels per CSS pixel. This test browser draws one, and the reader needs whole pixels per
+  // module, so for the reading the code is drawn at exactly 4 pixels per module in a window
+  // wide enough for it.
   const modules = Number(await qr.getAttribute('data-modules'));
-  const narrow = box.width / modules < 3.5;
   const viewport = page.viewportSize();
-  if (narrow) {
-    await page.setViewportSize({ width: 480, height: viewport.height });
-    await settled(page);
-  }
+  const widened = viewport.width < modules * 4 + 80;
+  if (widened) await page.setViewportSize({ width: modules * 4 + 80, height: viewport.height });
+  await qr.evaluate((el, px) => { el.style.setProperty('width', `${px}px`); el.style.setProperty('max-width', 'none'); }, modules * 4);
+  await settled(page);
   const png = await qr.screenshot({ animations: 'disabled' });
-  if (narrow) await page.setViewportSize(viewport);
+  await qr.evaluate((el) => { el.style.removeProperty('width'); el.style.removeProperty('max-width'); });
+  if (widened) await page.setViewportSize(viewport);
   await import('node:fs/promises').then((fs) => fs.writeFile(test.info().outputPath('qr.png'), png));
   const image = readPng(png);
   const read = jsQR(image.data, image.width, image.height);

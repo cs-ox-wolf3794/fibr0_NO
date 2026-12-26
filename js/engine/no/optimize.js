@@ -6,9 +6,10 @@
 
 import { SEGMENT_TYPES } from './plan.js';
 import { validatePlan, kontantstotteWindow, holidayAllowance, holidayCarriedOver } from './validate.js';
+import { expectedKindergartenStart } from './kindergarten.js';
 import { computePay } from './pay.js';
 import { countDaysOff } from './daysoff.js';
-import { addDays, isBenefitDay } from '../core/dates.js';
+import { addDays, isBenefitDay, isIsoDate } from '../core/dates.js';
 
 const { benefit, holiday, unpaidLeave, careLeave } = SEGMENT_TYPES;
 
@@ -362,6 +363,15 @@ function meetsWishes(plan, ctx) {
   return true;
 }
 
+// The date all the leave is to be used before. 'kindergarten': the day the child is expected to
+// start in barnehage. 'limit' (or nothing): only the limit in the rules. Or a date of one's own.
+export function resolveUseBy(ctx, option) {
+  if (option === undefined || option === null || option === 'limit') return { mode: 'limit', date: null };
+  if (option === 'kindergarten') return { mode: 'kindergarten', date: expectedKindergartenStart(ctx).date };
+  if (isIsoDate(option)) return { mode: 'date', date: option };
+  throw new RangeError('useBy must be "kindergarten", "limit" or a date (YYYY-MM-DD)');
+}
+
 // At most n items, evenly spaced, always keeping the first and the last.
 function spread(list, n) {
   if (list.length <= n) return list;
@@ -422,17 +432,21 @@ export function selectPlans(frontier) {
   return picks.sort((a, b) => b.candidate.money - a.candidate.money).map((p) => ({ label: p.label, ...p.candidate }));
 }
 
-// options: { rankBy?: 'gross' | 'net', equalSharing?: boolean, partnerSharedWeeks?: integer, rates?: ['full'] | ['reduced'] | ['full', 'reduced'] }
+// options: { rankBy?: 'gross' | 'net', equalSharing?: boolean, partnerSharedWeeks?: integer, rates?: ['full'] | ['reduced'] | ['full', 'reduced'],
+//   useBy?: 'kindergarten' | 'limit' | 'YYYY-MM-DD' }
 export function optimize(ctx, options = {}) {
   const rankBy = options.rankBy === 'net' ? 'estimatedNet' : 'gross';
 
   // Every candidate is measured over the same whole years: the context's planning window.
   const { years, window } = ctx;
 
+  const useBy = ctx.case === 'unsupported' ? { mode: 'limit', date: null } : resolveUseBy(ctx, options.useBy);
+  // The earliest last day of leave among the plans that only the use-by date ruled out.
+  let earliestEnd = null;
   const stats = { tried: 0, built: 0, valid: 0 };
   // Households outside the supported rules (two fathers, early dates) get no plan at all.
   if (ctx.case === 'unsupported') {
-    return { case: ctx.case, rankBy: options.rankBy === 'net' ? 'net' : 'gross', years, window, stats: { ...stats, frontier: 0, plans: 0 }, frontier: [], plans: [], picks: [], warnings: [...ctx.entitlement.warnings] };
+    return { case: ctx.case, rankBy: options.rankBy === 'net' ? 'net' : 'gross', years, window, stats: { ...stats, frontier: 0, plans: 0 }, frontier: [], plans: [], picks: [], warnings: [...ctx.entitlement.warnings], useBy };
   }
   const seen = new Set();
   const evaluate = (recipe) => {
@@ -444,6 +458,13 @@ export function optimize(ctx, options = {}) {
     seen.add(key);
     stats.built += 1;
     if (!meetsWishes(plan, ctx) || !validatePlan(plan, ctx).ok) return null;
+    if (useBy.date) {
+      const end = plan.segments.map((s) => s.to).sort().at(-1);
+      if (end && end >= useBy.date) {
+        if (!earliestEnd || end < earliestEnd) earliestEnd = end;
+        return null;
+      }
+    }
     stats.valid += 1;
     const pay = computePay(plan, ctx, years);
     const daysOff = countDaysOff(plan, ctx, window);
@@ -470,7 +491,8 @@ export function optimize(ctx, options = {}) {
   // Holiday next to the leave adds days at home without lowering pay, so a plan without it is
   // always beaten by the same plan with it. Leaving it out is only tried when a parent has said
   // when they want to be back at work, because then the shorter plan may be the only one that fits.
-  const anyWish = Boolean(mother?.returnToWork || partner?.returnToWork);
+  // A use-by date is such a wish too.
+  const anyWish = Boolean(mother?.returnToWork || partner?.returnToWork || useBy.date);
   const holidayChoices = (parent) => {
     // This year's days plus any brought along from last year.
     const allowance = holidayAllowance(ctx, parent) + holidayCarriedOver(ctx, parent);
@@ -568,5 +590,7 @@ export function optimize(ctx, options = {}) {
     plans,
     picks,
     warnings: [...ctx.entitlement.warnings, ...ctx.quota.full.warnings],
+    // earliest: when no plan fits, the first date all the leave of some plan would be used before.
+    useBy: { ...useBy, ...(plans.length === 0 && earliestEnd ? { earliest: addDays(earliestEnd, 1) } : {}) },
   };
 }

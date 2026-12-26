@@ -39,6 +39,7 @@ const ROUTE = `'#\\/[a-z]+'`;
 export const NAVIGATION_ALLOWLIST = {
   'js/app/main.js': [new RegExp(`^location\\.replace\\([\\w.&|!() ]+\\?\\s*${ROUTE}\\s*:\\s*${ROUTE}\\);$`)],
   'js/app/views/onboarding.js': [new RegExp(`^location\\.hash = ${ROUTE};$`)],
+  'js/app/views/shared.js': [new RegExp(`^location\\.hash = ${ROUTE};$`)],
   'js/app/views/privacy.js': [new RegExp(`^location\\.replace\\(${ROUTE}\\);$`)],
   // Opening a saved or shared plan shows it: only the app's own plan route with a number.
   'js/app/views/share.js': [/^location\.hash = `#\/plan\/\$\{Number\(\w+\)\}`;$/],

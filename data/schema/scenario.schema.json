@@ -67,6 +67,8 @@
         "taxZone": { "enum": ["standard", "finnmarkAndNordTroms"] },
         "rate": { "enum": ["both", "full", "reduced"] },
         "equalSharing": { "type": "boolean" },
+        "useBy": { "enum": ["kindergarten", "date", "limit"] },
+        "useByDate": { "$ref": "#/$defs/dateOrEmpty" },
         "sharedMode": { "enum": ["auto", "exact"] },
         "partnerSharedWeeks": { "type": "integer", "minimum": 0, "maximum": 60 }
       }

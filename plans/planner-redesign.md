@@ -1,0 +1,296 @@
+# Vugge 2.0: planner-first redesign
+
+Rebuild the interface around one planning tool: the timeline is the main surface, the questions
+become a parameter panel at the side that recalculates the plan at once, and the money tables
+move to a Details view. Driven by test-user feedback (2026-12): the app is useful but too
+numbers heavy and gives too little flexibility. Norway only; engine rules and rule data are
+not changed, apart from one new planning wish (the use-by date) and plan-editing helpers.
+
+## For Future Agents
+As work proceeds: mark checkboxes `- [x]` as items complete; when a phase is done,
+set its status to `Complete` and write its **Phase Summary** (what was done, key
+decisions, anything needed to continue with zero context); run the phase's
+**Verification Plan** and record the result before moving on. When all phases are
+done, fill in **Final Recap** and **Deployment Plan**.
+
+Read first: `README.md` (how it runs, privacy rules, commands) and the decisions table and hard
+constraints in `plans/vugge.md`. Those still apply in full: no build step, no runtime
+dependencies, no free-text fields, nothing leaves the device, every rule value sourced, the
+"not NAV" notice on every screen with figures, four languages (nb, en, fi, sv).
+
+Working rules for this plan:
+- After changing `data/` or any served file, run `npm run build:modules` (CI fails when
+  `js/generated/` is stale).
+- Every new text goes into all four files in `data/i18n/`; `npm run check:i18n` must pass.
+- Do not commit `scratch/`, `scratch-*.mjs` or `.lighthouseci/` (untracked leftovers).
+- Each phase must leave the site working, because each phase is published (see Release).
+- Never push without the user's go for that phase; they check each phase locally first.
+- A test that covers removed behaviour is rewritten for the new behaviour in the same phase,
+  never deleted without a replacement. The privacy tests (`tests/e2e/privacy.spec.mjs`,
+  `tests/engine/privacy-static.test.mjs`) must pass unchanged in intent.
+
+## Decisions Agreed With The User (2026-12-26)
+
+Settled. Do not reopen without the user.
+
+| Topic | Decision |
+|---|---|
+| First visit | No wizard. The planner opens directly with default values and a default plan; the parameter panel adjusts it. |
+| Parameters | The questions become a parameter panel: beside the timeline on wide screens, a bottom sheet behind a "Tilpass" button on phones. Every parameter recalculates at once; there is no Apply button. |
+| Timeline editing | Always editable (no adjust mode). Drag period ends; tap a period to see weeks, start and stop and to change dates, type and work percentage; add, remove and split periods. |
+| Rule breaks | Allowed, marked and explained: the period turns red with the reason and the rule link, plus a "Rett opp" button that moves it to the nearest allowed position. Headline figures are hidden while the plan is invalid. |
+| Part-time | Set per period on the timeline ("jobber X %"). The panel only has "Foreslå planer med deltid: nei / inntil X %" with a short explanation and an example. |
+| Use-by date | New parameter "Når skal all permisjonen være brukt?". Default: barnehage start (the month given, else the date the child has a right to a place). Other choices: own date, or no limit (3 years). Plans, timeline and money run from the leave start to this date. |
+| Leave start | The view and the money period begin at the leave start (3 weeks before the due date), not 1 January. The weeks before birth are shown as their own labelled period with the start date. |
+| Suggested plans | Chips above the timeline with new names and a one-line meaning each, and a "flere alternativer" slider for the plans in between. Picking one loads it into the timeline. |
+| Plan names | "Mest tid sammen" was read as the longest leave. New names (nb): Høyest inntekt, Balansert, Lengst permisjon, Mest hjemme samtidig. |
+| Income headline | Share of normal pay: household income after estimated tax from leave start to the use-by date, divided by the same household working as normal over the same dates. Kroner are in Details. |
+| Numbers | The planner shows the timeline and 3-4 headline figures. All tables move to a Details view of the plan. |
+| Game elements | The pot of days (Dagkrukka) moves to Details. Avatars on answers, the trail and the celebration go away with the wizard. |
+| Own plans | One list, "Mine planer": every edited plan is kept on the device (up to 5), shown as chips beside the suggestions and on the tab that is "Lagret" today, where plans are compared, exported, shared and deleted. |
+| Release | Phase by phase to `main` (CI then publishes to vugge.fibr0.com), but only after the user has tried the phase locally and said go (2026-12-26). |
+| Usage count and rating | Considered and dropped (2026-12-26). A count of completed plans across all users, or a good / neutral / bad rating, needs a signal sent off the device, which breaks the promise that nothing leaves it. Do not add counting, rating collection or any analytics. |
+
+### Feedback items and where they are handled
+
+| Tester said | Handled in |
+|---|---|
+| Overtime hint is unclear: «uten overtid» or «overtid regner du ikke med» | Phase 1 |
+| Part-time question: whole period or part of it? Explain how it is used | Phase 1 (text), Phase 2 (per period), Phase 3 (panel) |
+| Say that care leave is two weeks after the birth | Phase 1 |
+| Why January 2027 to December 2030? Ask when the leave should be used up | Phase 1 |
+| My leave starts 3 weeks before the birth | Phase 1 (money period), Phase 2 (timeline) |
+| Timeline first, income tables later; tap a period for weeks and start/stop | Phase 2, Phase 3, Phase 5 |
+| Show "plan 1 gives 100 % of pay, plan 2 gives 80 % but more time" | Phase 1 (figure), Phase 4 (chips) |
+| "Mest tid sammen" reads as length | Phase 4 |
+| Too numbers heavy | Phase 3, Phase 5 |
+| Too little flexibility | Phase 2, Phase 3, Phase 4 |
+
+### Assumptions (made by the agent, confirmed by the user on 2026-12-26)
+
+1. Default values on first visit: birth, two parents (mother and father), both employees,
+   due date the first day of the month six months ahead, a placeholder salary for each parent
+   (a round figure, labelled as an example, not taken from rule data), 25 holiday days,
+   coverage "compare both". A banner says the figures are examples until the due date and
+   each income have been set. Saving and sharing are offered only after that.
+2. Navigation tabs become: Planlegger, Detaljer, Mine planer, Regler.
+3. If no plan can use all the leave by the use-by date (for example 80 % coverage with an
+   early barnehage start), the planner says so, shows the earliest date that works and offers
+   to change the date or the coverage. It never silently drops leave.
+4. Saved scenarios and share links from 1.0 keep opening (format version 1 is still read).
+5. Text fixes ship in all four languages, with Bokmål wording as given in Phase 1.
+6. `plans/vugge.md` stays as the record of 1.0; this file is the plan for 2.0.
+
+## Target design
+
+```
+#/planner (default route)
+┌ parameter panel ──────┐ ┌ planner ────────────────────────────────────────────┐
+│ Barnet                │ │ chips: [Høyest inntekt] [Balansert] [Lengst] [...]  │
+│  termin, født, antall │ │        [Min plan 1] [+]   flere alternativer ──o──  │
+│  brukt innen, barneh. │ │ headline: 92 % av lønnen · 54 uker hjemme ·         │
+│ Mor / Far / Medmor    │ │           6 uker samtidig · ferdig 14. aug. 2028    │
+│  jobb, inntekt, ferie │ │ timeline (editable): mor ▇▇▇▇▇▇▇▇▇  far ▇▇▇▇        │
+│ Ønsker                │ │   tap a period -> weeks, start/stop, type, jobb %   │
+│  dekning, deling,     │ │ [+ periode] [Angre] [Detaljer]                       │
+│  deltid, ulønnet      │ │ rule notes for this plan (only when something is    │
+│ Flere valg (collapsed)│ │ wrong or needs an agreement)                         │
+└───────────────────────┘ └──────────────────────────────────────────────────────┘
+phone: timeline full width; "Tilpass" opens the panel as a bottom sheet.
+#/details/<plan>   every table, chart, pot, reconciliation, rule lines, to-do list
+#/mine             own and saved plans: compare, export, share, delete
+#/rules, #/privacy unchanged
+```
+
+New and changed modules (names are binding so later phases can rely on them):
+
+| Path | Role |
+|---|---|
+| `js/engine/no/edit.js` | Pure plan-editing functions (no DOM), exposed on the pack |
+| `js/app/period.js` | Leave-period figures: period dates, share of normal pay, end date |
+| `js/app/views/planner.js` | The planner view |
+| `js/app/views/details.js` | The Details view (from today's `plan.js` and parts of `results.js`) |
+| `js/app/components/panel.js` | The parameter panel and its bottom-sheet form |
+| `js/app/components/timeline.js` | Rewritten as the editor |
+| `js/app/components/period-sheet.js` | The sheet shown when a period is tapped |
+| `js/app/plans.js` | Own plans: storage, naming, migration of `state.edits` |
+| `css/planner.css` | Planner layout; `css/game.css` shrinks to what the pot needs |
+
+## Phase 1: Use-by date, leave-period figures and text fixes
+Status: Complete
+
+Ships inside today's interface, so testers get the answers to four feedback items at once and
+later phases build on the engine work.
+
+- [x] Engine: add the option `useBy` to `optimize(ctx, options)` in `js/engine/no/optimize.js`: `'kindergarten'` (resolved with `expectedKindergartenStart(ctx)`, or the household's `barnehageStart` month when given), `'limit'` (today's behaviour) or an ISO date. Reject in `meetsWishes` any plan with a segment ending on or after the resolved date. Return the resolved date as `result.useBy = { mode, date }`.
+- [x] Engine: when no plan fits, return `plans: []` and `result.useBy.earliest`: the day after the earliest last-leave-day among the plans rejected only for the date (the first use-by date that gives a plan).
+- [x] Engine: validate the option in the worker path (`js/app/optimizer.worker.js` and the pack): unknown mode or malformed date throws `RangeError`, like `partnerSharedWeeks`.
+- [x] Engine: confirm `incomeBetween(plan, ctx, from, until)` in `js/engine/no/income-dates.js` is correct for a `from` before the arrival date (the three weeks before birth); fix and test it if not.
+- [x] Model (`js/app/model.js`): add answers `useBy: 'kindergarten'` and `useByDate: ''` to `defaultAnswers`, pass them through `optionsFor`, and add a step `useBy` after `barnehage` with choices kindergarten / own date / no limit (date field when own date; valid when it is after the arrival date and not after the 3-year limit).
+- [x] Scenario format: add the two answers to `data/schema/scenario.schema.json` as optional, so version 1 files without them still validate; regenerate `js/generated/scenario-schema.js`; add fixtures under `tests/fixtures/scenarios/valid/`.
+- [x] `js/app/period.js`: `leavePeriod(plans, ctx, useBy)` returns `{ from, to }` with `from` = the earliest segment start among the plans (never later than the arrival date) and `to` = the use-by date, or for `'limit'` the day after the latest segment end among the plans. `periodFigures(plan, ctx, period)` returns `{ net, gross, workingNet, workingGross, shareOfNormalNet, shareOfNormalGross, lastLeaveDay }` from `incomeBetween` for the plan and for the empty plan.
+- [x] Plans page and plan page: replace the yearly-average headline (`plan.beforeTaxYear` / `plan.afterTaxYear` in `planMoney` and the `figures` card) with "X % av vanlig inntekt etter skatt" for the leave period, with the period dates beneath ("fra 5. mars 2027 til 16. aug. 2028"). The year-by-year table stays where it is.
+- [x] Remove the sentence about "januar {from} til desember {to}" from the headline area (`plan.totalExplained`); keep an equivalent note only beside the year-by-year table.
+- [x] Show the `useByTooEarly` case on the plans page: the reason, the earliest date that works, and two buttons (use that date; go to the coverage question).
+- [x] Text, all four languages. Bokmål: `field.employee.hint` → "Fast lønn før skatt. Ta ikke med overtid."; `step.carePaid.title` → "Betaler arbeidsgiveren lønn i de to ukene {role} har fri etter fødselen?" and `step.carePaid.help` → "{role} har rett til to uker fri i forbindelse med fødselen (omsorgspermisjon). Loven gir ikke rett til lønn, men mange avtaler gjør det."; `step.partTime.help` → "Deltid gjelder de periodene dere velger, ikke hele permisjonen. Eksempel: 50 % jobb i 10 uker bruker 5 uker foreldrepenger, så permisjonen varer 5 uker lenger. Det krever skriftlig avtale med arbeidsgiveren. Hvis dere svarer ja, foreslår Vugge også planer med deltid."; new `step.useBy.*` and `opt.useBy.*` texts.
+- [x] Check the care-leave wording against `permisjon.careLeaveWeeks` in `data/rules/no/permisjon.json` (source: "I forbindelse med fødselen har faren rett til to ukers permisjon"). The app text must not claim more than the source: "i forbindelse med fødselen", with "etter fødselen" only as the usual case.
+- [x] Tests: `tests/engine/useby.test.mjs` (each mode, the rejection, the warning, the invalid option), `tests/app/period.test.mjs` (share of normal pay is 1.0 for the empty plan; period starts 21 days before the due date for a birth with an entitled mother), an e2e test in `tests/e2e/app.spec.mjs` "the leave is used by barnehage start unless another date is chosen", and updates to the e2e tests that read the old headline.
+- [x] `npm run bench` still under 500 ms for the slowest sample household.
+
+### Verification Plan
+- `npm run build:modules -- --check && npm run validate:data && npm run check:sources && npm run check:i18n` exits 0.
+- `npm run test:coverage` exits 0 (engine coverage thresholds 90 % lines, 80 % branches still met), including `useby.test.mjs` and `period.test.mjs`.
+- `npm run bench` exits 0.
+- `npm run test:e2e` exits 0 on chromium, firefox and webkit.
+- `node -e "const nb=require('./data/i18n/nb.json'); if(/januar \{from\}/.test(nb['plan.beforeTaxYear']||'')) process.exit(1)"` exits 0, and `grep -c "uten overtid du ikke regner med" data/i18n/nb.json` prints `0`.
+
+### Phase Summary
+Done 2026-12-26, committed locally on `main`, not pushed (waiting for the user's local check).
+
+- Engine: `optimize(ctx, { useBy })` in `js/engine/no/optimize.js`; `resolveUseBy(ctx, option)` is exported. The result carries `useBy: { mode, date, earliest? }`. A plan is rejected when its last segment ends on or after the date. `earliest` is on `result.useBy`, not in `warnings` (the warnings list is rendered through `warning.<code>` texts and source links, which did not fit).
+- With a use-by date the optimizer also tries plans without holiday next to the leave and without public-holiday pauses (as it already did for a return-to-work date), because the shorter plan may be the only one that fits. Example: due 20 Aug 2027 with barnehage start 1 Aug 2028 gives one plan at 100 %; the 80 % plans do not fit.
+- `incomeBetween` was already correct for a start before the birth; `tests/app/period.test.mjs` checks that the months add up to the total.
+- `js/app/period.js`: `leavePeriod(plans, ctx, useBy)` returns `{ from, until, to }` (`until` exclusive) and `periodFigures(plan, ctx, period)`. `js/app/views/shared.js` adds `periodFor(data, extraPlans)`, `shareHeadline`, `periodText`, `percentOf`, `openQuestion(stepId)`.
+- Answers: `useBy` (`kindergarten` | `date` | `limit`, default `kindergarten`) and `useByDate`. Answers saved before the question existed (no `useBy` field: saved scenarios, files and share links from 1.0) are computed with `limit`, so their plans and figures do not change. The live state on a device gets the new default.
+- Plans page: headline is the share of normal net income in the leave period, with the kroner and the period dates under it; each plan card shows the share and the last day of leave; the use-by date is stated with a button to the question. When no plan fits: the reason, and buttons for the earliest date, no limit, and the coverage question.
+- Plan page: same headline; `plan.totalExplained` now sits beside the year-by-year table.
+- Texts changed as listed; the care-leave text says "i forbindelse med fødselen" (as the source does) and that most take the weeks straight after the birth.
+- Share links are 16 characters longer (two new answers), which moved the QR code up a size. The QR e2e test now draws the code at exactly 4 px per module for the reading; it used to rely on the on-screen size.
+- Privacy allowlist: `js/app/views/shared.js` may set `location.hash` to a literal route (for `openQuestion`).
+
+Verification (2026-12-26, Windows): `build:modules -- --check`, `validate:data` (22 files), `check:sources`, `check:i18n` (971 keys) all pass; `npm run test:coverage` 319 pass, 0 fail, lines 93.4 %, branches 89.7 %; `npm run bench` slowest median 258 ms; `npm run test:e2e` 104 passed (mobile, desktop, firefox, webkit); `grep -c "uten overtid du ikke regner med" data/i18n/nb.json` prints 0.
+
+## Phase 2: The timeline as an editor
+Status: Not started
+
+Done on today's plan page (`#/plan/<n>`), which keeps working, so it can be published before
+the planner exists.
+
+- [ ] `js/engine/no/edit.js`, pure functions returning a new plan, each exposed on the pack in `js/engine/no/index.js`: `moveEdge(plan, i, edge, date, ctx)`, `setWorkPercent(plan, i, percent, ctx)` (sets `benefitPercent = 100 - percent` and moves the segment's end so that it uses the same number of benefit days), `splitSegment(plan, i, date, ctx)`, `removeSegment(plan, i)`, `insertSegment(plan, { parent, type, from, weeks }, ctx)` for `holiday`, `unpaidLeave` and `benefit` (with bucket), and `nearestValid(plan, lastValidPlan, ctx)` (walks the changed dates back toward the last valid plan one weekday at a time until `validatePlan` passes; bounded at 400 steps; returns the last valid plan if none passes).
+- [ ] Each edit takes `{ reflow: true }`: later periods of the same parent shift by the same number of weekdays, so lengthening one period does not overlap the next. Public-holiday pauses are rebuilt with `splitAtPublicHolidays`.
+- [ ] Rewrite `js/app/components/timeline.js`: handles always present (no `adjust` flag); the visible range is the leave period from Phase 1 plus two weeks each side; month ticks with the year on January; a marker for the birth or due date and one for the use-by date; the weeks before birth drawn as their own period with the label "3 uker før termin" and its start date.
+- [ ] Period labels on the blocks where there is room: type and weeks ("Mødrekvote · 15 uker"), with the full text in the accessible name as today.
+- [ ] `js/app/components/period-sheet.js`: tapping or pressing Enter on a period opens a sheet with who, what, weeks and weekdays, start and stop as date inputs, the quota it draws from and what is left of it, "Jobber X %" (0, 20, 40, 50, 60, 80 and an exact decimal), and buttons Del i to, Slett, and Rett opp when the period breaks a rule. The part-time explanation and example from Phase 1 are shown beside "Jobber X %".
+- [ ] "+ periode" button: choose who, what (ferie, ulønnet permisjon, foreldrepenger) and from/weeks; inserts with `insertSegment`.
+- [ ] Rule breaks: the offending period gets the class `tl-invalid`, an icon and text (not colour alone), the reason from `tCode('violation', ...)` with its source link under the timeline, and "Rett opp" calling `nearestValid`.
+- [ ] Undo: an "Angre" button and Ctrl/Cmd+Z step back through up to 20 edits of the plan in this visit.
+- [ ] Keyboard: arrow keys move a focused handle one weekday, PageUp/PageDown five, as today; Enter opens the sheet; Delete removes after a confirmation.
+- [ ] Remove the "Juster" button, the adjust-mode texts and the "Vis tidslinjen som tabell" disclosure's dependence on it; keep the table of periods as the accessible alternative.
+- [ ] Move the timeline card to the top of the plan page, above the figures (order: timeline, headline figures, then the rest).
+- [ ] Tests: `tests/engine/edit.test.mjs` (each function; `setWorkPercent` keeps the benefit days used; `nearestValid` returns a valid plan for the mother working in the first six weeks; property test that `removeSegment` after `insertSegment` gives the original plan), and e2e tests "a period shows its weeks, start and stop when tapped", "a period can be split, set to part-time and removed", "a change the rules do not allow is marked on the period and can be put right", replacing "manual adjustment re-checks the plan...".
+
+### Verification Plan
+- `npm run test:coverage` exits 0 with `edit.test.mjs` included and the engine thresholds met.
+- `npm run test:e2e` exits 0; the three new timeline tests pass on the `mobile` (360x740) and `desktop` projects.
+- `npm run check:i18n` exits 0; `grep -c "adjust.start" data/i18n/nb.json` prints `0`.
+- The accessibility tests in `tests/e2e/app.spec.mjs` ("no serious accessibility problems", both themes) pass with a period sheet open.
+
+### Phase Summary
+_(write when phase completes)_
+
+## Phase 3: The planner and the parameter panel
+Status: Not started
+
+Replaces the wizard (`#/start`) and the plans page (`#/plans`).
+
+- [ ] `js/app/model.js`: complete defaults for a first visit (assumption 1): a due date helper `defaultDueDate(today)`, placeholder incomes, and `state.touched` (a list of answer paths the user has set) in `js/app/store.js`. `isExample(state)` is true until `date` and every asked income path are touched.
+- [ ] `js/app/model.js`: export `groups(a)`: the same fields as `steps(a)`, grouped as Barnet, one group per parent, Ønsker and Flere valg (country, tax zone, months with income, activity, disability, self-employed year). `steps` and `isComplete` stay for validation and for the tests that use them.
+- [ ] `js/app/components/panel.js`: renders `groups(a)` with the existing controls (`choiceGroup` becomes a compact segmented or select control in the panel; `amountInput`, `dateInput`, `stepper` reused). Each field shows its help text behind an "i" button. Essentials are open; Flere valg is collapsed.
+- [ ] Move what `js/app/views/customize.js` sets into the Ønsker group, live: coverage (100 % / 80 % / compare), weeks of fellesperioden for the partner (a slider in whole weeks, with "la Vugge foreslå"), "Foreslå planer med deltid: nei / inntil X %" per parent, unpaid leave (none / after / during, weeks), return-to-work date, use-by date. Delete the Apply button and the with/without comparison table (the comparison moves to Mine planer in Phase 4).
+- [ ] Live recalculation: a change saves, then recomputes after 250 ms without further input; the current timeline stays visible with a "Beregner" status (`role="status"`) and is replaced when the result arrives; a result for older answers is discarded (use the `isCurrent` pattern from `main.js`).
+- [ ] An invalid or incomplete field (for example an empty income) is marked on the field with its reason; the planner keeps showing the last valid plan and says which field is holding the update back.
+- [ ] `js/app/views/planner.js` and `css/planner.css`: two columns from 900 px (panel 340 px, sticky), one column below with a "Tilpass" button that opens the panel in the existing `openSheet` dialog as a bottom sheet; focus moves into the sheet and back to the button on close.
+- [ ] The planner shows, in order: example banner (when `isExample`), plan chooser (for this phase: the existing labelled picks as buttons plus the existing slider; redesigned in Phase 4), headline figures (share of normal pay, weeks at home, weeks at home at the same time when two parents, last day of leave), the editable timeline from Phase 2, rule notes, and a link "Detaljer" to the existing plan page.
+- [ ] Headline figures are hidden, with the reason, while the shown plan breaks a rule.
+- [ ] Unsupported situations (two fathers, unavailable country) and `useByTooEarly` are shown in the planner's main area with the same texts and links as today.
+- [ ] Routing in `js/app/main.js`: `#/planner` is the default; `#/start` and `#/plans` redirect to it; `#/plan/<n>` keeps working until Phase 5. Tabs: Planlegger, Mine planer (today's `scenarios`), Regler. Update `TITLES`, the allowlist of literal hash routes in `tests/engine/privacy-static.test.mjs`, and `manifest.webmanifest` `start_url` if it names a route.
+- [ ] Remove `js/app/views/onboarding.js`, the trail and scene on the questions, `collectedPot` and `chapters` in `js/app/pot.js`, `js/app/components/avatar.js` if nothing else uses it, `session.celebrate`, and `state.step`, `state.reached`, `state.done` (ignored when read from an older saved state). "Start på nytt" moves to the bottom of the panel with the same confirmation.
+- [ ] Rewrite the e2e helpers in `tests/e2e/helpers.mjs` and `tests/e2e/screens.mjs` to fill the panel instead of stepping through the wizard, and rewrite the tests that depend on the wizard: "questions to plans" (one per sample household), "no free-text field...", "an amount field accepts digits only", "keyboard only", "the questions can be reset", "every language shows every view without a missing text", "answers saved under the old name are moved", and `privacy.spec.mjs` and `release.spec.mjs` sessions.
+- [ ] New e2e tests: "the planner opens with an example plan and says the figures are examples", "changing a parameter redraws the plan without a button", "on a phone the parameters open as a sheet and the plan updates behind it".
+
+### Verification Plan
+- `npm run build:modules -- --check && npm run check:i18n && npm run test:coverage && npm run test:e2e` exits 0.
+- `npm run serve`, then `node -e "fetch('http://localhost:4173/').then(r=>process.exit(r.status===200?0:1))"` exits 0, and the e2e test "the planner opens with an example plan..." passes on a profile with empty storage.
+- `ls js/app/views/onboarding.js` fails (file removed), and `grep -rn "views/onboarding" js/ sw.js` prints nothing.
+- `npx --yes @lhci/cli@0.15.1 autorun` passes the assertions in `lighthouserc.json` (update its URL list to `#/planner`).
+
+### Phase Summary
+_(write when phase completes)_
+
+## Phase 4: Suggested plans as chips, and Mine planer
+Status: Not started
+
+- [ ] Labels in all four languages. Bokmål: `label.mostPay` "Høyest inntekt", `label.bestBalance` "Balansert", `label.mostTime` "Lengst permisjon", `label.mostTogether` "Mest hjemme samtidig", `label.morePay` "Mer inntekt", `label.moreTime` "Lengre permisjon", `label.between` "Mellomting"; `compare.together` "Hjemme samtidig"; `plans.moreTime` "Lengst permisjon", `plans.morePay` "Høyest inntekt". Search every language file for the old "time together" wording, including `together.tradeoff` and `plans.sliderHelp`.
+- [ ] Chips in `planner.js`: one per pick, each with its name and one line built from the figures: "{share} % av lønnen · {weeks} uker" and, with two parents and at least one week at the same time, " · {n} uker samtidig". The chosen chip has `aria-pressed="true"`.
+- [ ] "Flere alternativer": the existing slider over `result.frontier`, collapsed by default, with the named picks as tick marks; moving it loads that plan into the timeline.
+- [ ] `js/app/plans.js`: own plans. The first edit of a suggested plan creates "Min plan N" (up to 5; at the limit the user is asked which to replace). An own plan stores the answers key it was made for, the plan, the name number and the time. Migrate `state.edits` into own plans once, then stop writing `state.edits`.
+- [ ] When the parameters change so that an own plan no longer fits (other dates, other entitlement), keep it, mark it "laget for andre svar", and offer "Tilpass til de nye svarene" (re-validate; `nearestValid` against the closest suggested plan) or "Åpne med svarene den ble laget for".
+- [ ] Unify with saved scenarios: own plans and saved scenarios are one list on the tab "Mine planer" (`#/mine`, with `#/scenarios` redirecting). Storage stays `vugge.scenarios.v1` via `js/app/storage.js`; add what own plans need as optional fields; the scenario format gets `version: 2`, and version 1 files and links are still read (fixtures for both under `tests/fixtures/scenarios/valid/`).
+- [ ] Mine planer: each plan shows its name, the one-line meaning and a small read-only timeline; actions Åpne i planleggeren, Sammenlign (two at a time: timelines above each other and a short table: share of normal pay, weeks at home, weeks at the same time, last day of leave, coverage), Del, Last ned, Slett. The long kroner comparison moves to Details.
+- [ ] Tests: `tests/app/plans.test.mjs` (limit of 5, migration of `state.edits`, a plan made for other answers), updates to `tests/app/scenario.test.mjs` and `tests/engine/validate.property.test.mjs` for version 2, and e2e: "editing a suggested plan makes an own plan that survives a reload", "two own plans are compared", plus updates to `scenarios.spec.mjs` and the release test "...most-time-together plan, saved and reopened".
+
+### Verification Plan
+- `npm run validate:data && npm run check:i18n && npm run test:coverage && npm run test:e2e` exits 0.
+- `grep -c "Mest tid sammen" data/i18n/nb.json` prints `0`.
+- The e2e test "a share link opened in another browser shows the same plan" passes for a version 2 link, and a version 1 fixture link opens with identical figures (assert in `scenarios.spec.mjs`).
+
+### Phase Summary
+_(write when phase completes)_
+
+## Phase 5: Details view
+Status: Not started
+
+- [ ] `js/app/views/details.js` at `#/details/<plan>` (a suggested plan's index or an own plan's id), replacing `js/app/views/plan.js`; `#/plan/<n>` redirects. Tab "Detaljer" opens the plan currently in the planner.
+- [ ] Sections, each a closed `<details>` except the first: (1) Inntekt i perioden: share of normal pay with the kroner behind it, by source and by month, for leave start to use-by date (the existing "until kindergarten" tables, re-based on the leave period); (2) Inntekt per år with the whole-years note; (3) Inntekt med datoer; (4) Månedsgraf; (5) Dagkrukka with the extra-days list; (6) Avstemming (reconciliation); (7) Dette har dere rett til (entitlement table, window bars, deadline, ordinary salary), moved from `results.js`; (8) Andre ytelser; (9) Hver linje med regel; (10) Dette må dere søke om eller avtale.
+- [ ] The barnehage start date field on the old plan page is removed; the date now comes from the panel (barnehage month and use-by date). Remove `state.kindergarten` and migrate a stored value into `useBy: date` once.
+- [ ] Delete `js/app/views/results.js`, `js/app/views/plan.js` and `js/app/views/customize.js` once nothing imports them; move what is still shared into `js/app/views/shared.js`.
+- [ ] The planner's rule notes show only what needs action for the shown plan (agreements with the employer, applications, warnings); the full lists are in Details.
+- [ ] Rewrite the e2e tests that read these sections at their new address: "a plan shows a source link on every line...", "the entitlement is shown in weeks...", "salary and plan totals...", "the income from birth to kindergarten...", "reconciliation...", "other benefits...", "extra days are drawn apart...".
+- [ ] Copy-to-spreadsheet (`copyable`, `numberTable`) still works on every table in Details.
+
+### Verification Plan
+- `npm run check:i18n && npm run test:coverage && npm run test:e2e` exits 0.
+- `grep -rn "views/results\|views/plan.js\|views/customize" js/ sw.js` prints nothing, and `npm run build:modules -- --check` exits 0 (precache list matches the files).
+- An e2e assertion that the planner view (`[data-view="planner"]`) contains no `<table>` outside a closed disclosure.
+
+### Phase Summary
+_(write when phase completes)_
+
+## Phase 6: Hardening and 2.0 release
+Status: Not started
+
+- [ ] Remove unused texts from all four language files (extend `scripts/check-i18n.mjs` to fail on keys no source file references, if it does not already) and unused rules from `css/game.css` and `css/components.css`.
+- [ ] Accessibility: axe tests for the planner, the open parameter sheet, the open period sheet, Details and Mine planer in both themes; every timeline action reachable by keyboard; focus order panel → chips → headline → timeline; touch targets at least 44 px on the handles.
+- [ ] Reduced motion: no animated plan transitions under `prefers-reduced-motion`.
+- [ ] Performance: `npm run bench` under 500 ms; a parameter change to a redrawn timeline under 1 s on the `mobile` Playwright project (measure in an e2e test with `performance.now()`).
+- [ ] Privacy: `privacy.spec.mjs` runs a whole session through the planner (parameters, editing a period, own plan, share, Details, four languages, both themes, offline reload); the README table of what is stored is updated (`state.touched`, own plans; `state.kindergarten`, `step`, `reached`, `done` removed).
+- [ ] README: rewrite "What a plan shows" for the planner, and the paths table.
+- [ ] `package.json` version `2.0.0`; service-worker cache name follows the version as today.
+- [ ] Ask the user to run the planner past the same testers; record their response in the Final Recap.
+
+### Verification Plan
+- Every CI step locally, in CI order: `npm run build:modules -- --check`, `npm run validate:data`, `npm run check:sources`, `npm run check:i18n`, `npm run test:coverage`, `npm run bench`, `npm run test:e2e`, `npx --yes @lhci/cli@0.15.1 autorun`: all exit 0.
+- After the push: `gh run list --branch main --limit 1 --json conclusion -q ".[0].conclusion"` prints `success`, and a fresh browser context on https://vugge.fibr0.com/ lands on `#/planner` (the smoke test run against the live URL with `BASE_URL` set).
+
+### Phase Summary
+_(write when phase completes)_
+
+## Release
+
+Decided by the user: phase by phase to `main`, with a local check by the user before every push.
+For each phase:
+
+1. Run its Verification Plan and record the result in the Phase Summary.
+2. Commit locally. Do not push.
+3. Start the site with `npm run serve` (http://localhost:4173/) and tell the user what changed
+   and what to try. Leave it running while they check.
+4. Fix what the user reports, re-run the affected checks, and commit again.
+5. Push to `main` only after the user says go, then confirm that the CI and Pages runs for that
+   commit succeed before starting the next phase. To roll back, revert in a new commit;
+do not rewrite `main`.
+
+## Final Recap
+_(write when all phases complete: summary of the entire piece of work)_
+
+## Deployment Plan
+_(write when all phases complete: step-by-step deployment instructions)_

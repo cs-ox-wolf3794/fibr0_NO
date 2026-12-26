@@ -213,6 +213,16 @@ export default {
         "equalSharing": {
           "type": "boolean"
         },
+        "useBy": {
+          "enum": [
+            "kindergarten",
+            "date",
+            "limit"
+          ]
+        },
+        "useByDate": {
+          "$ref": "#/$defs/dateOrEmpty"
+        },
         "sharedMode": {
           "enum": [
             "auto",

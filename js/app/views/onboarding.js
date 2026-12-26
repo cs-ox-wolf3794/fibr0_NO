@@ -20,6 +20,7 @@ const PICTURES = {
   'work.dagpenger': 'search', 'work.aap': 'lifebuoy', 'work.none': 'home', 'returnMode.none': 'cross', 'returnMode.date': 'calendar',
   'barnehageMode.unknown': 'question', 'barnehageMode.month': 'calendar', 'taxZone.standard': 'home', 'taxZone.finnmarkAndNordTroms': 'snow',
   'rate.both': 'scales', 'rate.full': 'coins', 'rate.reduced': 'clock', 'partTime.0': 'home', 'equalSharing.false': 'plans', 'equalSharing.true': 'scales',
+  'useBy.kindergarten': 'baby', 'useBy.date': 'calendar', 'useBy.limit': 'clock',
   'activity.100': 'briefcase', 'activity.50': 'clock', 'activity.0': 'home',
 };
 function picture(key, value) {

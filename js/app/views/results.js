@@ -1,14 +1,16 @@
 // The plans: a slider between pay and time, the suggested plans, and a comparison of two.
 import { h } from '../dom.js';
 import { t, tCode, sentence } from '../i18n.js';
-import { kr, num, signedKr, num1, weeks, date, currencySymbol } from '../format.js';
+import { kr, num, signedKr, num1, weeks, date } from '../format.js';
 import { state, save, session } from '../store.js';
 import { packOf } from '../engine.js';
-import { button, linkButton, amount, notice, sourceLinks, openSheet } from '../components/controls.js';
-import { currentComputation, ruleLabeller, notNavNotice, needsAnswers, ownerLabel, parentDaysAtHome, ordinarySalary, monthsIn, netDifference, yearlyMoney, windowWeeks, yearsCovering, payOver, moneyTable, incomeUntilKindergarten, kindergartenStart } from './shared.js';
+import { button, linkButton, notice, sourceLinks, openSheet } from '../components/controls.js';
+import { periodFor, periodFigures, percentOf, shareHeadline, periodText, openQuestion, currentComputation, ruleLabeller, notNavNotice, needsAnswers, ownerLabel, parentDaysAtHome, ordinarySalary, monthsIn, netDifference, yearlyMoney, windowWeeks, yearsCovering, payOver, moneyTable, incomeUntilKindergarten, kindergartenStart } from './shared.js';
 
 // The pay of a plan over the years that are shown; set when the plans are drawn.
 let payOf = (c) => c.pay;
+// The figures of a plan in the leave period; set when the plans are drawn.
+let periodOf = () => null;
 import { optionsFor } from '../model.js';
 import { customizeCard } from './customize.js';
 import { copyable } from '../components/data-table.js';
@@ -20,13 +22,13 @@ import { saveShareCard } from './share.js';
 // The money of a plan: the yearly average, large on the plan at the top, and the rest as a table.
 function planMoney(c, ctx, title, large = false) {
   const pay = payOf(c);
-  const year = yearlyMoney(pay, ctx);
+  const figures = periodOf(c);
   return [
-    large && h('div', { class: 'money-pair' },
-      h('div', { class: 'stat' }, h('span', { class: 'label' }, t('plan.beforeTaxYear')), amount(num(year.gross), currencySymbol(), 'hero')),
-      h('div', { class: 'stat' }, h('span', { class: 'label' }, t('plan.afterTaxYear')), amount(num(year.net), currencySymbol(), 'hero'))),
+    ...(large ? shareHeadline(figures) : []),
     h('div', { class: 'stats' },
+      !large && h('div', { class: 'stat', dataset: { share: '' } }, h('span', { class: 'label' }, t('period.shareShort')), h('strong', {}, `${percentOf(figures.shareOfNormalNet)} %`)),
       h('div', { class: 'stat' }, h('span', { class: 'label' }, t('plan.timeAtHome')), h('strong', {}, weeks(c.time))),
+      figures.lastLeaveDay && h('div', { class: 'stat', dataset: { last: '' } }, h('span', { class: 'label' }, t('period.lastDay')), h('strong', {}, date(figures.lastLeaveDay))),
       twoAtHome(ctx) && h('div', { class: 'stat', dataset: { together: '' } }, h('span', { class: 'label' }, t('compare.together')), h('strong', {}, weeks(c.daysOff.daysWithBothHome ?? 0)))),
     moneyTable(c.plan, pay, ctx, t('money.caption', { plan: title })),
   ].filter(Boolean);
@@ -37,6 +39,8 @@ const twoAtHome = (ctx) => Boolean(ctx.people.mother && ctx.people.partner);
 function compareTable(a, b, ctx) {
   const roleOf = (parent) => t(`role.${ctx.people[parent].role}`);
   const rows = [
+    [t('period.share'), (c) => `${percentOf(periodOf(c).shareOfNormalNet)} %`],
+    [t('period.lastDay'), (c) => (periodOf(c).lastLeaveDay ? date(periodOf(c).lastLeaveDay) : '–')],
     [t('plan.beforeTaxYear'), (c) => kr(yearlyMoney(payOf(c), ctx).gross)],
     [t('plan.afterTaxYear'), (c) => kr(yearlyMoney(payOf(c), ctx).net)],
     [t('plan.netPerMonth'), (c) => kr(payOf(c).estimatedNet / monthsIn(payOf(c)))],
@@ -152,14 +156,30 @@ export async function renderResults(root, isCurrent) {
   });
   if (!isCurrent()) return;
   if (result.plans.length === 0) {
-    root.replaceChildren(heading, custom.active ? null : notice('critical', h('p', {}, t('plans.none'))), custom.el, situation, other, notNavNotice());
+    // The use-by date is the only thing in the way: say which date works, and offer it.
+    const { date: wanted, earliest } = result.useBy ?? {};
+    const setUseBy = async (change) => {
+      Object.assign(state.answers, change);
+      save();
+      root.dataset.ready = 'false';
+      await renderResults(root, isCurrent);
+      if (isCurrent()) root.dataset.ready = 'true';
+    };
+    const tooEarly = earliest && notice('critical',
+      h('p', { id: 'use-by-too-early' }, t('useBy.tooEarly', { date: date(wanted), earliest: date(earliest) })),
+      h('div', { class: 'row' },
+        button(t('useBy.useEarliest', { earliest: date(earliest) }), { variant: 'primary small', id: 'use-earliest', onClick: () => setUseBy({ useBy: 'date', useByDate: earliest }) }),
+        button(t('useBy.noLimit'), { variant: 'small', id: 'use-no-limit', onClick: () => setUseBy({ useBy: 'limit' }) }),
+        button(t('useBy.toRate'), { variant: 'quiet small', onClick: () => openQuestion('rate') })));
+    root.replaceChildren(heading, tooEarly || (custom.active ? null : notice('critical', h('p', {}, t('plans.none')))), custom.el, situation, other, notNavNotice());
     return;
   }
 
   const { frontier, plans } = result;
   const years = yearsCovering(plans.map((c) => c.plan), ctx);
   payOf = (c) => payOver(c.plan, ctx, years);
-  const totalText = t('plan.totalExplained', { months: (years.toYear - years.fromYear + 1) * 12, from: years.fromYear, to: years.toYear });
+  const period = periodFor(data);
+  periodOf = (c) => periodFigures(c.plan, ctx, period);
   const indexOf = (c) => plans.findIndex((f) => JSON.stringify(f.recipe) === JSON.stringify(c.recipe));
   const pickLabel = (index) => {
     const pick = result.picks.find((p) => indexOf(p) === index);
@@ -196,7 +216,9 @@ export async function renderResults(root, isCurrent) {
       range,
       h('div', { class: 'slider-ends', 'aria-hidden': 'true' }, h('span', {}, t('plans.moreTime')), h('span', {}, t('plans.morePay'))),
       h('p', { id: 'weight-help', class: 'small muted' }, t('plans.sliderHelp', { count: frontier.length }))),
-    h('p', { class: 'small muted', id: 'total-explained' }, totalText),
+    h('p', { class: 'small muted', id: 'period-explained' }, periodText(period, result.useBy)),
+    result.useBy?.date && h('p', { class: 'small', id: 'use-by-shown' }, t('useBy.shown', { date: date(result.useBy.date) }), ' ',
+      button(t('useBy.change'), { variant: 'quiet small', onClick: () => openQuestion('useBy') })),
     h('div', { 'aria-live': 'polite' }, top),
     details);
 

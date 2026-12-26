@@ -9,8 +9,7 @@ import { timeline, timelineLegend } from '../components/timeline.js';
 import { numberTable } from '../components/data-table.js';
 import { state, save } from '../store.js';
 import { incomeChart } from '../components/chart.js';
-import { currentComputation, ruleLabeller, notNavNotice, needsAnswers, daysAtHome, parentDaysAtHome, ownerLabel, incomeByYear, monthsIn, yearlyMoney, yearsCovering, payOver, datesOver, moneyTable, kindergartenStart, canStartOn, incomeUntilKindergarten } from './shared.js';
-import { amount } from '../components/controls.js';
+import { periodFor, periodFigures, shareHeadline, periodText, currentComputation, ruleLabeller, notNavNotice, needsAnswers, daysAtHome, parentDaysAtHome, ownerLabel, incomeByYear, monthsIn, yearlyMoney, yearsCovering, payOver, datesOver, moneyTable, kindergartenStart, canStartOn, incomeUntilKindergarten } from './shared.js';
 import { planPot } from '../pot.js';
 import { createScene, potDetails } from '../components/pot.js';
 import { saveShareCard } from './share.js';
@@ -173,21 +172,22 @@ export async function renderPlan(root, isCurrent, index) {
     let figures;
     if (check.ok) {
       const time = daysAtHome(off);
-      const year = yearlyMoney(pay, ctx);
+      const period = periodFor(data, [plan]);
+      const inPeriod = periodFigures(plan, ctx, period);
       const years = incomeByYear(pay, ctx);
       const total = (key) => years.reduce((n, y) => n + y[key], 0);
       figures = h('section', { class: 'card hero', id: 'figures', 'aria-label': t('plan.figures') },
         h('div', { class: 'row' }, h('span', { class: 'chip' }, t(pick ? `label.${pick.label}` : 'label.between')), edited && h('span', { class: 'chip' }, t('adjust.edited'))),
-        h('p', { class: 'small muted' }, t('plan.totalExplained', { months: monthsIn(pay), from: pay.years.fromYear, to: pay.years.toYear })),
-        h('div', { class: 'money-pair' },
-          h('div', { class: 'stat' }, h('span', { class: 'label' }, t('plan.beforeTaxYear')), amount(num(year.gross), currencySymbol(), 'hero')),
-          h('div', { class: 'stat' }, h('span', { class: 'label' }, t('plan.afterTaxYear')), amount(num(year.net), currencySymbol(), 'hero'))),
+        ...shareHeadline(inPeriod),
+        h('p', { class: 'small muted', id: 'period-explained' }, periodText(period, result.useBy)),
         h('div', { class: 'stats' },
           h('div', { class: 'stat' }, h('span', { class: 'label' }, t('plan.timeAtHome')), h('strong', {}, weeks(time))),
           stat(t('plan.daysAtHome'), num1(time), t('unit.days')),
-          ctx.people.mother && ctx.people.partner && h('div', { class: 'stat', id: 'plan-together' }, h('span', { class: 'label' }, t('compare.together')), h('strong', {}, weeks(off.daysWithBothHome ?? 0)))),
+          ctx.people.mother && ctx.people.partner && h('div', { class: 'stat', id: 'plan-together' }, h('span', { class: 'label' }, t('compare.together')), h('strong', {}, weeks(off.daysWithBothHome ?? 0))),
+          inPeriod.lastLeaveDay && h('div', { class: 'stat', id: 'plan-last-day' }, h('span', { class: 'label' }, t('period.lastDay')), h('strong', {}, date(inPeriod.lastLeaveDay)))),
         h('div', { id: 'figures-money' }, figuresMoney(plan)),
         h('h3', {}, t('years.title')),
+        h('p', { class: 'small muted', id: 'total-explained' }, t('plan.totalExplained', { months: monthsIn(pay), from: pay.years.fromYear, to: pay.years.toYear })),
         table('income-years', t('years.title'),
           [t('recon.col.year'), t('plan.beforeTax'), t('plan.afterTax'), t('years.workingNet'), t('years.difference')],
           [...years.map((y) => [String(y.year), kr(y.gross), kr(y.net), kr(y.workingNet), signedKr(Math.round(y.net - y.workingNet))]),

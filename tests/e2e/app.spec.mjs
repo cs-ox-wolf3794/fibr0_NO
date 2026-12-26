@@ -362,37 +362,43 @@ test('salary and plan totals are shown before and after tax, with income year by
   await expect(salary).toHaveCount(2);
   await expect(salary.first().locator('td').first()).toHaveText(/^600\s000\skr$/);
   await expect(salary.first().locator('td').nth(1)).toHaveText(/^4\d\d\s\d{3}\skr$/);
-  await expect(page.locator('#total-explained')).toContainText('fra januar 2027 til desember 2029 (36 måneder)');
-  await expect(page.locator('#top-plan .money-pair .label')).toHaveText(['Før skatt per år', 'Etter skatt per år (anslag)']);
+  // The headline is the income in the leave period as a share of ordinary work, with the dates.
+  await expect(page.locator('#period-explained')).toHaveText(/Perioden er fra 17\.\sfeb\.\s2027, da permisjonen starter, til 31\.\sjuli\s2028/);
+  await expect(page.locator('#top-plan .money-pair .label')).toHaveText(['Av vanlig inntekt etter skatt (anslag)']);
+  const share = Number((await page.locator('#top-plan .money-pair .amount').innerText()).replace(/[^\d]/g, ''));
+  expect(share).toBeGreaterThan(70);
+  expect(share).toBeLessThanOrEqual(100);
+  await expect(page.locator('#top-plan [data-share="kroner"]')).toHaveText(/kr etter skatt i perioden, mot .*kr med vanlig jobb/);
+  await expect(page.locator('#use-by-shown')).toHaveText(/før 1\.\saug\.\s2028/);
   // Every tile shows what the two incomes of 600 000 come to without leave.
   const working = page.locator('#top-plan .figures tr, .plan-card .figures tr', { hasText: 'Uten permisjon, per år' });
   expect(await working.count()).toBeGreaterThan(1);
-  for (const line of await working.all()) await expect(line).toContainText(/1\.\sjan\.\s2027\s–\s31\.\sdes\.\s2029\s*1\s200\s000/);
+  for (const line of await working.all()) await expect(line).toContainText(/1\.\sjan\.\s2027\s–\s31\.\sdes\.\s2028\s*1\s200\s000/);
 
   await page.locator('#top-plan a.btn').click();
   await ready(page, 'plan');
   const rows = page.locator('#income-years tbody tr');
-  await expect(rows).toHaveCount(4);
+  await expect(rows).toHaveCount(3);
+  await expect(page.locator('#total-explained')).toContainText('fra januar 2027 til desember 2028 (24 måneder)');
+  await expect(page.locator('#figures .money-pair .label')).toHaveText(['Av vanlig inntekt etter skatt (anslag)']);
   await expect(page.locator('#income-years thead th')).toHaveText(['År', 'Før skatt', 'Etter skatt (anslag)', 'Full jobb, etter skatt', 'Forskjell']);
-  // The yearly figures add up to the total, and the figures at the top are their average.
+  // The yearly figures add up to the total.
   const digits = (text) => Number(text.replace(/[^\d]/g, ''));
   const cells = await rows.evaluateAll((trs) => trs.map((tr) => [...tr.querySelectorAll('td')].map((td) => td.textContent)));
-  const heroes = await page.locator('#figures .money-pair .amount').allInnerTexts();
   for (const column of [0, 1]) {
-    const sum = cells.slice(0, 3).reduce((n, row) => n + digits(row[column]), 0);
-    expect(Math.abs(sum - digits(cells[3][column]))).toBeLessThanOrEqual(3);
-    expect(Math.abs(digits(heroes[column]) * 3 - digits(cells[3][column]))).toBeLessThanOrEqual(3);
+    const sum = cells.slice(0, 2).reduce((n, row) => n + digits(row[column]), 0);
+    expect(Math.abs(sum - digits(cells[2][column]))).toBeLessThanOrEqual(3);
   }
   // The dated rows are grouped by year and end up at the same yearly amounts.
   const dated = page.locator('#dated-income tbody');
-  await expect(dated).toHaveCount(3);
-  for (const n of [0, 1, 2]) {
+  await expect(dated).toHaveCount(2);
+  for (const n of [0, 1]) {
     expect(Math.abs(digits(await dated.nth(n).locator('tr.total td').last().innerText()) - digits(cells[n][0]))).toBeLessThanOrEqual(15);
   }
   await expect(dated.first().locator('tr').first()).toContainText('1. jan. 2027');
   // The difference in the tile is the one the table ends with.
   const difference = page.locator('#figures-money tr', { hasText: 'Forskjell fra full jobb' });
-  await expect(difference).toContainText(cells[3][3].replace(/\s*kr$/, ''));
+  await expect(difference).toContainText(cells[2][3].replace(/\s*kr$/, ''));
   await noMissingText(page);
   expect(await page.evaluate(() => document.scrollingElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
@@ -676,4 +682,59 @@ test('choices no plan can meet are explained, and can be changed on the spot', a
   await page.locator('#custom-p1-percent').fill('80');
   await page.keyboard.press('Enter');
   await expect(page.locator('#custom-comparison')).toBeVisible();
+});
+
+test('the leave is used before barnehage starts unless another date is chosen', async ({ page }) => {
+  // Due 20 August 2027: the child has a right to a place from 1 August 2028, and little else fits.
+  await answerQuestions(page, { date: '2027-08-20' });
+  await expect(page.locator('#use-by-shown')).toHaveText(/før 1\.\saug\.\s2028/);
+  const lastDays = await page.locator('.plan-card [data-last] strong').allInnerTexts();
+  expect(lastDays.length).toBeGreaterThan(0);
+  for (const day of lastDays) expect(day).toMatch(/2028$/);
+
+  // A date no plan can meet: the app says which date works and offers it.
+  await page.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem('vugge.state.v1'));
+    Object.assign(saved.answers, { useBy: 'date', useByDate: '2027-12-01' });
+    localStorage.setItem('vugge.state.v1', JSON.stringify(saved));
+  });
+  await page.reload();
+  await ready(page, 'plans');
+  await expect(page.locator('#use-by-too-early')).toHaveText(/Ingen plan rekker å bruke all permisjonen før 1\.\sdes\.\s2027/);
+  await page.locator('#use-earliest').click();
+  await expect(page.locator('.plan-card').first()).toBeVisible();
+  await expect(page.locator('#use-by-too-early')).toHaveCount(0);
+
+  // With no limit of one's own, longer plans come back.
+  await page.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem('vugge.state.v1'));
+    Object.assign(saved.answers, { useBy: 'limit', useByDate: '' });
+    localStorage.setItem('vugge.state.v1', JSON.stringify(saved));
+  });
+  await page.reload();
+  await ready(page, 'plans');
+  await expect(page.locator('#use-by-shown')).toHaveCount(0);
+  await expect(page.locator('#period-explained')).toHaveText(/da den lengste planen er slutt/);
+  await noMissingText(page);
+});
+
+test('the use-by question offers barnehage start, a date or no limit, with barnehage start chosen', async ({ page }) => {
+  await page.goto('/#/start');
+  for (let i = 0; i < 40; i += 1) {
+    const form = page.locator('form.step');
+    if ((await form.getAttribute('data-step')) === 'useBy') break;
+    for (const input of await form.locator('input[type="date"]').all()) if (!(await input.inputValue())) await input.fill('2027-03-10');
+    for (const input of await form.locator('input[inputmode="numeric"][type="text"]').all()) if (!(await input.inputValue())) await input.fill('600000');
+    await form.locator('button.primary').click();
+  }
+  const form = page.locator('form.step[data-step="useBy"]');
+  await expect(form.locator('h1')).toHaveText('Når skal all permisjonen være brukt?');
+  await expect(form.locator('label.choice')).toHaveCount(3);
+  await expect(form.locator('input[type="radio"]:checked + *, label.choice:has(input:checked)').first()).toContainText('Før barnehagestart');
+  // A date of one's own must be given before going on.
+  await form.locator('label.choice').nth(1).click();
+  await expect(page.locator('form.step button.primary')).toBeDisabled();
+  await page.locator('form.step input[type="date"]').fill('2028-06-01');
+  await expect(page.locator('form.step button.primary')).toBeEnabled();
+  await noMissingText(page);
 });
