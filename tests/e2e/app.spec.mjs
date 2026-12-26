@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { readFile } from 'node:fs/promises';
-import { answerQuestions, noMissingText, ready } from './helpers.mjs';
+import { answerQuestions, openPanel, noMissingText, ready } from './helpers.mjs';
 
 const HOUSEHOLDS = {
   'two parents, birth': {},
@@ -14,44 +14,35 @@ for (const [name, options] of Object.entries(HOUSEHOLDS)) {
     await answerQuestions(page, options);
     await expect(page.locator('#top-plan')).toBeVisible();
     expect(await page.locator('.plan-card').count()).toBeGreaterThanOrEqual(1);
-    await expect(page.locator('#situation-h')).toBeVisible();
+    await expect(page.locator('#entitled > summary')).toBeVisible();
+    // No table of figures on the planner unless a section is opened.
+    expect(await page.locator('#planner-main table').evaluateAll((tables) => tables.filter((table) => !table.closest('details:not([open])')).length)).toBe(0);
     await noMissingText(page);
     // Nothing wider than the screen.
     expect(await page.evaluate(() => document.scrollingElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
 }
 
-test('the questions have no free-text field and no field for identity or contact details', async ({ page }) => {
-  await page.goto('/#/start');
+test('the panel has no free-text field and no field for identity or contact details', async ({ page }) => {
+  // Choices that bring out every kind of field: a month, dates, weeks with decimals, business income.
+  await answerQuestions(page, { choose: { barnehage: 1, useBy: 1, 'p0.unpaid': 3, 'p0.return': 1, 'p1.work': 2 } });
+  const { panel } = await openPanel(page);
   const seen = new Set();
-  for (let i = 0; i < 60 && !page.url().includes('#/plans'); i += 1) {
-    const form = page.locator('form.step');
-    for (const input of await form.locator('input').all()) {
-      const type = await input.getAttribute('type');
-      const mode = await input.getAttribute('inputmode');
-      seen.add(type === 'text' ? `text:${mode}` : type);
-    }
-    expect(await form.locator('textarea, input[type="email"], input[type="tel"], input[type="password"]').count()).toBe(0);
-    for (const input of await form.locator('input[type="date"]').all()) if (!(await input.inputValue())) await input.fill('2027-03-10');
-    for (const input of await form.locator('input[type="text"]').all()) if (!(await input.inputValue())) await input.fill('600000');
-    await form.locator('button.primary').click();
+  for (const input of await panel.locator('input').all()) {
+    const type = await input.getAttribute('type');
+    const mode = await input.getAttribute('inputmode');
+    seen.add(type === 'text' ? `text:${mode}` : type);
   }
-  expect([...seen].sort()).toEqual(['date', 'number', 'radio', 'text:numeric']);
+  expect([...seen].sort()).toEqual(['date', 'month', 'number', 'radio', 'text:decimal', 'text:numeric']);
+  expect(await panel.locator('select').count()).toBeGreaterThan(3);
+  expect(await page.locator('textarea, input[type="email"], input[type="tel"], input[type="password"], input[type="search"], [contenteditable]').count()).toBe(0);
 });
 
 test('an amount field accepts digits only', async ({ page }) => {
-  await page.goto('/#/start');
-  await page.evaluate(() => {
-    const state = JSON.parse(localStorage.getItem('vugge.state.v1') ?? '{}');
-    localStorage.setItem('vugge.state.v1', JSON.stringify({ ...state, answers: undefined }));
-  });
-  for (let i = 0; i < 12; i += 1) {
-    const form = page.locator('form.step');
-    if ((await form.getAttribute('data-step')) === 'income') break;
-    for (const input of await form.locator('input[type="date"]').all()) await input.fill('2027-03-10');
-    await form.locator('button.primary').click();
-  }
-  const amount = page.locator('form.step input[type="text"]').first();
+  await page.goto('/#/planner');
+  await ready(page, 'planner');
+  const { panel } = await openPanel(page);
+  const amount = panel.locator('#f-p0-employee');
   await amount.pressSequentially('Kari 12345678901 x');
   expect((await amount.inputValue()).replace(/\D/g, '')).toBe('123456789');
   expect(await amount.inputValue()).not.toMatch(/[A-Za-z]/);
@@ -70,26 +61,88 @@ test('moving the slider changes the plan at the top', async ({ page }) => {
   await expect(page.locator('#top-plan .chip')).toHaveText('Mest penger');
 });
 
-test('the pot fills while the questions are answered, and the parent being asked about is active', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/#/start');
-  const balls = page.locator('.scene .ball');
-  await expect(page.locator('.person')).toHaveCount(2);
-  await expect(balls).toHaveCount(0);
-  const seen = {};
-  for (let i = 0; i < 60 && !page.url().includes('#/plans'); i += 1) {
-    const form = page.locator('form.step');
-    const parent = await form.getAttribute('data-parent');
-    if (parent) {
-      await expect(page.locator('.person.active')).toHaveAttribute('data-role', parent === 'p0' ? 'mother' : 'father');
-      seen[parent] = await balls.count();
-    }
-    for (const input of await form.locator('input[type="date"]').all()) await input.fill('2027-03-10');
-    for (const input of await form.locator('input[inputmode="numeric"][type="text"]').all()) await input.fill('600000');
-    await form.locator('button.primary').click();
+test('the planner opens with an example plan and says the figures are examples', async ({ page }) => {
+  await page.goto('/');
+  await ready(page, 'planner');
+  await expect(page).toHaveURL(/#\/planner$/);
+  await expect(page.locator('#example-note')).toHaveText(/eksempel med to foreldre som tjener 600\s000\skr hver/);
+  await expect(page.locator('#top-plan .money-pair .amount')).toBeVisible();
+  await expect(page.locator('button.tl-seg')).not.toHaveCount(0);
+  // Nothing to save or share until the figures are the visitor's own, and the example is not stored as answers.
+  await expect(page.locator('#save-later')).toBeVisible();
+  await expect(page.locator('#save-share')).toHaveCount(0);
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('vugge.state.v1') ?? '{}'));
+  expect(saved.answers?.date ?? '').toBe('');
+  expect(saved.answers?.p0?.employee ?? null).toBe(null);
+  // The planner has no table of figures unless a section is opened.
+  expect(await page.locator('#planner-main table').evaluateAll((tables) => tables.filter((table) => !table.closest('details:not([open])')).length)).toBe(0);
+  expect(await page.evaluate(() => document.scrollingElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await noMissingText(page);
+  // The addresses of the earlier questions and plans pages lead here.
+  for (const old of ['#/start', '#/plans']) {
+    await page.goto(`/${old}`);
+    await expect(page).toHaveURL(/#\/planner$/);
   }
-  expect(seen.p0).toBeGreaterThan(0);
-  expect(seen.p1).toBeGreaterThan(seen.p0);
+  // The button in the note leads to the date.
+  await ready(page, 'planner');
+  await page.locator('#example-fill').click();
+  await expect(page.locator('#f-date')).toBeFocused();
+});
+
+test('changing a parameter redraws the plan without a button', async ({ page }) => {
+  await answerQuestions(page);
+  await expect(page.locator('#example-note')).toHaveCount(0);
+  await expect(page.locator('#save-share')).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Oppdater planene' })).toHaveCount(0);
+  const marks = () => page.locator('#timeline-marks').textContent();
+  expect(await marks()).toMatch(/termin, 10\.\smars\s2027/);
+  const { panel } = await openPanel(page);
+
+  // A date: the timeline follows.
+  await panel.locator('#f-date').fill('2027-05-12');
+  await expect.poll(marks).toMatch(/termin, 12\.\smai\s2027/);
+  // A choice: with 100 % only, the entitlement has one column.
+  await expect(page.locator('#entitlement thead th')).toHaveCount(4);
+  await panel.locator('[data-step="rate"] select').selectOption({ index: 1 });
+  await expect(page.locator('#entitlement thead th')).toHaveText(['Del av perioden', 'Hvem', '100 % dekning']);
+  // An income: the income of the period follows.
+  const kroner = () => page.locator('#top-plan [data-share="kroner"]').textContent();
+  const before = await kroner();
+  await panel.locator('#f-p1-employee').fill('900000');
+  await expect.poll(kroner).not.toBe(before);
+
+  // Something that is not filled in: the plan stays, and a note names the field.
+  await panel.locator('[data-step="useBy"] select').selectOption({ index: 1 });
+  await expect(page.locator('#planner-waiting')).toHaveText(/Planen oppdateres når dette er fylt ut: Når skal all permisjonen være brukt\?/);
+  await expect(page.locator('#top-plan')).toHaveCount(1);
+  await panel.locator('#f-useByDate').fill('2028-06-01');
+  await expect(page.locator('#planner-waiting')).toHaveCount(0);
+  await expect(page.locator('#use-by-shown')).toHaveText(/før 1\.\sjuni\s2028/);
+  await noMissingText(page);
+});
+
+test('the parameters are beside the plan on a wide screen and open as a sheet on a phone', async ({ page }) => {
+  await page.goto('/#/planner');
+  await ready(page, 'planner');
+  if (page.viewportSize().width >= 900) {
+    await expect(page.locator('.planner-panel #panel')).toBeVisible();
+    await expect(page.locator('#panel-open')).toBeHidden();
+    const [panel, plan] = await Promise.all([page.locator('.planner-panel').boundingBox(), page.locator('#top-plan').boundingBox()]);
+    expect(panel.x + panel.width).toBeLessThanOrEqual(plan.x);
+    return;
+  }
+  await expect(page.locator('.planner-panel')).toBeHidden();
+  await page.locator('#panel-open').click();
+  const sheet = page.locator('dialog.panel-sheet');
+  await expect(sheet.locator('#panel')).toBeVisible();
+  await noSeriousProblems(page, 'panel sheet');
+  // The plan follows behind the sheet.
+  await sheet.locator('#f-date').fill('2027-05-12');
+  await expect.poll(() => page.locator('#timeline-marks').textContent()).toMatch(/12\.\smai\s2027/);
+  await page.keyboard.press('Escape');
+  await expect(sheet).toHaveCount(0);
+  await expect(page.locator('#panel-open')).toBeFocused();
+  await expect(page.locator('.planner-panel')).toBeHidden();
 });
 
 test('extra days are drawn apart from ordinary leave and match the list for every kind of plan', async ({ page }) => {
@@ -97,8 +150,12 @@ test('extra days are drawn apart from ordinary leave and match the list for ever
   const number = async (locator) => Number((await locator.innerText()).replace(/[^\d,]/g, '').replace(',', '.'));
   const extras = [];
   for (const key of ['Home', 'End']) {
+    await page.goto('/#/planner');
+    await ready(page, 'planner');
     await page.locator('#weight').focus();
     await page.keyboard.press(key);
+    await page.locator('#top-plan a.btn').click();
+    await ready(page, 'plan');
     const total = await number(page.locator('[data-group="extra"] h3 span').last());
     let listed = 0;
     for (const row of await page.locator('[data-group="extra"] li > strong').all()) listed += await number(row);
@@ -304,13 +361,13 @@ test('a change the rules do not allow is marked on the period, names the rule an
 test('every language shows every view without a missing text', async ({ page }) => {
   test.setTimeout(90_000);
   await answerQuestions(page);
-  const titles = { en: 'Your plans', fi: 'Suunnitelmanne', sv: 'Era planer', nb: 'Planene dine' };
+  const titles = { en: 'Plan the leave', fi: 'Suunnittele vapaa', sv: 'Planera ledigheten', nb: 'Planlegg permisjonen' };
   for (const language of ['en', 'fi', 'sv', 'nb']) {
-    await page.goto('/#/plans');
-    await ready(page, 'plans');
+    await page.goto('/#/planner');
+    await ready(page, 'planner');
     await page.locator(`input[name="language"][value="${language}"]`).check({ force: true });
     await expect(page.locator('html')).toHaveAttribute('lang', language);
-    await ready(page, 'plans');
+    await ready(page, 'planner');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(titles[language]);
     await noMissingText(page);
     await page.locator('#top-plan a.btn').click();
@@ -319,14 +376,17 @@ test('every language shows every view without a missing text', async ({ page }) 
     await page.goto('/#/rules');
     await ready(page, 'rules');
     await noMissingText(page);
-    await page.goto('/#/start');
-    await ready(page, 'start');
-    for (let i = 0; i < 40; i += 1) {
-      await noMissingText(page);
-      const next = page.locator('form.step button.primary');
-      if ((await next.innerText()).match(/Vis planer|Show plans|Näytä suunnitelmat|Visa planer/)) break;
-      await next.click();
-    }
+    await page.goto('/#/planner');
+    await ready(page, 'planner');
+    // Every question in the panel, and a period's sheet.
+    const { close } = await openPanel(page);
+    await noMissingText(page);
+    await close();
+    await page.locator('button.tl-seg').first().evaluate((el) => el.scrollIntoView({ block: 'center', inline: 'center' }));
+    await page.locator('button.tl-seg').first().click();
+    await expect(page.locator('#period-sheet')).toBeVisible();
+    await noMissingText(page);
+    await page.keyboard.press('Escape');
   }
 });
 
@@ -390,7 +450,7 @@ for (const theme of ['dark', 'light']) {
         .map((v) => `${label}: ${v.id} (${v.nodes.length}) ${v.nodes[0].target.join(' ')} — ${v.nodes[0].failureSummary?.split('\n')[1] ?? ''}`);
       expect(bad).toEqual([]);
     };
-    await ready(page, 'plans');
+    await ready(page, 'planner');
     await scan('plans');
     await page.locator('.plan-card button[aria-pressed]').nth(0).click();
     await page.locator('#top-plan a.btn').click();
@@ -405,32 +465,45 @@ for (const theme of ['dark', 'light']) {
     await page.goto('/#/rules');
     await ready(page, 'rules');
     await scan('rules');
-    await page.goto('/#/start');
-    await ready(page, 'start');
-    for (let i = 0; i < 6; i += 1) {
-      await scan(`question ${i + 1}`);
-      await page.locator('form.step button.primary').click();
-    }
+    await page.goto('/#/planner');
+    await ready(page, 'planner');
+    const { close } = await openPanel(page);
+    await scan('planner, every group of the panel open');
+    await close();
+    // The example plan of a first visit.
+    await page.evaluate(() => localStorage.clear());
+    await page.reload();
+    await ready(page, 'planner');
+    await scan('planner, example');
   });
 }
 
-test('keyboard only: questions can be answered and a plan opened', async ({ page }) => {
-  await page.goto('/#/start');
-  await ready(page, 'start');
-  // The country comes first; Norway is chosen already and the others cannot be chosen yet.
-  await expect(page.locator('form.step')).toHaveAttribute('data-step', 'country');
-  await page.locator('form.step input[type="radio"]:checked').focus();
-  await expect(page.locator('form.step input[type="radio"]:disabled')).toHaveCount(4);
+test('keyboard only: a parameter can be changed and a plan opened', async ({ page }) => {
+  await page.goto('/#/planner');
+  await ready(page, 'planner');
+  const { panel, close } = await openPanel(page);
+  // Norway is chosen already and the other countries cannot be chosen yet.
+  await expect(panel.locator('[data-step="country"] option:disabled')).toHaveCount(4);
+  // Adoption with the arrow keys; the focus stays on the choice while the panel is drawn again.
+  const event = panel.locator('[data-step="event"] input[type="radio"]');
+  await event.first().focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(event.nth(1)).toBeChecked();
+  await expect(event.nth(1)).toBeFocused();
+  await expect(panel.locator('[data-step="takeoverDate"]')).toHaveCount(1);
+  await page.keyboard.press('ArrowLeft');
+  await expect(event.first()).toBeChecked();
+  await expect(panel.locator('[data-step="dueDate"]')).toHaveCount(1);
+  await close();
+  await ready(page, 'planner');
+  // A suggested plan with the keyboard, then its details.
+  await page.locator('#picks button').first().focus();
   await page.keyboard.press('Enter');
-  await expect(page.locator('form.step')).toHaveAttribute('data-step', 'event');
-  // Next question: move to the choices, pick adoption with the arrow keys, continue with Enter.
-  await page.locator('form.step input[type="radio"]').first().focus();
-  await page.keyboard.press('ArrowDown');
-  await expect(page.locator('form.step input[type="radio"]').nth(1)).toBeChecked();
-  await page.keyboard.press('ArrowUp');
+  await expect(page.locator('#picks button').first()).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#picks button').first()).toBeFocused();
+  await page.locator('#top-plan a.btn').focus();
   await page.keyboard.press('Enter');
-  await expect(page.locator('form.step')).toHaveAttribute('data-step', 'household');
-  await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+  await ready(page, 'plan');
 });
 
 test('the entitlement is shown in weeks for both coverage rates, with the date it must be used by', async ({ page }) => {
@@ -461,16 +534,13 @@ test('disability benefit changes the other parent’s exemption from the activit
 });
 
 test('salary and plan totals are shown before and after tax, with income year by year', async ({ page }) => {
-  await page.goto('/#/start');
-  // The income question shows what the yearly salary is after estimated tax.
-  for (let i = 0; i < 20; i += 1) {
-    if ((await page.locator('form.step').getAttribute('data-step')) === 'income') break;
-    const date = page.locator('form.step input[type="date"]');
-    if (await date.count()) await date.fill('2027-03-10');
-    await page.locator('form.step button.primary').click();
-  }
-  await page.locator('form.step input[type="text"]').fill('600000');
-  await expect(page.locator('#net-hint')).toContainText(/600\s000\skr før skatt i året er omtrent 4\d\d\s\d{3}\skr etter skatt/);
+  await page.goto('/#/planner');
+  await ready(page, 'planner');
+  // The income field shows what the yearly salary is after estimated tax.
+  const first = await openPanel(page);
+  await first.panel.locator('#f-p0-employee').fill('600000');
+  await expect(first.panel.locator('[data-net="p0"]')).toContainText(/600\s000\skr før skatt i året er omtrent 4\d\d\s\d{3}\skr etter skatt/);
+  await first.close();
 
   await answerQuestions(page);
   const salary = page.locator('#salary tbody tr');
@@ -485,11 +555,6 @@ test('salary and plan totals are shown before and after tax, with income year by
   expect(share).toBeLessThanOrEqual(100);
   await expect(page.locator('#top-plan [data-share="kroner"]')).toHaveText(/kr etter skatt i perioden, mot .*kr med vanlig jobb/);
   await expect(page.locator('#use-by-shown')).toHaveText(/før 1\.\saug\.\s2028/);
-  // Every tile shows what the two incomes of 600 000 come to without leave.
-  const working = page.locator('#top-plan .figures tr, .plan-card .figures tr', { hasText: 'Uten permisjon, per år' });
-  expect(await working.count()).toBeGreaterThan(1);
-  for (const line of await working.all()) await expect(line).toContainText(/1\.\sjan\.\s2027\s–\s31\.\sdes\.\s2028\s*1\s200\s000/);
-
   await page.locator('#top-plan a.btn').click();
   await ready(page, 'plan');
   const rows = page.locator('#income-years tbody tr');
@@ -522,7 +587,6 @@ test('the income from birth to kindergarten follows the start date, and tables a
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await answerQuestions(page);
   // Born 10 March 2027: a right to a place from August 2028.
-  await expect(page.locator('#top-plan .figures')).toContainText('10. mars 2027 – 31. juli 2028');
   await page.locator('#top-plan a.btn').click();
   await ready(page, 'plan');
   const section = page.locator('#until-kindergarten');
@@ -567,7 +631,7 @@ test('choosing 100 % gives only plans at the full rate', async ({ page }) => {
     await expect(page.locator('#reconciliation .stat').first()).toContainText('100');
     await expect(page.locator('#recon-quota tbody tr').last()).toContainText('49 uker');
     await page.goBack();
-    await ready(page, 'plans');
+    await ready(page, 'planner');
     await page.locator('#weight').focus();
   }
 });
@@ -613,6 +677,7 @@ test('reconciliation: weeks, public holidays and paid holiday with carry-over ad
 
 test('other benefits are listed with amounts from the rule data and official links', async ({ page }) => {
   await answerQuestions(page, { income: '400000' });
+  await page.locator('#other > summary').click();
   const items = page.locator('#other-benefits li');
   await expect(items).toHaveCount(5);
   await expect(page.locator('#other-benefits [data-benefit="barnetrygd"]')).toContainText(/2\s012\skr i måneden, 24\s144\skr i året, skattefritt/);
@@ -622,7 +687,7 @@ test('other benefits are listed with amounts from the rule data and official lin
   // A parent alone gets the items for single parents as well.
   await answerQuestions(page, { choose: { household: 1 } });
   await expect(page.locator('#other-benefits [data-benefit="utvidetBarnetrygd"]')).toContainText(/2\s572\skr i måneden/);
-  await expect(page.locator('#other-benefits [data-benefit="overgangsstonad"]')).toBeVisible();
+  await expect(page.locator('#other-benefits [data-benefit="overgangsstonad"]')).toHaveCount(1);
   await noMissingText(page);
 });
 
@@ -686,32 +751,29 @@ test('the rules can be searched and filtered, and each choice shows how many rul
   await expect(visible.first().locator('code')).toHaveText('foreldrepenger.latestUseYears');
 });
 
-test('the questions can be reset: asks first, then deletes the answers and starts again', async ({ page }) => {
+test('the answers can be reset: asks first, then deletes them and shows the example again', async ({ page }) => {
   await answerQuestions(page);
-  await page.goto('/#/start');
-  await ready(page, 'start');
-  for (let i = 0; i < 3; i += 1) await page.locator('form.step button.primary').click();
-  await expect(page.locator('form.step input[type="date"]')).toHaveValue('2027-03-10');
+  const { panel } = await openPanel(page);
+  await expect(panel.locator('#f-date')).toHaveValue('2027-03-10');
 
   // Cancel keeps everything.
-  await page.locator('#reset-answers').click();
-  await expect(page.locator('dialog.sheet')).toBeVisible();
+  await panel.locator('#reset-answers').click();
+  await expect(page.getByRole('button', { name: 'Avbryt' })).toBeVisible();
   await page.getByRole('button', { name: 'Avbryt' }).click();
-  await expect(page.locator('dialog.sheet')).toHaveCount(0);
-  await expect(page.locator('form.step input[type="date"]')).toHaveValue('2027-03-10');
+  await expect(page.locator('#reset-confirm')).toHaveCount(0);
+  await expect(panel.locator('#f-date')).toHaveValue('2027-03-10');
 
-  await page.locator('#reset-answers').click();
+  await panel.locator('#reset-answers').click();
   await page.locator('#reset-confirm').click();
-  await expect(page.locator('form.step')).toHaveAttribute('data-step', 'country');
   await expect(page.locator('#toast')).toHaveText('Svarene er slettet.');
+  await ready(page, 'planner');
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('vugge.state.v1')));
   expect(saved.answers.date).toBe('');
   expect(saved.answers.p0.employee).toBe(null);
-  expect(saved.done).toBe(false);
-  // Without answers there are no plans to show.
-  await page.goto('/#/plans');
-  await ready(page, 'plans');
-  await expect(page.getByRole('link', { name: 'Til spørsmålene' })).toBeVisible();
+  // Without answers the planner is back at the example.
+  await expect(page.locator('#example-note')).toBeVisible();
+  const again = await openPanel(page);
+  await expect(again.panel.locator('#f-date')).toHaveValue('');
   await noMissingText(page);
 });
 
@@ -724,78 +786,59 @@ test('answers saved under the old name are moved to Vugge once, in Norway', asyn
     localStorage.setItem('fibr0.state.v1', JSON.stringify(saved));
     localStorage.removeItem('vugge.state.v1');
   });
-  await page.goto('/#/plans');
+  await page.goto('/#/planner');
   await page.reload();
-  await ready(page, 'plans');
+  await ready(page, 'planner');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   const stored = await page.evaluate(() => ({ old: localStorage.getItem('fibr0.state.v1'), now: JSON.parse(localStorage.getItem('vugge.state.v1')) }));
   expect(stored.old).toBe(null);
   expect(stored.now.answers.country).toBe('NO');
   expect(stored.now.answers.date).toBe('2027-03-10');
-  // The country question was added in front, so the question the person was on moves one on.
-  expect(stored.now.step).toBe(3);
+  // How far the questions had got is no longer kept.
+  expect(stored.now.step).toBe(undefined);
   await expect(page.locator('.plan-card').first()).toBeVisible();
 });
 
-test('partial leave in decimals and unpaid leave during the leave change the plans, last, and can be reset', async ({ page }) => {
-  await answerQuestions(page);
-  const card = page.locator('#customize');
-  const mother = card.locator('[data-parent="mother"]');
-  const partner = card.locator('[data-parent="partner"]');
-  await expect(page.locator('#custom-comparison')).toHaveCount(0);
-
-  await partner.getByText('Velg andel').click();
-  await page.locator('#custom-p1-percent').fill('37,5');
-  await expect(partner.getByText(/1,88 dager permisjon og 3,13 dager jobb/)).toBeVisible();
-  await expect(partner.getByText(/Kan ikke kombineres med delvis permisjon/)).toBeVisible();
-  await mother.getByText('Underveis').click();
-  await page.locator('#custom-p0-weeks').fill('4.4');
-  await page.locator('#custom-p0-after').fill('3');
-  await page.locator('#custom-p0-after').blur();
-  await expect(page.locator('#custom-p0-after')).toHaveValue('6'); // the first six weeks cannot be paused
-  await page.locator('#custom-p0-after').fill('10');
-  await card.getByRole('button', { name: 'Oppdater planene' }).click();
-
-  const table = page.locator('#custom-comparison');
-  await expect(table).toBeVisible();
-  await expect(page.locator('#customize-status')).toBeFocused();
-  await expect(table.locator('tbody tr')).toHaveCount(7);
-  await noMissingText(page);
+test('unpaid leave as a break in the leave and a chosen split of the shared period change the plans, last, and can be taken back', async ({ page }) => {
+  await answerQuestions(page, { choose: { 'p0.unpaid': 3, sharedSplit: 1 }, set: { sharedSplit: 6 } });
+  const { panel, close } = await openPanel(page);
+  await panel.locator('#f-p0-unpaidWeeks').fill('4.4');
+  await panel.locator('#f-p0-unpaidAfter').fill('3');
+  await panel.locator('#f-p0-unpaidAfter').blur();
+  await expect(panel.locator('#f-p0-unpaidAfter')).toHaveValue('6'); // the first six weeks cannot be paused
+  await panel.locator('#f-p0-unpaidAfter').fill('10');
+  await panel.locator('#f-p0-unpaidAfter').blur();
+  await expect(panel.locator('#f-partnerSharedWeeks')).toHaveValue('6');
   expect(await page.evaluate(() => document.scrollingElement.scrollWidth <= window.innerWidth)).toBe(true);
-  // main clips what sticks out, so the page never scrolls: look at the parts of the card themselves.
-  expect(await card.evaluate((el) => {
-    const right = el.getBoundingClientRect().right;
-    return [...el.querySelectorAll('*')].filter((x) => !x.closest('.visually-hidden') && x.getBoundingClientRect().right > right).map((x) => x.className || x.tagName);
-  })).toEqual([]);
-  const { violations } = await new AxeBuilder({ page }).include('#customize').analyze();
-  expect(violations.filter((v) => ['serious', 'critical'].includes(v.impact)).map((v) => v.id)).toEqual([]);
+  await close();
+  await ready(page, 'planner');
+  const labels = () => page.locator('.timeline .tl-seg').evaluateAll((segments) => segments.map((s) => s.getAttribute('aria-label')));
+  expect((await labels()).filter((l) => /\. Mor: ulønnet permisjon/i.test(l))).toHaveLength(1);
+  expect((await labels()).filter((l) => /\. Far: .*fellesperioden/.test(l)).length).toBeGreaterThan(0);
 
   await page.reload();
-  await ready(page, 'plans');
-  await expect(page.locator('#custom-p1-percent')).toHaveValue('37,5');
-  await expect(table).toBeVisible();
+  await ready(page, 'planner');
   await page.locator('#top-plan a.btn').click();
   await ready(page, 'plan');
-  await expect(page.locator('.explain-line', { hasText: '37,5 % foreldrepenger og jobber 62,5 %' }).first()).toBeVisible();
   await expect(page.locator('.explain-line', { hasText: 'Foreldrepengene settes på pause' })).toHaveCount(1);
   await noMissingText(page);
 
-  await page.goto('/#/plans');
-  await ready(page, 'plans');
-  await card.getByRole('button', { name: 'Tilbake til automatisk' }).click();
-  await expect(page.locator('#customize-status')).toHaveText('Planene er helt automatiske.');
-  await expect(table).toHaveCount(0);
+  // Back to leaving both to the app.
+  await answerQuestions(page, { choose: { 'p0.unpaid': 0, sharedSplit: 0 } });
+  await page.locator('#top-plan a.btn').click();
+  await ready(page, 'plan');
+  await expect(page.locator('.explain-line', { hasText: 'Foreldrepengene settes på pause' })).toHaveCount(0);
 });
 
-test('choices no plan can meet are explained, and can be changed on the spot', async ({ page }) => {
-  await answerQuestions(page);
-  await page.locator('#customize [data-parent="partner"]').getByText('Velg andel').click();
-  await page.locator('#custom-p1-percent').fill('2');
-  await page.keyboard.press('Enter');
-  await expect(page.locator('#customize-status')).toContainText('Ingen plan passer med disse valgene');
-  await page.locator('#custom-p1-percent').fill('80');
-  await page.keyboard.press('Enter');
-  await expect(page.locator('#custom-comparison')).toBeVisible();
+test('wishes no plan can meet are explained, and can be changed on the spot', async ({ page }) => {
+  // The mother back at work on the due date: no plan can meet that.
+  await answerQuestions(page, { choose: { 'p0.return': 1 } });
+  await expect(page.locator('#no-plans')).toContainText('Ingen plan oppfyller ønskene dere har lagt inn');
+  await expect(page.locator('#top-plan')).toHaveCount(0);
+  const { panel } = await openPanel(page);
+  await panel.locator('[data-step="return"][data-parent="p0"] .segmented label').first().click();
+  await expect(page.locator('#top-plan')).toHaveCount(1);
+  await expect(page.locator('#no-plans')).toHaveCount(0);
 });
 
 test('the leave is used before barnehage starts unless another date is chosen', async ({ page }) => {
@@ -813,7 +856,7 @@ test('the leave is used before barnehage starts unless another date is chosen', 
     localStorage.setItem('vugge.state.v1', JSON.stringify(saved));
   });
   await page.reload();
-  await ready(page, 'plans');
+  await ready(page, 'planner');
   await expect(page.locator('#use-by-too-early')).toHaveText(/Ingen plan rekker å bruke all permisjonen før 1\.\sdes\.\s2027/);
   await page.locator('#use-earliest').click();
   await expect(page.locator('.plan-card').first()).toBeVisible();
@@ -826,29 +869,24 @@ test('the leave is used before barnehage starts unless another date is chosen', 
     localStorage.setItem('vugge.state.v1', JSON.stringify(saved));
   });
   await page.reload();
-  await ready(page, 'plans');
+  await ready(page, 'planner');
   await expect(page.locator('#use-by-shown')).toHaveCount(0);
   await expect(page.locator('#period-explained')).toHaveText(/da den lengste planen er slutt/);
   await noMissingText(page);
 });
 
 test('the use-by question offers barnehage start, a date or no limit, with barnehage start chosen', async ({ page }) => {
-  await page.goto('/#/start');
-  for (let i = 0; i < 40; i += 1) {
-    const form = page.locator('form.step');
-    if ((await form.getAttribute('data-step')) === 'useBy') break;
-    for (const input of await form.locator('input[type="date"]').all()) if (!(await input.inputValue())) await input.fill('2027-03-10');
-    for (const input of await form.locator('input[inputmode="numeric"][type="text"]').all()) if (!(await input.inputValue())) await input.fill('600000');
-    await form.locator('button.primary').click();
-  }
-  const form = page.locator('form.step[data-step="useBy"]');
-  await expect(form.locator('h1')).toHaveText('Når skal all permisjonen være brukt?');
-  await expect(form.locator('label.choice')).toHaveCount(3);
-  await expect(form.locator('input[type="radio"]:checked + *, label.choice:has(input:checked)').first()).toContainText('Før barnehagestart');
-  // A date of one's own must be given before going on.
-  await form.locator('label.choice').nth(1).click();
-  await expect(page.locator('form.step button.primary')).toBeDisabled();
-  await page.locator('form.step input[type="date"]').fill('2028-06-01');
-  await expect(page.locator('form.step button.primary')).toBeEnabled();
+  await answerQuestions(page);
+  const { panel } = await openPanel(page);
+  const useBy = panel.locator('[data-step="useBy"]');
+  await expect(useBy.locator('label')).toHaveText('Når skal all permisjonen være brukt?');
+  await expect(useBy.locator('option')).toHaveText(['Før barnehagestart', 'Før en dato vi velger', 'Ingen egen grense']);
+  await expect(useBy.locator('select')).toHaveValue('0');
+  // A date of one's own must be given before the plan follows.
+  await useBy.locator('select').selectOption({ index: 1 });
+  await expect(page.locator('#planner-waiting')).toHaveCount(1);
+  await panel.locator('#f-useByDate').fill('2028-06-01');
+  await expect(page.locator('#planner-waiting')).toHaveCount(0);
   await noMissingText(page);
 });
+

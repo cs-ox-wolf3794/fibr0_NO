@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { answerQuestions, noMissingText, ready } from './helpers.mjs';
+import { answerQuestions, openPanel, noMissingText, ready } from './helpers.mjs';
 
 test('Norway questionnaire, dated income and local scenario round trip', async ({ context, page, baseURL }, testInfo) => {
   test.setTimeout(60_000);
@@ -43,8 +43,8 @@ test('rules freshness banner appears without a network check', async ({ page }) 
   await ready(page, 'rules');
   await expect(page.locator('#rules-stale')).toBeHidden();
   await page.clock.setFixedTime(new Date('2027-03-01T12:00:00Z'));
-  await page.locator('a.tab[data-route="start"]').click();
-  await ready(page, 'start');
+  await page.locator('a.tab[data-route="planner"]').click();
+  await ready(page, 'planner');
   await expect(page.locator('#rules-stale')).toBeVisible();
   await expect(page.locator('#rules-stale a')).toHaveAttribute('href', '#/rules');
 });
@@ -78,14 +78,7 @@ test('Norway shared-period split and the most-time-together plan, saved and reop
   // The partner takes none of the shared period, then six weeks of it.
   const fellesFar = (labels) => labels.filter((l) => /\. far: .*fellesperiode/i.test(l));
   for (const [weeks, count] of [['0', 0], ['6', 1]]) {
-    await page.goto('/#/plans');
-    await ready(page, 'plans');
-    const box = page.locator('#custom-shared-box');
-    await box.getByText('Velg uker').click();
-    await page.locator('#custom-split-weeks').fill(weeks);
-    await expect(page.locator('#custom-split-summary')).toContainText(`${weeks} uker til den andre forelderen`);
-    await page.locator('#customize').getByRole('button', { name: 'Oppdater planene' }).click();
-    await expect(page.locator('#custom-comparison')).toBeVisible();
+    await answerQuestions(page, { choose: { sharedSplit: 1 }, set: { sharedSplit: weeks } });
     await page.locator('#top-plan a.btn').click();
     await ready(page, 'plan');
     const shared = fellesFar(await timeline(page));
@@ -93,26 +86,24 @@ test('Norway shared-period split and the most-time-together plan, saved and reop
     else expect(shared.length).toBeGreaterThan(0);
   }
   await page.reload();
-  await page.goto('/#/plans');
-  await ready(page, 'plans');
-  await expect(page.locator('#custom-split-weeks')).toHaveValue('6');
+  await page.goto('/#/planner');
+  await ready(page, 'planner');
+  const { panel } = await openPanel(page);
+  await expect(panel.locator('#f-partnerSharedWeeks')).toHaveValue('6');
   await noMissingText(page);
 });
 
 test('other countries are on the roadmap, and so are two fathers', async ({ page }) => {
-  await page.goto('/#/start');
-  const country = page.locator('form.step[data-step="country"]');
-  await expect(country).toContainText('På veikartet');
-  // Options are numbered in the order Norway, Finland, Sweden, Denmark, Iceland.
-  const radios = country.locator('input[type="radio"]');
-  await expect(radios).toHaveCount(5);
-  await expect(radios.nth(0)).toBeEnabled();
-  for (const n of [1, 2, 3, 4]) await expect(radios.nth(n)).toBeDisabled();
-  await expect(country.locator('label.choice.is-disabled small', { hasText: 'På veikartet' })).toHaveCount(4);
-  for (let i = 0; i < 5; i += 1) {
-    const form = page.locator('form.step');
-    if ((await form.getAttribute('data-step')) === 'household') break;
-    await form.locator('button.primary').click();
+  await page.goto('/#/planner');
+  await ready(page, 'planner');
+  const { panel } = await openPanel(page);
+  // Options are in the order Norway, Finland, Sweden, Denmark, Iceland.
+  const options = panel.locator('[data-step="country"] option');
+  await expect(options).toHaveCount(5);
+  await expect(options.nth(0)).toBeEnabled();
+  for (const n of [1, 2, 3, 4]) {
+    await expect(options.nth(n)).toBeDisabled();
+    await expect(options.nth(n)).toContainText('På veikartet');
   }
-  await expect(page.locator('form.step[data-step="household"]')).toContainText('To fedre som planlegger adopsjon eller surrogati');
+  await expect(panel.locator('[data-step="household"]')).toContainText('To fedre som planlegger adopsjon eller surrogati');
 });

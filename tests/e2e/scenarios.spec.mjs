@@ -29,7 +29,7 @@ const toPlan = async (page) => {
 // Starts again with new answers, keeping the saved plans.
 async function freshAnswers(page, options) {
   await page.evaluate((key) => localStorage.removeItem(key), STATE);
-  await page.goto('/#/start');
+  await page.goto('/#/planner');
   await page.reload();
   await answerQuestions(page, options);
 }

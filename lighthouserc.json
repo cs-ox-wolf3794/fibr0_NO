@@ -3,7 +3,7 @@
     "collect": {
       "startServerCommand": "node scripts/serve.mjs 4174",
       "startServerReadyPattern": "Vugge serving",
-      "url": ["http://localhost:4174/#/start"],
+      "url": ["http://localhost:4174/#/planner"],
       "numberOfRuns": 3
     },
     "assert": {

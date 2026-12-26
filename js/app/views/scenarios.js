@@ -115,7 +115,7 @@ export async function renderScenarios(root, isCurrent, after) {
   }));
 
   const input = fileInput(redraw);
-  const current = isComplete(state.answers) && state.done ? await currentComputation().catch(() => null) : null;
+  const current = isComplete(state.answers) ? await currentComputation().catch(() => null) : null;
   if (!isCurrent()) return;
   const canSave = Boolean(current?.result?.plans?.length);
   const saveCurrent = canSave && button([icon('saved'), t('scenarios.saveCurrent')], { variant: 'small', id: 'scenarios-save', onClick: async () => {

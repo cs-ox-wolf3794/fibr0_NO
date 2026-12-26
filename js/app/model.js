@@ -49,6 +49,7 @@ const asksActivity = (a) => !isSingle(a) && (a.p0.work === 'none' || a.p0.months
 const asksDisability = (a) => !isSingle(a) && a.p1.work !== 'none' && a.p1.months >= 6;
 
 export const USE_BY = ['kindergarten', 'date', 'limit'];
+export const UNPAID = ['auto', 'none', 'after', 'during'];
 // A date of one's own must be after the child arrives and within the three years the rules give.
 const arrivalOf = (a) => (isBirth(a) && a.born && isIsoDate(a.birthDate) ? a.birthDate : a.date);
 const isUseByDate = (a) => isIsoDate(a.useByDate) && isIsoDate(arrivalOf(a)) && a.useByDate > arrivalOf(a)
@@ -57,6 +58,7 @@ const isUseByDate = (a) => isIsoDate(a.useByDate) && isIsoDate(arrivalOf(a)) && 
 const choice = (path, values, disabled = []) => ({ type: 'choice', path, values, disabled });
 const stepper = (path, min, max) => ({ type: 'stepper', path, min, max });
 const amount = (path) => ({ type: 'amount', path });
+const decimal = (path, min, max, step) => ({ type: 'decimal', path, min, max, step });
 
 // The screens to show for these answers, one question each. Later screens depend on earlier answers.
 export function steps(a) {
@@ -100,6 +102,11 @@ export function steps(a) {
       add('partTime', [choice(`${key}.partTime`, [0, 20, 40, 50, 60])], undefined, key);
       add('return', [choice(`${key}.returnMode`, ['none', 'date']), p.returnMode === 'date' && { type: 'date', path: `${key}.returnDate` }],
         () => p.returnMode === 'none' || isIsoDate(p.returnDate), key);
+      // Unpaid leave: left to the app, none, after the leave, or as a break in it.
+      const min = earliestBreak(a, key);
+      add('unpaid', [choice(`${key}.unpaid`, UNPAID),
+        ['after', 'during'].includes(p.unpaid) && decimal(`${key}.unpaidWeeks`, 0.2, 52, 0.2),
+        p.unpaid === 'during' && decimal(`${key}.unpaidAfter`, min, 150, 0.2)], undefined, key);
     }
     if (key === 'p0' && asksActivity(a)) add('activity', [choice('p0.activity', [100, 50, 0])], undefined, key);
   }
@@ -110,11 +117,52 @@ export function steps(a) {
   add('useBy', [choice('useBy', USE_BY), a.useBy === 'date' && { type: 'date', path: 'useByDate' }], () => a.useBy !== 'date' || isUseByDate(a));
   add('taxZone', [choice('taxZone', ['standard', 'finnmarkAndNordTroms'])]);
   add('rate', [choice('rate', ['both', 'full', 'reduced'])]);
-  if (!isSingle(a)) add('sharing', [choice('equalSharing', [false, true])]);
+  if (!isSingle(a)) {
+    // The shared period: left to the app (optionally always in halves), or whole weeks for the partner.
+    add('sharedSplit', [choice('sharedMode', ['auto', 'exact']), a.sharedMode === 'exact' && stepper('partnerSharedWeeks', 0, 60)]);
+    if (a.sharedMode !== 'exact') add('sharing', [choice('equalSharing', [false, true])]);
+  }
   return list;
 }
 
 export const isComplete = (a) => steps(a).every((s) => s.valid());
+
+// --- the planner's panel -----------------------------------------------------------------------
+// The same questions in groups: the child, each parent, wishes for the plan, and the rest.
+const GROUP_OF = {
+  event: 'child', household: 'child', dueDate: 'child', takeoverDate: 'child', born: 'child', children: 'child', barnehage: 'child', useBy: 'child',
+  role: 'parent', work: 'parent', income: 'parent', topUp: 'parent', carePaid: 'parent', holiday: 'parent', carryOver: 'parent', publicHolidays: 'parent',
+  rate: 'wishes', sharedSplit: 'wishes', sharing: 'wishes', partTime: 'wishes', return: 'wishes', unpaid: 'wishes',
+};
+export function groups(a) {
+  const out = [{ id: 'child', steps: [] }, { id: 'p0', steps: [] }, ...(isSingle(a) ? [] : [{ id: 'p1', steps: [] }]), { id: 'wishes', steps: [] }, { id: 'more', steps: [] }];
+  for (const step of steps(a)) {
+    const kind = GROUP_OF[step.id] ?? 'more';
+    out.find((g) => g.id === (kind === 'parent' ? step.parent : kind)).steps.push(step);
+  }
+  return out;
+}
+
+// --- example values ----------------------------------------------------------------------------
+// The planner shows a plan before anything has been typed. Until the date and the incomes are
+// given, it uses these in their place; they are never stored as answers.
+export const EXAMPLE_INCOME = 600_000;
+// The first day of the month six months after `today` (YYYY-MM-DD).
+export function exampleDate(today) {
+  const [year, month] = today.split('-').map(Number);
+  const m = month - 1 + 6;
+  return `${year + Math.floor(m / 12)}-${String((m % 12) + 1).padStart(2, '0')}-01`;
+}
+const incomePaths = (a) => steps(a).filter((s) => s.id === 'income').flatMap((s) => s.fields.map((f) => f.path));
+export const isExample = (a) => !isIsoDate(a.date) || incomePaths(a).some((path) => getPath(a, path) === null || getPath(a, path) === undefined);
+// The answers with example values where the date or an income is missing.
+export function withExamples(a, today) {
+  if (!isExample(a)) return a;
+  const copy = { ...a, p0: { ...a.p0 }, p1: { ...a.p1 } };
+  if (!isIsoDate(copy.date)) copy.date = exampleDate(today);
+  for (const path of incomePaths(copy)) if (getPath(copy, path) === null || getPath(copy, path) === undefined) setPath(copy, path, EXAMPLE_INCOME);
+  return copy;
+}
 
 // The first week after which a parent can break off the benefit for unpaid leave. The first six
 // weeks after a birth are the mother's.

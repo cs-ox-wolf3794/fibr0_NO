@@ -37,9 +37,7 @@ const NAVIGATION = [
 const ROUTE = `'#\\/[a-z]+'`;
 // file -> lines (trimmed, exact shape) that may navigate. Only literal hash routes of this app.
 export const NAVIGATION_ALLOWLIST = {
-  'js/app/main.js': [new RegExp(`^location\\.replace\\([\\w.&|!() ]+\\?\\s*${ROUTE}\\s*:\\s*${ROUTE}\\);$`)],
-  'js/app/views/onboarding.js': [new RegExp(`^location\\.hash = ${ROUTE};$`)],
-  'js/app/views/shared.js': [new RegExp(`^location\\.hash = ${ROUTE};$`)],
+  'js/app/main.js': [new RegExp(`^location\\.replace\\(${ROUTE}\\);$`)],
   'js/app/views/privacy.js': [new RegExp(`^location\\.replace\\(${ROUTE}\\);$`)],
   // Opening a saved or shared plan shows it: only the app's own plan route with a number.
   'js/app/views/share.js': [/^location\.hash = `#\/plan\/\$\{Number\(\w+\)\}`;$/],
@@ -105,9 +103,9 @@ test('the scanner catches what it should', () => {
   assert.deepEqual(rules('js/app/x.js', "a.href = 'https://x.example'"), ['navigation outside the allowlist']);
   assert.deepEqual(rules('js/app/main.js', "location.href = 'https://x.example'"), ['navigation outside the allowlist']);
   assert.deepEqual(rules('js/app/main.js', "location.replace('https://x.example/?' + data)"), ['navigation outside the allowlist']);
-  assert.deepEqual(rules('js/app/main.js', "    location.replace(state.done ? '#/plans' : '#/start');"), []);
-  assert.deepEqual(rules('js/app/views/onboarding.js', "location.hash = '#/plans';"), []);
-  assert.deepEqual(rules('js/app/views/onboarding.js', 'location.hash = route;'), ['navigation outside the allowlist']);
+  assert.deepEqual(rules('js/app/main.js', "    location.replace(state.done ? '#/plans' : '#/start');"), ['navigation outside the allowlist']);
+  assert.deepEqual(rules('js/app/main.js', "location.replace('#/planner');"), []);
+  assert.deepEqual(rules('js/app/main.js', 'location.hash = route;'), ['navigation outside the allowlist']);
   assert.deepEqual(rules('js/app/views/share.js', '  location.hash = `#/plan/${Number(index)}`;'), []);
   assert.deepEqual(rules('js/app/views/share.js', 'location.hash = `#/plan/${index}`;'), ['navigation outside the allowlist']);
   assert.deepEqual(rules('js/app/views/share.js', "location.href = 'https://x.example/#' + data;"), ['navigation outside the allowlist']);

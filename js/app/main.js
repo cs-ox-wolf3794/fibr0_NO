@@ -4,10 +4,8 @@ import { h, icon, logo } from './dom.js';
 import { t, setLanguage, LANGUAGES } from './i18n.js';
 import { date } from './format.js';
 import { state, save } from './store.js';
-import { isComplete } from './model.js';
 import { loadEngine } from './engine.js';
 import { segmented, button } from './components/controls.js';
-import { renderOnboarding } from './views/onboarding.js';
 import { hasStaleRules } from '../engine/core/rules.js';
 
 const root = document.getElementById('app');
@@ -17,14 +15,13 @@ let ruleFiles = [];
 let renderId = 0;
 
 const TABS = [
-  { route: 'start', icon: 'person', label: 'nav.situation' },
-  { route: 'plans', icon: 'plans', label: 'nav.plans' },
+  { route: 'planner', icon: 'plans', label: 'nav.planner' },
   { route: 'scenarios', icon: 'saved', label: 'nav.scenarios' },
   { route: 'rules', icon: 'rules', label: 'nav.rules' },
 ];
-const TITLES = { start: 'nav.situation', plans: 'nav.plans', plan: 'plan.title', rules: 'nav.rules', privacy: 'privacy.title', scenarios: 'scenarios.title' };
+const TITLES = { planner: 'nav.planner', plan: 'plan.title', rules: 'nav.rules', privacy: 'privacy.title', scenarios: 'scenarios.title' };
 const renderers = {
-  plans: () => import('./views/results.js').then((m) => m.renderResults),
+  planner: () => import('./views/planner.js').then((m) => m.renderPlanner),
   plan: () => import('./views/plan.js').then((m) => m.renderPlan),
   rules: () => import('./views/rules.js').then((m) => m.renderRules),
   privacy: () => import('./views/privacy.js').then((m) => m.renderPrivacy),
@@ -41,7 +38,7 @@ function applyTheme() {
 
 function parseRoute() {
   const [name, arg] = location.hash.replace(/^#\/?/, '').split('/');
-  if (name === 'plan' && /^\d+$/.test(arg ?? '')) return { name: 'plan', tab: 'plans', index: Number(arg) };
+  if (name === 'plan' && /^\d+$/.test(arg ?? '')) return { name: 'plan', tab: 'planner', index: Number(arg) };
   if (name === 'rules' && arg) return { name, tab: name, arg: decodeURIComponent(arg) };
   if (name === 'privacy') return { name, tab: null };
   // A share link: the plan is in the fragment, which the browser never sends to a server.
@@ -55,7 +52,8 @@ async function route(moveFocus = true) {
   // The shared plan is taken out of the address at once, so it is not kept in the history.
   if (current?.shared) history.replaceState(null, '', '#/scenarios');
   if (!current) {
-    location.replace(state.done && isComplete(state.answers) ? '#/plans' : '#/start');
+    // Everything else, the addresses of the earlier questions and plans pages included.
+    location.replace('#/planner');
     return;
   }
   renderId += 1;
@@ -73,11 +71,8 @@ async function route(moveFocus = true) {
   document.getElementById('rules-stale').hidden = !hasStaleRules(ruleFiles, today, eventDate && eventDate < today ? eventDate : today);
   document.title = `${t(TITLES[current.name])} · ${APP_NAME}`;
   try {
-    if (current.name === 'start') renderOnboarding(view);
-    else {
-      const render = await renderers[current.name]();
-      if (isCurrent()) await render(view, isCurrent, current.index ?? current.arg);
-    }
+    const render = await renderers[current.name]();
+    if (isCurrent()) await render(view, isCurrent, current.index ?? current.arg);
   } catch (error) {
     console.error(error);
     if (isCurrent()) view.replaceChildren(h('h1', { tabindex: -1 }, t('error.title')), h('p', {}, t('error.text')));
@@ -119,7 +114,7 @@ function buildShell() {
     h('a', { class: 'skip-link', href: '#main', onClick: (e) => { e.preventDefault(); document.getElementById('main').focus(); } }, t('nav.skip')),
     h('div', { class: 'shell' },
       h('header', { class: 'topbar' },
-        h('a', { class: 'brand', href: '#/start', 'aria-label': t('nav.home', { app: APP_NAME }) }, logo(), h('span', {}, APP_NAME)),
+        h('a', { class: 'brand', href: '#/planner', 'aria-label': t('nav.home', { app: APP_NAME }) }, logo(), h('span', {}, APP_NAME)),
         h('div', { class: 'topbar-tools' },
           segmented({
             label: t('language.label'), name: 'language', value: state.language,

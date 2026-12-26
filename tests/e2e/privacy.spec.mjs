@@ -63,7 +63,7 @@ test('a whole session sends nothing off the device and works offline', async ({ 
   test.setTimeout(120_000);
   const log = await watch(context, page, baseURL);
 
-  await log.load(() => page.goto('/#/start'));
+  await log.load(() => page.goto('/#/planner'));
   await answerQuestions(page);
   await page.locator('#top-plan a.btn').click();
   await ready(page, 'plan');
@@ -100,13 +100,13 @@ test('a whole session sends nothing off the device and works offline', async ({ 
 
   await log.load(() => page.reload());
   await ready(page, 'privacy');
-  await page.goto('/#/plans');
-  await ready(page, 'plans');
+  await page.goto('/#/planner');
+  await ready(page, 'planner');
 
   // Airplane mode: the app comes back from the offline copy, with the answers.
   await context.setOffline(true);
   await log.load(() => page.reload());
-  await ready(page, 'plans');
+  await ready(page, 'planner');
   await expect(page.locator('#top-plan')).toBeVisible();
   await context.setOffline(false);
 
@@ -128,7 +128,7 @@ test('a page that is already open makes no request while it is used', async ({ p
   test.setTimeout(90_000);
   const log = await watch(context, page, baseURL);
   await answerQuestions(page);
-  await log.load(() => page.goto('/#/plans'));
+  await log.load(() => page.goto('/#/planner'));
   await log.load(() => page.reload());
   const before = log.requests.length;
   await page.locator('#top-plan a.btn').click();
@@ -142,10 +142,10 @@ test('a page that is already open makes no request while it is used', async ({ p
   await page.keyboard.press('ArrowLeft');
   await page.locator('.chart-plot').focus();
   await page.keyboard.press('ArrowRight');
-  await page.goto('/#/start');
-  await ready(page, 'start');
-  await page.goto('/#/plans');
-  await ready(page, 'plans');
+  await page.goto('/#/planner');
+  await ready(page, 'planner');
+  await page.goto('/#/planner');
+  await ready(page, 'planner');
   const after = log.requests.slice(before).filter((r) => !/^(data|blob):/.test(r.url));
   expect(after.filter((r) => r.type !== 'script').map((r) => r.url)).toEqual([]);
   expect(log.problems()).toEqual([]);
@@ -156,7 +156,7 @@ test('saving, sharing, downloading and opening a plan make no request', async ({
   test.setTimeout(120_000);
   const log = await watch(context, page, baseURL);
   await answerQuestions(page);
-  await log.load(() => page.goto('/#/plans'));
+  await log.load(() => page.goto('/#/planner'));
   await log.load(() => page.reload());
   const before = log.requests.length;
   const closeSheet = async (left = 0) => {
@@ -217,14 +217,15 @@ test('delete everything removes the answers, the service worker and its copies',
   await expect(page.locator('#privacy-cache')).toContainText(/\d/);
   await page.locator('#delete-everything').click();
   await Promise.all([page.waitForEvent('load'), page.locator('#delete-confirm').click()]);
-  await expect(page).toHaveURL(/#\/start$/);
-  await ready(page, 'start');
-  await expect(page.locator('form.step')).toBeVisible();
+  await expect(page).toHaveURL(/#\/planner$/);
+  await ready(page, 'planner');
+  // Back at the example: nothing of the answers is left.
+  await expect(page.locator('#example-note')).toBeVisible();
   const left = await page.evaluate(() => Object.entries(localStorage).filter(([k]) => k.startsWith('vugge.')).map(([, v]) => JSON.parse(v)));
-  for (const state of left) expect(state.done ?? false).toBe(false);
-  await page.goto('/#/plans');
-  await ready(page, 'plans');
-  await expect(page.locator('#top-plan')).toHaveCount(0);
+  for (const state of left) {
+    expect(state.answers?.date ?? '').toBe('');
+    expect(state.answers?.p0?.employee ?? null).toBe(null);
+  }
 });
 
 test('the privacy view has no serious accessibility problems', async ({ page }) => {

@@ -152,7 +152,7 @@ function deleteCard() {
         button(t('privacy.delete.confirm'), { variant: 'danger', id: 'delete-confirm', onClick: async () => {
           sheet.close();
           // Go to the start first, so nothing on this page can write again after the delete.
-          location.replace('#/start');
+          location.replace('#/planner');
           await new Promise((resolve) => { setTimeout(resolve, 0); });
           await deleteEverything();
           location.reload();

@@ -142,7 +142,9 @@ test('the chosen plan and manual changes are remembered, and bad values are rese
     ({ state } = await loadStore({ answers: { country: 'FI', date: '2027-03-10' }, step: 5, done: true }));
     assert.equal(state.answers.country, 'FI');
     assert.equal(state.answers.date, '2027-03-10');
-    assert.equal(state.step, 0);
+    // How far the old one-question-per-screen form had got is no longer kept.
+    assert.equal(state.step, undefined);
+    assert.equal(state.done, undefined);
   } finally {
     delete globalThis.localStorage;
   }

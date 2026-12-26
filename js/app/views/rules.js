@@ -5,6 +5,8 @@ import { date, locale } from '../format.js';
 import { loadEngine } from '../engine.js';
 import { button } from '../components/controls.js';
 import { currentComputation } from './shared.js';
+import { isExample } from '../model.js';
+import { state } from '../store.js';
 import { packOf } from '../engine.js';
 
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -63,7 +65,8 @@ const isFiltered = () => filters.q !== '' || filters.topic !== 'all' || filters.
 // The rules behind the person's own plans: every rule the entitlement, the suggested plans,
 // their pay and their explanations refer to.
 async function rulesInUse() {
-  const data = await currentComputation();
+  // The example household is not the visitor's situation.
+  const data = isExample(state.answers) ? null : await currentComputation();
   if (!data || data.invalid || !data.result) return null;
   const ids = new Set();
   const seen = new WeakSet();

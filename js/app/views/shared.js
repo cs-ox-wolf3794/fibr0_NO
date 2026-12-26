@@ -1,8 +1,8 @@
 // Pieces used by both the results view and the plan view.
 import { h } from '../dom.js';
 import { t, language } from '../i18n.js';
-import { state, save } from '../store.js';
-import { toHousehold, isComplete, optionsFor, steps } from '../model.js';
+import { state } from '../store.js';
+import { toHousehold, isComplete, optionsFor, withExamples } from '../model.js';
 import { leavePeriod, periodFigures } from '../period.js';
 import { compute, loadEngine, packOf } from '../engine.js';
 import { numberTable } from '../components/data-table.js';
@@ -142,18 +142,13 @@ export function shareHeadline(figures) {
 }
 // What the dates of the period are, in words.
 export const periodText = (period, useBy) => t(useBy?.date ? 'period.dates.useBy' : 'period.dates.limit', { from: date(period.from), to: date(period.to) });
-// Opens the question with this id.
-export function openQuestion(id) {
-  const index = steps(state.answers).findIndex((s) => s.id === id);
-  if (index >= 0) { state.step = index; save(); }
-  location.hash = '#/start';
-}
 
 // Weeks from the birth or takeover to the last day the benefit can be taken.
 export const windowWeeks = (ctx, latestUseDate) => Math.round((daysBetween(ctx.arrival, latestUseDate) + 1) / 7);
 
 export async function currentComputation() {
-  const a = state.answers;
+  // Until the date and the incomes are given, the plans are for the example values.
+  const a = withExamples(state.answers, new Date().toISOString().slice(0, 10));
   if (!isComplete(a)) return null;
   return compute(toHousehold(a), optionsFor(a));
 }
@@ -165,7 +160,7 @@ export async function ruleLabeller() {
 
 export const notNavNotice = () => notice('', h('p', {}, t('notice.notNav'), ' ', h('a', { href: NAV_APPLY_URL, target: '_blank', rel: 'noopener noreferrer' }, t('notice.navLink'))));
 
-export const needsAnswers = () => h('div', { class: 'card' }, h('p', {}, t('plans.needsAnswers')), linkButton(t('plans.toQuestions'), '#/start', 'primary'));
+export const needsAnswers = () => h('div', { class: 'card' }, h('p', {}, t('plans.needsAnswers')), linkButton(t('plans.toQuestions'), '#/planner', 'primary'));
 
 // Weekdays at home through the plan, the same measure the optimizer ranks on.
 export const daysAtHome = (daysOff) => daysOff.planDays;

@@ -1,0 +1,40 @@
+/* The planner: the parameter panel beside the plan on a wide screen, behind a button on a narrow one. */
+.planner { display: grid; gap: var(--s-5); grid-template-columns: minmax(0, 1fr); align-items: start; }
+.planner-panel { display: none; }
+.planner-bar { position: sticky; top: 60px; z-index: 5; padding: var(--s-2) 0; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(12px); }
+.planner-status { margin: 0; min-height: 1.4em; }
+.planner-main { min-width: 0; }
+
+.panel { gap: var(--s-3); }
+.panel-group { border: 1px solid var(--line); border-radius: var(--r-control); background: var(--surface); }
+.panel-group > summary { cursor: pointer; padding: var(--s-3) var(--s-4); font-weight: 700; font-size: var(--fs-m); }
+.panel-group > .stack { padding: 0 var(--s-4) var(--s-4); gap: var(--s-4); }
+.panel-field { padding-top: var(--s-3); border-top: 1px solid var(--line); }
+.panel-field.is-invalid { border-left: 3px solid var(--critical); padding-left: var(--s-3); }
+.panel-field .field > label, .panel-field .field > .label { font-size: var(--fs-s); font-weight: 600; margin-bottom: var(--s-1); }
+.panel-field .segmented { width: 100%; }
+.panel-field .segmented label { flex: 1; text-align: center; }
+.panel-field .segmented span { display: block; white-space: normal; font-size: var(--fs-s); }
+.panel select {
+  width: 100%; min-height: 44px; padding: 0 var(--s-3); border-radius: var(--r-control); border: 1px solid var(--line);
+  background: var(--surface-2); color: var(--text); font: inherit;
+}
+.panel input[type="text"], .panel input[type="date"], .panel input[type="month"], .panel input[type="number"] { font-size: var(--fs-m); }
+.panel .help > summary { cursor: pointer; font-size: var(--fs-s); color: var(--text-2); }
+.panel .net-hint { margin: 0; color: var(--text-2); }
+.panel .net-hint:empty { display: none; }
+
+details.more > summary { cursor: pointer; }
+details.more > summary h2 { display: inline; }
+details.more[open] > summary { margin-bottom: var(--s-3); }
+
+dialog.panel-sheet { max-height: 88vh; overflow-y: auto; }
+
+@media (min-width: 900px) {
+  main:has(.planner) { max-width: 1320px; }
+  .planner { grid-template-columns: 340px minmax(0, 1fr); }
+  .planner-panel { display: grid; gap: var(--s-3); position: sticky; top: 88px; max-height: calc(100vh - 104px); overflow-y: auto; padding-right: var(--s-2); }
+  .planner-panel h2 { margin: 0; }
+  .panel-open { display: none; }
+  .planner-bar { position: static; padding: 0; background: none; backdrop-filter: none; }
+}

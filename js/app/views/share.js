@@ -6,7 +6,7 @@ import { h, svg, icon } from '../dom.js';
 import { t, sentence } from '../i18n.js';
 import { kr, date, weeks, num } from '../format.js';
 import { state, save } from '../store.js';
-import { toHousehold, optionsFor, answersKey, steps } from '../model.js';
+import { toHousehold, optionsFor, answersKey, defaultAnswers } from '../model.js';
 import { compute, packOf } from '../engine.js';
 import { button, notice, openSheet, toast } from '../components/controls.js';
 import { toScenario, encodeShare, parseScenarioFile, scenarioFile, MAX_LINK, MAX_BYTES } from '../scenario.js';
@@ -76,7 +76,7 @@ export async function applyScenario(scenario) {
   const parents = answers.householdType === 'single' ? [answers.p0.role === 'mother' ? 'mother' : 'partner'] : ['mother', 'partner'];
   const edits = Object.fromEntries(Object.entries(copy(scenario.edits)).filter(([, plan]) => plan.segments.every((s) => parents.includes(s.parent))));
   Object.assign(state, {
-    answers, done: true, step: 0, reached: steps(answers).length, kindergarten: copy(scenario.kindergarten ?? null),
+    answers, kindergarten: copy(scenario.kindergarten ?? null),
     weight: scenario.plan.weight, planIndex: scenario.plan.index, edits: { key: answersKey(answers), plans: edits },
   });
   save();
@@ -91,7 +91,8 @@ export async function applyScenario(scenario) {
   location.hash = `#/plan/${Number(index)}`;
 }
 
-const hasAnswers = () => state.done || state.reached > 0;
+// Something has been filled in that opening a plan would replace.
+const hasAnswers = () => JSON.stringify(state.answers) !== JSON.stringify(defaultAnswers());
 
 // Asks before replacing answers that are already there.
 export function openScenario(scenario, before = () => {}) {
