@@ -16,7 +16,10 @@
 .panel-field .segmented { width: 100%; }
 .panel-field .segmented label { flex: 1; text-align: center; }
 /* Full text colour: the muted one is too faint at this size on the light sheet. */
-.panel-field .segmented span { display: block; white-space: normal; font-size: var(--fs-s); color: var(--text); }
+.panel-field .segmented span { display: flex; align-items: center; justify-content: center; min-height: 36px; white-space: nowrap; font-size: var(--fs-s); color: var(--text); }
+/* Long answers: one under the other, each one line, all the same height. */
+.panel-field .segmented.is-stacked { display: grid; border-radius: var(--r-control); }
+.panel-field .segmented.is-stacked span { justify-content: flex-start; white-space: normal; border-radius: calc(var(--r-control) - 3px); }
 .panel select {
   width: 100%; min-height: 44px; padding: 0 var(--s-3); border-radius: var(--r-control); border: 1px solid var(--line);
   background: var(--surface-2); color: var(--text); font: inherit;

@@ -15,6 +15,9 @@ const today = () => new Date().toISOString().slice(0, 10);
 const open = new Set(['child', 'p0', 'p1']);
 
 // A fixed choice among more than two: a list to pick from.
+// An answer longer than this does not fit beside another one in the panel.
+const LONG_LABEL = 14;
+
 function select({ id, label, options, value, onChange }) {
   const el = h('select', { id, onChange: () => onChange(options[Number(el.value)].value) },
     options.map((o, index) => h('option', { value: String(index), selected: o.value === value, disabled: Boolean(o.disabled) }, o.hint && o.disabled ? `${o.label} (${o.hint})` : o.label)));
@@ -77,7 +80,10 @@ export function createPanel({ onChange, onReset }) {
           if (options.length > 2) return select({ id, label: title, options, value, onChange: (v) => change(field, v) });
           return h('div', { class: 'field' },
             h('p', { class: 'label', 'aria-hidden': 'true' }, title),
-            segmented({ label: title, name: id, options, value, onChange: (v) => change(field, v) }));
+            // Side by side when both answers are short; one under the other when one would wrap,
+            // so every answer is one line and all are the same height.
+            Object.assign(segmented({ label: title, name: id, options, value, onChange: (v) => change(field, v) }),
+              options.some((o) => String(o.label).length > LONG_LABEL) ? { className: 'segmented is-stacked' } : {}));
         }
         const label = key === 'date' ? t(a.eventType === 'birth' ? 'panel.date.birth' : 'panel.date.adoption') : sentence(t(`field.${key}`, vars));
         if (field.type === 'stepper') {

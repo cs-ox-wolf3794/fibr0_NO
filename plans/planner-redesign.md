@@ -283,7 +283,7 @@ Done 2026-12-27, committed locally on `main`, not pushed (waiting for the user's
 Rules now in force; keep to them in later phases:
 - **Buttons**: every button is outlined; one `primary` (filled) per card at most. `.quiet` no longer differs from the default.
 - **Chosen**: one look everywhere (`--accent-soft` fill with a 2 px `--accent` ring): pressed buttons, plan chips, two-way choices (`.segmented`), rule filters.
-- **One of several**: a pill row when the options are short and fit on one line; a dropdown otherwise (the panel).
+- **One of several**: a pill row when the options are short and fit on one line; a dropdown for three or more in the panel. Two answers in the panel sit side by side when both are short (14 characters or fewer) and one under the other otherwise (`.segmented.is-stacked`), so no answer wraps and all are the same height.
 - **Expandable sections**: the global `details > summary` style; no per-place colours or weights. `[hidden]` always hides (this fixed the rules page showing "Ingen regler passer" above a full list).
 - **Corners**: cards and panel groups `--r-card`, controls and plan chips `--r-control`, buttons pills.
 - **Numbers**: whole weeks (`wholeWeeks` in `views/shared.js`) on the planner, the chips and Mine planer; exact days on the timeline and in the details.
