@@ -32,6 +32,8 @@ td.num, th.num { text-align: right; white-space: nowrap; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
 main:focus, h1:focus { outline: none; }
 
+/* Hidden means hidden, whatever display a class gives the element. */
+[hidden] { display: none !important; }
 .visually-hidden {
   position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;

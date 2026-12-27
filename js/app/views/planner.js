@@ -12,7 +12,7 @@ import { copyable } from '../components/data-table.js';
 import { createPanel } from '../components/panel.js';
 import { planEditor } from './editor.js';
 import { saveShareCard, openScenario } from './share.js';
-import { periodFor, periodFigures, shareHeadline, periodText, planLine, ruleLabeller, notNavNotice, ownerLabel, ordinarySalary, windowWeeks, kindergartenStart } from './shared.js';
+import { periodFor, periodFigures, shareHeadline, periodText, planLine, wholeWeeks, ruleLabeller, ownerLabel, ordinarySalary, windowWeeks, kindergartenStart } from './shared.js';
 
 const today = () => new Date().toISOString().slice(0, 10);
 const DELAY = 250;
@@ -152,7 +152,7 @@ export async function renderPlanner(root, isCurrent) {
     const entitled = more('entitled', t('plans.situation'), situation);
     const benefits = more('other', t('other.title'), other, t('other.help'));
     if (!result) {
-      main.replaceChildren(...[example, notice('warning', h('p', {}, t(`unsupported.${ctx.entitlement.reason}`))), entitled, benefits, notNavNotice()].filter(Boolean));
+      main.replaceChildren(...[example, notice('warning', h('p', {}, t(`unsupported.${ctx.entitlement.reason}`))), entitled, benefits].filter(Boolean));
       return;
     }
     if (result.plans.length === 0) {
@@ -167,7 +167,7 @@ export async function renderPlanner(root, isCurrent) {
             button(t('useBy.noLimit'), { variant: 'small', id: 'use-no-limit', onClick: () => setUseBy({ useBy: 'limit' }) }),
             button(t('useBy.toRate'), { variant: 'quiet small', onClick: () => openPanel('rate') })))
         : notice('critical', h('p', { id: 'no-plans' }, t('planner.none')));
-      main.replaceChildren(...[example, none, entitled, benefits, notNavNotice()].filter(Boolean));
+      main.replaceChildren(...[example, none, entitled, benefits].filter(Boolean));
       return;
     }
 
@@ -223,8 +223,8 @@ export async function renderPlanner(root, isCurrent) {
       ...(check.ok ? [
         ...shareHeadline(figures),
         h('div', { class: 'stats' },
-          h('div', { class: 'stat' }, h('span', { class: 'label' }, t('plan.timeAtHome')), h('strong', {}, weeks(off.planDays))),
-          twoAtHome(ctx) && h('div', { class: 'stat', dataset: { together: '' } }, h('span', { class: 'label' }, t('compare.together')), h('strong', {}, weeks(off.daysWithBothHome ?? 0))),
+          h('div', { class: 'stat' }, h('span', { class: 'label' }, t('plan.timeAtHome')), h('strong', {}, wholeWeeks(off.planDays))),
+          twoAtHome(ctx) && h('div', { class: 'stat', dataset: { together: '' } }, h('span', { class: 'label' }, t('compare.together')), h('strong', {}, wholeWeeks(off.daysWithBothHome ?? 0))),
           figures.lastLeaveDay && h('div', { class: 'stat', dataset: { last: '' } }, h('span', { class: 'label' }, t('period.lastDay')), h('strong', {}, date(figures.lastLeaveDay)))),
         h('p', { class: 'small muted', id: 'period-explained' }, periodText(period, result.useBy)),
       ] : [h('p', { id: 'figures-hidden' }, t('planner.figuresHidden'))]),
@@ -310,7 +310,7 @@ export async function renderPlanner(root, isCurrent) {
     main.replaceChildren(...[
       example, chooser, editor.card, editor.problems, top,
       isExample(state.answers) ? h('p', { class: 'small muted', id: 'save-later' }, t('planner.saveLater')) : saveShareCard(data, () => state.planIndex),
-      entitled, benefits, notNavNotice(),
+      entitled, benefits,
       h('p', { class: 'small muted' }, t('plans.footnote')),
     ].filter(Boolean));
     const scroller = main.querySelector('.timeline-scroll');

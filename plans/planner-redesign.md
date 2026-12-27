@@ -279,6 +279,20 @@ Done 2026-12-27, committed locally on `main`, not pushed (waiting for the user's
 - **Deviations from the checklist**: "Åpne" on Mine planer still goes to the plan page `#/plan/<n>` (the Details view of Phase 5 replaces that page; point it at the planner then). The verification item "a version 1 fixture link opens with identical figures" in `scenarios.spec.mjs` was not written: version 1 is covered by the unit tests that read every file under `fixtures/scenarios/valid/` (three of them version 1) and by `tests/app/plans.test.mjs`. `tests/engine/validate.property.test.mjs` needed no change. Texts that are no longer used (`compare.*` of the planner, `scenarios.compareHint` rows, `plans.sliderHelp`, `adjust.edited` on the planner) are left for Phase 6.
 - **Verified 2026-12-27**: `build:modules -- --check`, `validate:data`, `check:sources`, `check:i18n` (1053 keys) pass; `test:coverage` 347 pass, 0 fail (lines 94.1 %, branches 89.9 %); `bench` within limit; `test:e2e` 116 passed; `grep -c "Mest tid sammen" data/i18n/nb.json` prints 0; Lighthouse performance 0.93–0.94, accessibility 0.97, best practices 1.
 
+### Consistency pass after phase 4 (2026-12-27, on the user's feedback "UI component inconsistencies everywhere")
+Rules now in force; keep to them in later phases:
+- **Buttons**: every button is outlined; one `primary` (filled) per card at most. `.quiet` no longer differs from the default.
+- **Chosen**: one look everywhere (`--accent-soft` fill with a 2 px `--accent` ring): pressed buttons, plan chips, two-way choices (`.segmented`), rule filters.
+- **One of several**: a pill row when the options are short and fit on one line; a dropdown otherwise (the panel).
+- **Expandable sections**: the global `details > summary` style; no per-place colours or weights. `[hidden]` always hides (this fixed the rules page showing "Ingen regler passer" above a full list).
+- **Corners**: cards and panel groups `--r-card`, controls and plan chips `--r-control`, buttons pills.
+- **Numbers**: whole weeks (`wholeWeeks` in `views/shared.js`) on the planner, the chips and Mine planer; exact days on the timeline and in the details.
+- **Words**: "samtidig" for both parents at home (not "sammen"); "Mine planer" (not "lagrede planer"); the details page is titled as its button, "Detaljer og tall".
+- **Timeline scale**: a month label every second, third or sixth month, the year written out on the first label and at each new year (`monthName`, `monthYear` in `format.js`).
+- On a phone the plan chips are one row to swipe, so the timeline stays near the top. The not-NAV text is in the footer of every page and no longer repeated as a card on the planner.
+- Left as it is: saved suggestions are still "Plan A/B" beside "Min plan 1"; the plan page keeps its old design until Phase 5.
+- Verified: `check:i18n` pass, `npm test` 347 pass, `test:e2e` 116 passed.
+
 ## Phase 5: Details view
 Status: Not started
 

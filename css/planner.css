@@ -7,7 +7,7 @@
 .planner-main { min-width: 0; min-height: 100vh; }
 
 .panel { gap: var(--s-3); }
-.panel-group { border: 1px solid var(--line); border-radius: var(--r-control); background: var(--surface); }
+.panel-group { border-radius: var(--r-card); background: var(--surface); }
 .panel-group > summary { cursor: pointer; padding: var(--s-3) var(--s-4); font-weight: 700; font-size: var(--fs-m); }
 .panel-group > .stack { padding: 0 var(--s-4) var(--s-4); gap: var(--s-4); }
 .panel-field { padding-top: var(--s-3); border-top: 1px solid var(--line); }
@@ -22,12 +22,12 @@
   background: var(--surface-2); color: var(--text); font: inherit;
 }
 .panel input[type="text"], .panel input[type="date"], .panel input[type="month"], .panel input[type="number"] { font-size: var(--fs-m); }
-.panel .help > summary { cursor: pointer; font-size: var(--fs-s); color: var(--text-2); }
+.panel .help > summary { font-size: var(--fs-s); }
 .panel .net-hint { margin: 0; color: var(--text-2); }
 .panel .net-hint:empty { display: none; }
 
-details.more > summary { cursor: pointer; }
-details.more > summary h2 { display: inline; }
+details.more > summary { padding: 0; }
+details.more > summary h2 { display: inline; margin: 0; }
 details.more[open] > summary { margin-bottom: var(--s-3); }
 
 dialog.panel-sheet { max-height: 88vh; overflow-y: auto; }
@@ -46,10 +46,13 @@ dialog.panel-sheet { max-height: 88vh; overflow-y: auto; }
 
 /* The plans to choose between: a name and one line of what it gives. */
 .plan-chips { display: flex; flex-wrap: wrap; gap: var(--s-2); }
-.plan-chip { display: grid; gap: 2px; justify-items: start; text-align: start; padding: var(--s-2) var(--s-3); min-height: 44px; height: auto; white-space: normal; }
+.plan-chip { display: grid; gap: 2px; justify-items: start; text-align: start; padding: var(--s-2) var(--s-4); min-height: 44px; height: auto; white-space: normal; border-radius: var(--r-control); }
 .plan-chip .small { color: var(--text-2); font-weight: 400; }
-.plan-chip[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .plan-chip[aria-pressed="true"] .small { color: var(--text); }
 .plan-chip[data-stale] { border-style: dashed; }
-#more-options > summary { cursor: pointer; font-weight: 600; min-height: 32px; }
+/* On a phone the plans are one row to swipe through, so the timeline stays near the top. */
+@media (max-width: 899px) {
+  .plan-chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: var(--s-1); scroll-snap-type: x proximity; }
+  .plan-chip { flex: none; max-width: 82vw; scroll-snap-align: start; }
+}
 .scenario-line { font-weight: 600; }

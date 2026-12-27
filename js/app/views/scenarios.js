@@ -3,14 +3,14 @@
 // one line and a small timeline; any two can be compared (they may have different answers).
 import { h, icon } from '../dom.js';
 import { t, sentence } from '../i18n.js';
-import { date, weeks } from '../format.js';
+import { date } from '../format.js';
 import { state } from '../store.js';
 import { isComplete, isAvailableCountry } from '../model.js';
 import { button, notice, openSheet, toast } from '../components/controls.js';
 import { timeline, timelineLegend } from '../components/timeline.js';
 import { copyable } from '../components/data-table.js';
 import { MAX_SCENARIOS } from '../storage.js';
-import { daysAtHome, currentComputation, percentOf } from './shared.js';
+import { daysAtHome, currentComputation, percentOf, wholeWeeks } from './shared.js';
 import { scenarios, scenarioLabel, figuresOf, openScenario, openShareSheet, downloadScenario, fileInput, saveScenario, currentScenario } from './share.js';
 
 // The short comparison: what the plans give, not the kroner behind it (that is in the details).
@@ -22,8 +22,8 @@ function compareTable(items) {
   };
   const rows = [
     [t('period.share'), cell((f) => `${percentOf(f.period.shareOfNormalNet)} %`)],
-    [t('plan.timeAtHome'), cell((f) => weeks(daysAtHome(f.off)))],
-    [t('compare.together'), cell((f) => (f.ctx.people.mother && f.ctx.people.partner ? weeks(f.off.daysWithBothHome ?? 0) : null))],
+    [t('plan.timeAtHome'), cell((f) => wholeWeeks(daysAtHome(f.off)))],
+    [t('compare.together'), cell((f) => (f.ctx.people.mother && f.ctx.people.partner ? wholeWeeks(f.off.daysWithBothHome ?? 0) : null))],
     [t('period.lastDay'), cell((f) => (f.period.lastLeaveDay ? date(f.period.lastLeaveDay) : null))],
     [t('compare.coverage'), cell((f) => `${f.ctx.quota[f.plan.rate].coveragePercent} %`)],
   ];

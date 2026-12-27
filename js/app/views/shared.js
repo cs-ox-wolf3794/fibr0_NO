@@ -140,11 +140,13 @@ export function shareHeadline(figures) {
     h('p', { class: 'small muted', dataset: { share: 'kroner' } }, t('period.inKroner', { net: kr(figures.net), working: kr(figures.workingNet) })),
   ];
 }
+// Whole weeks, for the planner and the lists of plans: the exact days are on the timeline and in
+// the details.
+export const wholeWeeks = (days) => weeks(Math.round(days / 5) * 5);
 // A plan in one line: "92 % av lønnen · 54 uker", and with two parents who are at home at the
 // same time for a week or more, " · 6 uker samtidig".
 export function planLine(figures, daysOff, twoParents) {
-  // Whole weeks: the line is for telling plans apart, the exact days are on the timeline.
-  const whole = (days) => weeks(Math.round(days / 5) * 5);
+  const whole = wholeWeeks;
   const both = daysOff.daysWithBothHome ?? 0;
   return t('chip.line', { share: percentOf(figures.shareOfNormalNet), weeks: whole(daysOff.planDays) })
     + (twoParents && both >= 2.5 ? t('chip.together', { weeks: whole(both) }) : '');

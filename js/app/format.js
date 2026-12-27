@@ -37,4 +37,7 @@ export const thousands = (n) => `${num(n / 1000)}k`;
 // With no-break spaces, so that a line never breaks inside a date.
 export const date = (iso) => new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(utc(iso)).replace(/ /g, '\u00a0');
 export const month = (ym) => new Intl.DateTimeFormat(locale(), { month: 'short', year: '2-digit', timeZone: 'UTC' }).format(utc(ym));
+// The month alone ("nov.") and with the whole year ("nov. 2027"), for the scale of the timeline.
+export const monthName = (ym) => new Intl.DateTimeFormat(locale(), { month: 'short', timeZone: 'UTC' }).format(utc(ym));
+export const monthYear = (ym) => new Intl.DateTimeFormat(locale(), { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(utc(ym));
 export const monthLong = (ym) => new Intl.DateTimeFormat(locale(), { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(utc(ym));

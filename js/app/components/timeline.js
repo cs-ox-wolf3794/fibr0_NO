@@ -4,7 +4,7 @@
 // with the arrow keys.
 import { h, icon } from '../dom.js';
 import { t, sentence } from '../i18n.js';
-import { date as formatDate, month as formatMonth, num2, weeks } from '../format.js';
+import { date as formatDate, monthName, monthYear, num2, weeks } from '../format.js';
 import { addDays, daysBetween } from '../../engine/core/dates.js';
 import { packOf } from '../engine.js';
 
@@ -67,9 +67,12 @@ export function timeline({ plan, ctx, roleOf, arrivalLabel, range, useBy, editab
   const pos = (iso) => `${Math.max(0, Math.min(100, daysBetween(start, iso) / total * 100))}%`;
   const width = (from, to) => `${(daysBetween(from, to) + 1) / total * 100}%`;
 
-  const every = months.length > 30 ? 6 : months.length > 14 ? 3 : 1;
+  // A label needs about 100 pixels: every second month where a month is wide, every third or
+  // sixth where it is narrow. The year is written out on the first label and at each new year.
+  const every = months.length > 30 ? 6 : editable && months.length <= 14 ? 2 : 3;
+  const tickLabel = (m, i) => (i === 0 || months.slice(Math.max(0, i - every + 1), i + 1).some((x) => x.endsWith('-01')) ? monthYear(m) : monthName(m));
   const axis = h('div', { class: 'tl-axis', 'aria-hidden': 'true' },
-    months.map((m, i) => h('div', { class: 'tl-tick', style: { left: pos(`${m}-01`) } }, i % every === 0 && h('span', {}, formatMonth(m)))),
+    months.map((m, i) => h('div', { class: 'tl-tick', style: { left: pos(`${m}-01`) } }, i % every === 0 && h('span', {}, tickLabel(m, i)))),
     h('div', { class: 'tl-mark', style: { left: pos(ctx.arrival) } }),
     useBy && useBy >= start && useBy <= end && h('div', { class: 'tl-mark tl-mark-end', style: { left: pos(useBy) } }));
 

@@ -10,16 +10,17 @@
 /* --- buttons -------------------------------------------------------------------------------- */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2);
-  min-height: 48px; padding: 0 var(--s-5); border: 0; border-radius: var(--r-pill);
-  background: var(--surface-2); color: var(--text); font-weight: 650; text-decoration: none; cursor: pointer;
+  min-height: 48px; padding: 0 var(--s-5); border: 1px solid var(--line); border-radius: var(--r-pill);
+  background: none; color: var(--text); font-weight: 650; text-decoration: none; cursor: pointer;
   transition: transform var(--t-fast) var(--ease), background var(--t-fast), opacity var(--t-fast);
 }
 .btn:active { transform: scale(0.97); }
-.btn.primary { background: var(--strong); color: var(--on-strong); }
-.btn.quiet { background: none; border: 1px solid var(--line); }
+/* One button carries the main action of a card (primary); every other button is outlined. */
+.btn.primary { background: var(--strong); color: var(--on-strong); border-color: transparent; }
 .btn.small { min-height: 36px; padding: 0 var(--s-4); font-size: var(--fs-s); }
 .btn[disabled] { opacity: 0.4; cursor: not-allowed; }
-.btn[aria-pressed="true"] { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); }
+/* Chosen, everywhere: a button that is pressed, an option that is picked, a filter that is on. */
+.btn[aria-pressed="true"] { background: var(--accent-soft); color: var(--text); box-shadow: inset 0 0 0 2px var(--accent); border-color: transparent; }
 .btn svg { width: 20px; height: 20px; }
 .icon-btn { min-height: 40px; width: 40px; padding: 0; }
 
@@ -27,7 +28,7 @@
 .segmented { display: inline-flex; padding: 3px; border-radius: var(--r-pill); background: var(--surface-2); }
 .segmented label { position: relative; }
 .segmented span { display: block; padding: 6px 14px; border-radius: var(--r-pill); font-size: var(--fs-s); font-weight: 650; color: var(--text-2); cursor: pointer; transition: background var(--t-fast), color var(--t-fast); }
-.segmented input:checked + span { background: var(--strong); color: var(--on-strong); }
+.segmented input:checked + span { background: var(--accent-soft); color: var(--text); box-shadow: inset 0 0 0 2px var(--accent); }
 .segmented input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
 
 /* --- choices (radio cards) ------------------------------------------------------------------ */
@@ -199,7 +200,7 @@ details > summary { cursor: pointer; font-weight: 650; padding: var(--s-2) 0; }
 .filter-legend { color: var(--text-2); font-size: var(--fs-s); }
 .filter-chips { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .filter-chip { min-height: 36px; padding: 4px 14px; border-radius: var(--r-pill); border: 1px solid var(--line); background: transparent; font-size: var(--fs-s); font-weight: 600; cursor: pointer; }
-.filter-chip[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: var(--bg); }
+.filter-chip[aria-pressed="true"] { background: var(--accent-soft); color: var(--text); box-shadow: inset 0 0 0 2px var(--accent); border-color: transparent; }
 .filter-chip:disabled { opacity: 0.45; cursor: default; }
 .chip-count { font-weight: 500; }
 #rules-count { margin: 0; }
