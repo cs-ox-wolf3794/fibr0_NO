@@ -17,7 +17,7 @@ let renderId = 0;
 
 const TABS = [
   { route: 'planner', icon: 'plans', label: 'nav.planner' },
-  { route: 'scenarios', icon: 'saved', label: 'nav.scenarios' },
+  { route: 'mine', icon: 'saved', label: 'nav.scenarios' },
   { route: 'rules', icon: 'rules', label: 'nav.rules' },
 ];
 const TITLES = { planner: 'nav.planner', plan: 'plan.title', rules: 'nav.rules', privacy: 'privacy.title', scenarios: 'scenarios.title' };
@@ -43,7 +43,10 @@ function parseRoute() {
   if (name === 'rules' && arg) return { name, tab: name, arg: decodeURIComponent(arg) };
   if (name === 'privacy') return { name, tab: null };
   // A share link: the plan is in the fragment, which the browser never sends to a server.
-  if (name === 's' && /^[A-Za-z0-9_-]+$/.test(arg ?? '')) return { name: 'scenarios', tab: 'scenarios', shared: arg };
+  if (name === 's' && /^[A-Za-z0-9_-]+$/.test(arg ?? '')) return { name: 'scenarios', tab: 'mine', shared: arg };
+  // Own and saved plans are one list; the address of the saved plans from before leads there.
+  if (name === 'mine') return { name: 'scenarios', tab: 'mine' };
+  if (name === 'scenarios') return { redirect: true };
   if (TABS.some((tab) => tab.route === name)) return { name, tab: name };
   return null;
 }
@@ -61,7 +64,11 @@ async function route(moveFocus = true) {
   await loadCountry(state.answers.country);
   const current = parseRoute();
   // The shared plan is taken out of the address at once, so it is not kept in the history.
-  if (current?.shared) history.replaceState(null, '', '#/scenarios');
+  if (current?.shared) history.replaceState(null, '', '#/mine');
+  if (current?.redirect) {
+    location.replace('#/mine');
+    return;
+  }
   if (!current) {
     // Everything else, the addresses of the earlier questions and plans pages included.
     location.replace('#/planner');

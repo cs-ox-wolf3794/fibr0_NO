@@ -4,8 +4,8 @@
 import { h } from '../dom.js';
 import { t, tCode, sentence } from '../i18n.js';
 import { date, num, num2 } from '../format.js';
-import { packOf } from '../engine.js';
-import { button, notice, sourceLinks, toast } from '../components/controls.js';
+import { packOf, ownPlanList } from '../engine.js';
+import { button, notice, sourceLinks, toast, openSheet } from '../components/controls.js';
 import { timeline, timelineLegend, periodsInViolation } from '../components/timeline.js';
 import { openPeriodSheet, openAddSheet } from '../components/period-sheet.js';
 import { periodFor } from './shared.js';
@@ -31,9 +31,12 @@ export function planEditor({ data, index, labelOf, onChange }) {
   const { ctx, result, edits } = data;
   const pack = packOf(ctx);
   const candidate = result.plans[index];
-  const key = `${data.key}|${index}`;
+  // The first change makes the suggested plan an own plan; its history follows it there.
+  const keyNow = () => `${data.key}|${index}|${edits.own()?.id ?? ''}`;
+  const key = keyNow();
   if (!histories.has(key)) histories.set(key, []);
   const history = histories.get(key);
+  const follow = () => { const now = keyNow(); histories.set(now, history); if (lastValid.has(key)) lastValid.set(now, lastValid.get(key)); };
   const roleOf = (parent) => t(`role.${ctx.people[parent].role}`);
   const planNow = () => edits.get(index) ?? candidate.plan;
   const edited = edits.has(index);
@@ -43,17 +46,31 @@ export function planEditor({ data, index, labelOf, onChange }) {
   const violationText = (v) => tCode('violation', v.code, { ...v, role: v.parent && ctx.people[v.parent] ? roleOf(v.parent) : '' });
   const segmentWhat = (s) => (s.type === 'benefit' ? t('segment.benefitWithPercent', { percent: num2(s.benefitPercent), bucket: t(`bucket.${s.bucket}`) }) : t(`segment.${s.type}`));
 
-  const commit = (next, focusKey) => {
-    history.push(edits.get(index) ?? null);
+  const commit = (next, focusKey, replace = null) => {
+    const before = edits.get(index) ?? null;
+    if (edits.set(index, next, replace) === false) { askWhichToReplace(next, focusKey); return; }
+    history.push(before);
     if (history.length > 20) history.shift();
-    edits.set(index, next);
+    follow();
+    const made = !before && edits.own();
+    if (made) toast(t('own.created', { name: t('own.name', { number: made.scenario.own.number }) }));
     onChange(focusKey);
   };
+  // Five own plans is the most: the new one takes the place of one the user points at.
+  function askWhichToReplace(next, focusKey) {
+    const sheet = openSheet(t('own.limitTitle'), h('div', { class: 'stack', id: 'own-limit' },
+      h('p', {}, t('own.limitText')),
+      h('div', { class: 'row wrap' }, ownPlanList.list().map((item) => button(t('own.replace', { name: t('own.name', { number: item.scenario.own.number }) }), {
+        dataset: { replace: String(item.scenario.own.number) }, onClick: () => { sheet.close(); commit(next, focusKey, item.id); },
+      }))),
+      h('div', {}, button(t('scenario.cancel'), { variant: 'quiet', onClick: () => { sheet.close(); onChange(focusKey); } }))));
+  }
   const undo = () => {
     if (history.length === 0) return;
     const previous = history.pop();
     if (previous) edits.set(index, previous);
     else edits.delete(index);
+    follow();
     onChange('undo');
   };
   const fix = () => commit(pack.nearestValid(planNow(), lastValid.get(key) ?? candidate.plan, ctx), 'fix');
@@ -62,7 +79,7 @@ export function planEditor({ data, index, labelOf, onChange }) {
   const sheetOptions = { getPlan: planNow, ctx, roleOf, labelOf, onChange: (next) => commit(next), onFix: fix };
   const addButton = button(t('timeline.add'), { variant: 'small', id: 'period-add', dataset: { handle: 'add' }, onClick: () => openAddSheet(sheetOptions) });
   const undoButton = button(t('timeline.undo'), { variant: 'quiet small', id: 'plan-undo', disabled: history.length === 0, dataset: { handle: 'undo' }, onClick: undo });
-  const resetButton = edited && button(t('adjust.reset'), { variant: 'quiet small', dataset: { handle: 'reset' }, onClick: () => { history.push(edits.get(index) ?? null); edits.delete(index); toast(t('adjust.resetDone')); onChange('add'); } });
+  const resetButton = edited && button(t('adjust.reset'), { variant: 'quiet small', dataset: { handle: 'reset' }, onClick: () => { history.push(edits.get(index) ?? null); edits.delete(index); follow(); toast(t('adjust.resetDone')); onChange('add'); } });
   const period = periodFor(data, [plan]);
   const useByDate = result.useBy?.date ?? null;
   const firstDay = plan.segments.map((s) => s.from).sort()[0];

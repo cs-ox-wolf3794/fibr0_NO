@@ -1,5 +1,7 @@
 // The scenario format: what is saved on this device, downloaded as a file and put in a share link.
-// { format: 'vugge-scenario', version: 1, country, answers, plan: { weight, index }, edits }
+// { format: 'vugge-scenario', version: 2, country, answers, plan: { weight, index }, edits, own? }
+// Version 2 added own ({ number }): the plan is one the user made (Min plan 1 to 5), and the plan
+// itself is edits[plan.index]. Version 1 files and links are still read.
 // It holds the answers (numbers, dates, yes/no and fixed choices only), the chosen plan and the
 // plans changed by hand. data/schema/scenario.schema.json describes it; the browser checks files
 // and links against that schema with the small validator below (no library), and a Node test
@@ -8,7 +10,7 @@ import SCHEMA from '../generated/scenario-schema.js';
 import { defaultAnswers, isComplete, isAvailableCountry } from './model.js';
 
 export const FORMAT = 'vugge-scenario';
-export const VERSION = 1;
+export const VERSION = 2;
 // A share link longer than this is not offered; the file is.
 export const MAX_LINK = 8000;
 // The most a file or a link may hold once unpacked.
@@ -143,7 +145,7 @@ function pick(template, source) {
 const copy = (value) => JSON.parse(JSON.stringify(value));
 
 // The scenario for these answers, plan choice and changed plans ({ index: plan }).
-export function toScenario({ answers, weight, index, edits = {}, kindergarten = null }) {
+export function toScenario({ answers, weight, index, edits = {}, kindergarten = null, own = null }) {
   const a = pick(defaultAnswers(), answers);
   return {
     format: FORMAT,
@@ -153,6 +155,7 @@ export function toScenario({ answers, weight, index, edits = {}, kindergarten = 
     kindergarten: kindergarten ? { date: kindergarten.date, expected: kindergarten.expected } : null,
     plan: { weight, index },
     edits: copy(edits),
+    ...(own ? { own: { number: own.number } } : {}),
   };
 }
 

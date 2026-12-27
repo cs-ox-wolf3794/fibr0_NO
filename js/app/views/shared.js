@@ -6,7 +6,7 @@ import { toHousehold, isComplete, optionsFor, withExamples } from '../model.js';
 import { leavePeriod, periodFigures } from '../period.js';
 import { compute, loadEngine, packOf } from '../engine.js';
 import { numberTable } from '../components/data-table.js';
-import { date, num, kr, signedNum, currencySymbol } from '../format.js';
+import { date, num, kr, signedNum, currencySymbol, weeks } from '../format.js';
 import { NAV_APPLY_URL } from '../config.js';
 import { notice, linkButton, amount } from '../components/controls.js';
 import { daysBetween } from '../../engine/core/dates.js';
@@ -139,6 +139,15 @@ export function shareHeadline(figures) {
       h('div', { class: 'stat' }, h('span', { class: 'label' }, t('period.share')), amount(percentOf(figures.shareOfNormalNet), '%', 'hero'))),
     h('p', { class: 'small muted', dataset: { share: 'kroner' } }, t('period.inKroner', { net: kr(figures.net), working: kr(figures.workingNet) })),
   ];
+}
+// A plan in one line: "92 % av lønnen · 54 uker", and with two parents who are at home at the
+// same time for a week or more, " · 6 uker samtidig".
+export function planLine(figures, daysOff, twoParents) {
+  // Whole weeks: the line is for telling plans apart, the exact days are on the timeline.
+  const whole = (days) => weeks(Math.round(days / 5) * 5);
+  const both = daysOff.daysWithBothHome ?? 0;
+  return t('chip.line', { share: percentOf(figures.shareOfNormalNet), weeks: whole(daysOff.planDays) })
+    + (twoParents && both >= 2.5 ? t('chip.together', { weeks: whole(both) }) : '');
 }
 // What the dates of the period are, in words.
 export const periodText = (period, useBy) => t(useBy?.date ? 'period.dates.useBy' : 'period.dates.limit', { from: date(period.from), to: date(period.to) });

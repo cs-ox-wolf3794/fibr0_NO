@@ -21,7 +21,10 @@ export default {
       "const": "vugge-scenario"
     },
     "version": {
-      "const": 1
+      "enum": [
+        1,
+        2
+      ]
     },
     "country": {
       "$ref": "#/$defs/country"
@@ -69,6 +72,21 @@ export default {
           "type": "integer",
           "minimum": 0,
           "maximum": 9999
+        }
+      }
+    },
+    "own": {
+      "description": "Version 2: the plan is one the user made by changing a suggested plan (Min plan 1 to 5). The changed plan is in edits under plan.index.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "number"
+      ],
+      "properties": {
+        "number": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
         }
       }
     },

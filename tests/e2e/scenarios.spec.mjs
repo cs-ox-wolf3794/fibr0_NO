@@ -65,7 +65,7 @@ test('two plans with different answers are saved and compared side by side', asy
   await page.locator('#save-scenario').click();
   await expect(page.locator('#toast')).toContainText('B');
 
-  await page.locator('#save-share a[href="#/scenarios"]').click();
+  await page.locator('#save-share a[href="#/mine"]').click();
   await ready(page, 'scenarios');
   const items = page.locator('#scenario-list .scenario-item');
   await expect(items).toHaveCount(2);
@@ -81,11 +81,10 @@ test('two plans with different answers are saved and compared side by side', asy
   await expect(table).toBeVisible();
   await expect(table.locator('thead th')).toHaveCount(3);
   const row = async (n) => table.locator('tbody tr').nth(n).locator('td').allInnerTexts();
-  const [beforeTaxA, beforeTaxB] = await row(2);
-  expect(beforeTaxA).toMatch(/\d/);
-  expect(beforeTaxA).not.toEqual(beforeTaxB);
-  // Total before and after tax, per year, time at home, days and leave per parent, together, coverage.
-  expect(await table.locator('tbody tr').count()).toBeGreaterThanOrEqual(12);
+  for (const cell of await row(0)) expect(cell).toMatch(/^\d+ %$/);
+  for (const cell of await row(1)) expect(cell).toMatch(/\d+ uke/);
+  // Share of normal pay, weeks at home, weeks at the same time, last day of leave, coverage.
+  await expect(table.locator('tbody tr')).toHaveCount(5);
   await expect(page.locator('#scenario-compare .compare-timeline .timeline')).toHaveCount(2);
   await noMissingText(page);
   await noSeriousProblems(page, 'compare');
@@ -232,7 +231,7 @@ test('a share link opened in another browser shows the same plan, and its QR cod
   await expect(page2.locator('#incoming-sheet[data-ready="true"]')).toBeVisible({ timeout: 20_000 });
   await expect(page2.locator('#incoming-sheet')).toHaveAttribute('data-source', 'link');
   // The plan is taken out of the address at once.
-  await expect(page2).toHaveURL(/#\/scenarios$/);
+  await expect(page2).toHaveURL(/#\/mine$/);
   await noMissingText(page2);
   await noSeriousProblems(page2, 'incoming link');
   await page2.locator('#incoming-open').click();

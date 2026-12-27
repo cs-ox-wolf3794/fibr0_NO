@@ -1,5 +1,6 @@
 // Saved scenarios: up to ten plans kept on this device, each with a letter (Plan A, Plan B …) and
-// the time it was saved. There are no names to type: the app has no free-text fields.
+// the time it was saved. A plan the user made by changing a suggested one is kept here too: its
+// scenario has own: { number } and it is shown as "Min plan <number>" (see plans.js). There are no names to type: the app has no free-text fields.
 // Stored under SCENARIOS_KEY as { version: 1, items: [{ id, letter, savedAt, scenario, summary }] }.
 // Nothing here is sent anywhere.
 import { checkScenario, validate } from './scenario.js';
@@ -77,6 +78,16 @@ export function scenarioStore(storage) {
       const item = { id: `${letter}-${now.getTime().toString(36)}`, letter, savedAt, scenario, summary: isSummary(summary) ? summary : null };
       const next = [...items, item].sort((a, b) => LETTERS.indexOf(a.letter) - LETTERS.indexOf(b.letter));
       return write(next) ? { ok: true, item } : { ok: false, reason: 'storage' };
+    },
+    // Replaces the scenario (and summary) of a saved item. Returns { ok, item } or { ok: false, reason }.
+    update(id, scenario, summary = null) {
+      if (!checkScenario(scenario).ok) return { ok: false, reason: 'invalid' };
+      const items = list();
+      const at = items.findIndex((item) => item.id === id);
+      if (at < 0) return { ok: false, reason: 'missing' };
+      const item = { ...items[at], scenario, summary: isSummary(summary) ? summary : null };
+      items[at] = item;
+      return write(items) ? { ok: true, item } : { ok: false, reason: 'storage' };
     },
     remove(id) {
       const items = list();

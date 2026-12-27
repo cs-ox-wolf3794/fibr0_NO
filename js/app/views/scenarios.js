@@ -1,44 +1,30 @@
-// Saved plans: the scenarios kept on this device, with open, compare and delete, and a side-by-side
-// comparison of any two (they may have different answers).
+// Mine planer: the plans kept on this device in one list, both the ones the user made on the
+// timeline (Min plan 1 to 5) and the ones saved as they were suggested. Each shows what it means in
+// one line and a small timeline; any two can be compared (they may have different answers).
 import { h, icon } from '../dom.js';
 import { t, sentence } from '../i18n.js';
-import { kr, date, weeks } from '../format.js';
+import { date, weeks } from '../format.js';
 import { state } from '../store.js';
 import { isComplete, isAvailableCountry } from '../model.js';
 import { button, notice, openSheet, toast } from '../components/controls.js';
 import { timeline, timelineLegend } from '../components/timeline.js';
 import { copyable } from '../components/data-table.js';
 import { MAX_SCENARIOS } from '../storage.js';
-import { parentDaysAtHome, daysAtHome, currentComputation } from './shared.js';
+import { daysAtHome, currentComputation, percentOf } from './shared.js';
 import { scenarios, scenarioLabel, figuresOf, openScenario, openShareSheet, downloadScenario, fileInput, saveScenario, currentScenario } from './share.js';
 
-const PARENTS = ['mother', 'partner'];
-
-// The weekdays a parent is away from work in a plan: benefit, holiday, unpaid and care leave.
-const leaveWeekdays = (p) => (p ? (p.benefitWeekdays ?? 0) + (p.holidayWeekdays ?? 0) + (p.unpaidWeekdays ?? 0) + (p.careLeaveWeekdays ?? 0) : null);
-
+// The short comparison: what the plans give, not the kroner behind it (that is in the details).
 function compareTable(items) {
-  const roleIn = (f, parent) => f?.ctx.people[parent]?.role;
-  const roles = (parent) => [...new Set(items.map(({ figures }) => roleIn(figures, parent)).filter(Boolean))].map((r) => t(`role.${r}`)).join(' / ');
   const cell = (fn) => ({ figures }) => {
     if (!figures) return '–';
     const value = fn(figures);
     return value === null || value === undefined ? '–' : value;
   };
-  const arrivalKey = (f) => (f.ctx.isBirth ? (f.ctx.household.event.birthDate ? 'timeline.birth' : 'timeline.due') : 'timeline.takeover');
   const rows = [
-    [t('compare.arrival'), cell((f) => `${sentence(t(arrivalKey(f)))}: ${date(f.ctx.arrival)}`)],
-    [t('compare.years'), cell((f) => (f.pay.years.fromYear === f.pay.years.toYear ? String(f.pay.years.fromYear) : `${f.pay.years.fromYear}–${f.pay.years.toYear}`))],
-    [t('compare.totalBeforeTax'), cell((f) => kr(f.pay.gross))],
-    [t('compare.totalAfterTax'), cell((f) => kr(f.pay.estimatedNet))],
-    [t('plan.beforeTaxYear'), cell((f) => kr(f.year.gross))],
-    [t('plan.afterTaxYear'), cell((f) => kr(f.year.net))],
+    [t('period.share'), cell((f) => `${percentOf(f.period.shareOfNormalNet)} %`)],
     [t('plan.timeAtHome'), cell((f) => weeks(daysAtHome(f.off)))],
-    ...PARENTS.filter((p) => items.some(({ figures }) => roleIn(figures, p))).flatMap((parent) => [
-      [t('compare.daysFor', { role: roles(parent) }), cell((f) => (f.off.parents[parent] ? weeks(parentDaysAtHome(f.off.parents[parent])) : null))],
-      [t('compare.leaveFor', { role: roles(parent) }), cell((f) => { const n = leaveWeekdays(f.reconciled.parents[parent]); return n === null ? null : weeks(n); })],
-    ]),
-    [t('compare.together'), cell((f) => weeks(f.off.daysWithBothHome ?? 0))],
+    [t('compare.together'), cell((f) => (f.ctx.people.mother && f.ctx.people.partner ? weeks(f.off.daysWithBothHome ?? 0) : null))],
+    [t('period.lastDay'), cell((f) => (f.period.lastLeaveDay ? date(f.period.lastLeaveDay) : null))],
     [t('compare.coverage'), cell((f) => `${f.ctx.quota[f.plan.rate].coveragePercent} %`)],
   ];
   return copyable(h('table', { id: 'scenario-compare-table', class: 'figures' },
@@ -47,10 +33,9 @@ function compareTable(items) {
     h('tbody', {}, rows.map(([label, value]) => h('tr', {}, h('th', { scope: 'row' }, label), items.map((entry) => h('td', { class: 'num' }, value(entry))))))), t('scenarios.compareTitle'));
 }
 
+const readOnlyTimeline = (figures) => timeline({ plan: figures.plan, ctx: figures.ctx, roleOf: (parent) => t(`role.${figures.ctx.people[parent].role}`), arrivalLabel: t(figures.ctx.isBirth ? (figures.ctx.household.event.birthDate ? 'timeline.birth' : 'timeline.due') : 'timeline.takeover') });
 function timelineOf({ item, figures }) {
-  const body = figures
-    ? timeline({ plan: figures.plan, ctx: figures.ctx, roleOf: (parent) => t(`role.${figures.ctx.people[parent].role}`), arrivalLabel: t(figures.ctx.isBirth ? (figures.ctx.household.event.birthDate ? 'timeline.birth' : 'timeline.due') : 'timeline.takeover') })
-    : notice('warning', h('p', {}, t('scenario.noPlan')));
+  const body = figures ? readOnlyTimeline(figures) : notice('warning', h('p', {}, t('scenario.noPlan')));
   return h('div', { class: 'stack-s compare-timeline' }, h('h3', {}, scenarioLabel(item)), body);
 }
 
@@ -59,10 +44,9 @@ async function compareSection(items) {
   return h('section', { class: 'card', id: 'scenario-compare', 'aria-labelledby': 'scenario-compare-h' },
     h('h2', { id: 'scenario-compare-h', tabindex: -1 }, t('scenarios.compareTitle')),
     h('p', { class: 'small muted' }, t('scenarios.compareHelp')),
-    compareTable(both),
-    h('h3', {}, t('timeline.title')),
     timelineLegend(),
     h('div', { class: 'compare-timelines' }, both.map(timelineOf)),
+    compareTable(both),
     both.some(({ figures }) => figures?.edited) && h('p', { class: 'small muted' }, t('scenario.edited')));
 }
 
@@ -99,11 +83,9 @@ export async function renderScenarios(root, isCurrent, after) {
       h('div', { class: 'row spread' }, h('h3', { class: 'scenario-name' }, label), h('span', { class: 'chip' }, a.householdType === 'single' ? t('scenarios.one') : t('scenarios.two'))),
       h('p', { class: 'small muted' }, t(a.eventType === 'birth' ? (a.born ? 'scenario.fact.born' : 'scenario.fact.due') : 'scenario.fact.takeover', { date: date(a.born && a.eventType === 'birth' ? a.birthDate : a.date) })),
       !available && notice('warning', h('p', {}, t('incoming.problem.country'))),
-      available && item.summary && h('dl', { class: 'facts' },
-        h('div', {}, h('dt', {}, t('plan.beforeTaxYear')), h('dd', {}, kr(item.summary.gross))),
-        h('div', {}, h('dt', {}, t('plan.afterTaxYear')), h('dd', {}, kr(item.summary.net)))),
+      available && h('div', { class: 'stack-s scenario-preview', dataset: { preview: item.id } }, h('p', { class: 'small muted' }, t('plans.calculating'))),
       h('div', { class: 'pills' },
-        button([icon('arrow'), t('scenarios.open')], { variant: 'small', disabled: !available, dataset: { action: 'open' }, 'aria-label': `${t('scenarios.open')}: ${label}`, onClick: () => openScenario(item.scenario) }),
+        button([icon('arrow'), t('scenarios.open')], { variant: 'small', disabled: !available, dataset: { action: 'open' }, 'aria-label': `${t('scenarios.open')}: ${label}`, onClick: () => openScenario(item.scenario, undefined, item) }),
         toggle,
         button([icon('share'), t('save.share')], { variant: 'quiet small', disabled: !available, dataset: { action: 'share' }, 'aria-label': `${t('save.share')}: ${label}`, onClick: () => openShareSheet(item.scenario) }),
         button([icon('download'), t('save.download')], { variant: 'quiet small', dataset: { action: 'download' }, 'aria-label': `${t('save.download')}: ${label}`, onClick: () => downloadScenario(item.scenario) }),
@@ -141,5 +123,15 @@ export async function renderScenarios(root, isCurrent, after) {
       deleteAll && h('div', {}, deleteAll)),
     compareHolder,
     notice('', h('p', {}, t('scenarios.private'))));
+  // What each plan means in one line, and its timeline, worked out again from its own answers.
+  for (const item of items) {
+    const holder = root.querySelector(`[data-preview="${item.id}"]`);
+    if (!holder) continue;
+    const figures = await figuresOf(item.scenario).catch(() => null);
+    if (!isCurrent()) return;
+    holder.replaceChildren(...(figures
+      ? [h('p', { class: 'scenario-line' }, figures.line), readOnlyTimeline(figures)]
+      : [notice('warning', h('p', {}, t('scenario.noPlan')))]));
+  }
   after?.();
 }

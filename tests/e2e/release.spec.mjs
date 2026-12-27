@@ -55,19 +55,20 @@ const timeline = (page) => page.locator('.timeline .tl-seg').evaluateAll((segmen
 test('Norway shared-period split and the most-time-together plan, saved and reopened', async ({ page }) => {
   test.setTimeout(90_000);
   await answerQuestions(page);
-  const together = page.locator('.plan-card[data-label="mostTogether"]');
+  const together = page.locator('#picks .plan-chip[data-pick="mostTogether"]');
   await expect(together).toBeVisible();
-  await expect(together.locator('.chip')).toHaveText('Mest tid sammen');
-  await expect(together.locator('[data-together=""] strong')).toHaveText(/\d+ uke/);
-  await expect(together.locator('[data-together="note"]')).toHaveText(/Dere er hjemme sammen lenger/);
+  await expect(together.locator('strong')).toHaveText('Mest hjemme samtidig');
+  await expect(together).toHaveText(/\d+ uker samtidig/);
+  await together.click();
+  await expect(page.locator('#chooser [data-together="note"]')).toHaveText(/Dere er hjemme sammen lenger/);
   const index = await together.getAttribute('data-plan');
-  await together.locator(`a[href="#/plan/${index}"]`).click();
+  await page.locator(`#top-plan a[href="#/plan/${index}"]`).click();
   await ready(page, 'plan');
   await expect(page.locator('#plan-together strong')).toHaveText(/\d+ uke/);
   const figures = await page.locator('#figures').innerText();
   await page.locator('#save-scenario').click();
   await expect(page.locator('#toast')).toContainText('A');
-  await page.goto('/#/scenarios');
+  await page.goto('/#/mine');
   await ready(page, 'scenarios');
   await page.locator('#scenario-list .scenario-item[data-letter="A"] [data-action="open"]').click();
   await page.locator('#replace-confirm').click();

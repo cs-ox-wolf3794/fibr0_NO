@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { readFile } from 'node:fs/promises';
-import { answerQuestions, openPanel, noMissingText, ready } from './helpers.mjs';
+import { answerQuestions, openPanel, noMissingText, ready, slider, changePlan } from './helpers.mjs';
 
 const HOUSEHOLDS = {
   'two parents, birth': {},
@@ -13,7 +13,7 @@ for (const [name, options] of Object.entries(HOUSEHOLDS)) {
   test(`questions to plans: ${name}`, async ({ page }) => {
     await answerQuestions(page, options);
     await expect(page.locator('#top-plan')).toBeVisible();
-    expect(await page.locator('.plan-card').count()).toBeGreaterThanOrEqual(1);
+    expect(await page.locator('#picks .plan-chip').count()).toBeGreaterThanOrEqual(1);
     await expect(page.locator('#entitled > summary')).toBeVisible();
     // No table of figures on the planner unless a section is opened.
     expect(await page.locator('#planner-main table').evaluateAll((tables) => tables.filter((table) => !table.closest('details:not([open])')).length)).toBe(0);
@@ -50,15 +50,14 @@ test('an amount field accepts digits only', async ({ page }) => {
 
 test('moving the slider changes the plan at the top', async ({ page }) => {
   await answerQuestions(page);
-  const slider = page.locator('#weight');
-  await slider.focus();
+  await (await slider(page)).focus();
   await page.keyboard.press('Home');
   const mostTime = await page.locator('#top-plan').getAttribute('data-plan');
   await page.keyboard.press('End');
   const mostPay = await page.locator('#top-plan').getAttribute('data-plan');
   expect(mostTime).not.toBe(mostPay);
   expect(mostPay).toBe('0');
-  await expect(page.locator('#top-plan .chip')).toHaveText('Mest penger');
+  await expect(page.locator('#top-plan .chip')).toHaveText('Høyest inntekt');
 });
 
 test('the planner opens with an example plan and says the figures are examples', async ({ page }) => {
@@ -152,7 +151,7 @@ test('extra days are drawn apart from ordinary leave and match the list for ever
   for (const key of ['Home', 'End']) {
     await page.goto('/#/planner');
     await ready(page, 'planner');
-    await page.locator('#weight').focus();
+    await (await slider(page)).focus();
     await page.keyboard.press(key);
     await page.locator('#top-plan a.btn').click();
     await ready(page, 'plan');
@@ -168,17 +167,128 @@ test('extra days are drawn apart from ordinary leave and match the list for ever
   expect(extras[0]).toBeGreaterThan(extras[1]);
 });
 
-test('two plans can be compared side by side', async ({ page }) => {
+test('the suggested plans are chips with a name and one line, and the other alternatives are behind a closed slider', async ({ page }) => {
   await answerQuestions(page);
-  const toggles = page.locator('.plan-card button[aria-pressed]');
-  await toggles.nth(0).click();
-  await toggles.nth(1).click();
-  await page.getByRole('button', { name: 'Sammenlign to' }).click();
-  const sheet = page.locator('dialog.sheet');
-  await expect(sheet).toBeVisible();
-  expect(await sheet.locator('tbody tr').count()).toBeGreaterThanOrEqual(7);
-  await page.keyboard.press('Escape');
-  await expect(sheet).toHaveCount(0);
+  const chips = page.locator('#picks .plan-chip');
+  expect(await chips.count()).toBeGreaterThanOrEqual(3);
+  for (const text of await chips.allInnerTexts()) expect(text).toMatch(/\d+ % av lønnen · \d+ uker/);
+  await expect(chips.filter({ hasText: 'Høyest inntekt' })).toHaveCount(1);
+  await expect(chips.filter({ hasText: 'Lengst permisjon' })).toHaveCount(1);
+  await expect(page.locator('#picks .plan-chip[aria-pressed="true"]')).toHaveCount(1);
+  // No cards of figures under the timeline any more.
+  await expect(page.locator('.plan-card')).toHaveCount(0);
+  const last = chips.last();
+  await last.click();
+  await expect(last).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#top-plan')).toHaveAttribute('data-plan', await last.getAttribute('data-plan'));
+  await expect(page.locator('#shown-name')).toHaveText((await last.locator('strong').innerText()).trim());
+
+  const more = page.locator('#more-options');
+  expect(await more.evaluate((el) => el.open)).toBe(false);
+  await expect(more.locator('summary')).toHaveText('Flere alternativer');
+  await more.locator('summary').click();
+  await expect(page.locator('#weight')).toBeVisible();
+  // The suggested plans are marked on the slider.
+  expect(await page.locator('#weight-ticks option').count()).toBeGreaterThanOrEqual(2);
+});
+
+test('editing a suggested plan makes an own plan that survives a reload', async ({ page }) => {
+  await answerQuestions(page);
+  await expect(page.locator('#own-plans')).toHaveCount(0);
+  const suggested = await page.locator('#picks .plan-chip[aria-pressed="true"]').getAttribute('data-pick');
+  const blocks = page.locator('button.tl-seg');
+  const count = await blocks.count();
+  await changePlan(page);
+  await expect(page.locator('#toast')).toContainText('Min plan 1');
+  const own = page.locator('#own-plans .plan-chip[data-own="1"]');
+  await expect(own).toHaveAttribute('aria-pressed', 'true');
+  await expect(own).toHaveText(/Min plan 1\s*\d+ % av lønnen/);
+  await expect(page.locator('#shown-name')).toHaveText('Min plan 1');
+  await expect(page.locator('#picks .plan-chip[aria-pressed="true"]')).toHaveCount(0);
+  await expect(blocks).toHaveCount(count + 1);
+  // A second change is the same own plan, not a new one.
+  await changePlan(page);
+  await expect(page.locator('#own-plans .plan-chip')).toHaveCount(1);
+  await expect(blocks).toHaveCount(count + 2);
+
+  await page.reload();
+  await ready(page, 'planner');
+  await expect(own).toHaveAttribute('aria-pressed', 'true');
+  await expect(blocks).toHaveCount(count + 2);
+  // The suggested plan is still there as it was, and the own plan can be gone back to.
+  await page.locator(`#picks .plan-chip[data-pick="${suggested}"]`).click();
+  await expect(blocks).toHaveCount(count);
+  await expect(own).toHaveAttribute('aria-pressed', 'false');
+  await own.click();
+  await expect(blocks).toHaveCount(count + 2);
+  // It is in Mine planer, and saving it again does not make a copy.
+  await page.locator('#save-scenario').click();
+  await expect(page.locator('#toast')).toContainText('ligger allerede i Mine planer');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('vugge.scenarios.v1')).items.map((item) => [item.scenario.version, item.scenario.own.number]))).toEqual([[2, 1]]);
+
+  // Other answers: the plan is kept, marked, and can be fitted to them.
+  await answerQuestions(page, { choose: { 'p1.partTime': 3 } });
+  const stale = page.locator('#own-plans .plan-chip[data-own="1"]');
+  await expect(stale).toHaveAttribute('data-stale', '');
+  await expect(stale).toContainText('Laget for andre svar');
+  await stale.click();
+  await expect(page.locator('#own-stale')).toBeVisible();
+  await expect(page.locator('#own-original')).toBeVisible();
+  await page.locator('#own-adapt').click();
+  await expect(page.locator('#toast')).toContainText('tilpasset');
+  await expect(stale).toHaveAttribute('aria-pressed', 'true');
+  await expect(stale).not.toHaveAttribute('data-stale', '');
+  await noMissingText(page);
+});
+
+test('two own plans are compared', async ({ page }) => {
+  test.setTimeout(90_000);
+  await answerQuestions(page);
+  await page.locator('#picks .plan-chip').first().click();
+  await changePlan(page);
+  await expect(page.locator('#own-plans .plan-chip')).toHaveCount(1);
+  await page.locator('#picks .plan-chip').last().click();
+  await changePlan(page);
+  await expect(page.locator('#own-plans .plan-chip')).toHaveCount(2);
+  await expect(page.locator('#shown-name')).toHaveText('Min plan 2');
+
+  await page.locator('.tab[data-route="mine"]').click();
+  await ready(page, 'scenarios');
+  await expect(page.locator('h1')).toHaveText('Mine planer');
+  const items = page.locator('#scenario-list .scenario-item');
+  await expect(items).toHaveCount(2);
+  await expect(items.nth(0).locator('.scenario-name')).toHaveText(/^Min plan 1 · /);
+  await expect(items.nth(1).locator('.scenario-name')).toHaveText(/^Min plan 2 · /);
+  // Each says what it gives in one line and shows a small timeline.
+  for (const n of [0, 1]) {
+    await expect(items.nth(n).locator('.scenario-line')).toHaveText(/\d+ % av lønnen · \d+ uker/);
+    await expect(items.nth(n).locator('.timeline')).toHaveCount(1);
+    await expect(items.nth(n).locator('.tl-handle')).toHaveCount(0);
+  }
+  await items.nth(0).locator('[data-action="compare"]').click();
+  await items.nth(1).locator('[data-action="compare"]').click();
+  await page.locator('#scenario-compare-button').click();
+  const table = page.locator('#scenario-compare-table');
+  await expect(table).toBeVisible();
+  // Share of normal pay, weeks at home, weeks at the same time, last day of leave, coverage.
+  await expect(table.locator('tbody tr')).toHaveCount(5);
+  const shares = await table.locator('tbody tr').nth(0).locator('td').allInnerTexts();
+  expect(shares[0]).toMatch(/^\d+ %$/);
+  expect(shares[0]).not.toEqual(shares[1]);
+  await expect(page.locator('#scenario-compare .compare-timeline .timeline')).toHaveCount(2);
+  await noMissingText(page);
+
+  // The old address of the saved plans leads here.
+  await page.goto('/#/scenarios');
+  await expect(page).toHaveURL(/#\/mine$/);
+  // Opening one shows that own plan in the planner again.
+  await ready(page, 'scenarios');
+  await items.nth(0).locator('[data-action="open"]').click();
+  await page.locator('#replace-confirm').click();
+  await ready(page, 'plan');
+  await page.goto('/#/planner');
+  await ready(page, 'planner');
+  await expect(page.locator('#own-plans .plan-chip[data-own="1"]')).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('a plan shows a source link on every line, a timeline, a chart and a to-do list', async ({ page }) => {
@@ -452,7 +562,6 @@ for (const theme of ['dark', 'light']) {
     };
     await ready(page, 'planner');
     await scan('plans');
-    await page.locator('.plan-card button[aria-pressed]').nth(0).click();
     await page.locator('#top-plan a.btn').click();
     await ready(page, 'plan');
     await scan('plan');
@@ -623,7 +732,7 @@ test('the income from birth to kindergarten follows the start date, and tables a
 test('choosing 100 % gives only plans at the full rate', async ({ page }) => {
   await answerQuestions(page, { choose: { rate: 1 } });
   await expect(page.locator('#entitlement thead th')).toHaveText(['Del av perioden', 'Hvem', '100 % dekning']);
-  await page.locator('#weight').focus();
+  await (await slider(page)).focus();
   for (const key of ['Home', 'End']) {
     await page.keyboard.press(key);
     await page.locator('#top-plan a.btn').click();
@@ -632,13 +741,13 @@ test('choosing 100 % gives only plans at the full rate', async ({ page }) => {
     await expect(page.locator('#recon-quota tbody tr').last()).toContainText('49 uker');
     await page.goBack();
     await ready(page, 'planner');
-    await page.locator('#weight').focus();
+    await (await slider(page)).focus();
   }
 });
 
 test('reconciliation: weeks, public holidays and paid holiday with carry-over add up on the page', async ({ page }) => {
   await answerQuestions(page, { choose: { 'p0.publicHolidays': 1, 'p1.publicHolidays': 1, rate: 1 }, set: { 'p0.carryOver': 5 } });
-  await page.locator('#weight').focus();
+  await (await slider(page)).focus();
   await page.keyboard.press('End');
   await page.locator('#top-plan a.btn').click();
   await ready(page, 'plan');
@@ -796,7 +905,7 @@ test('answers saved under the old name are moved to Vugge once, in Norway', asyn
   expect(stored.now.answers.date).toBe('2027-03-10');
   // How far the questions had got is no longer kept.
   expect(stored.now.step).toBe(undefined);
-  await expect(page.locator('.plan-card').first()).toBeVisible();
+  await expect(page.locator('#picks .plan-chip').first()).toBeVisible();
 });
 
 test('unpaid leave as a break in the leave and a chosen split of the shared period change the plans, last, and can be taken back', async ({ page }) => {
@@ -845,9 +954,9 @@ test('the leave is used before barnehage starts unless another date is chosen', 
   // Due 20 August 2027: the child has a right to a place from 1 August 2028, and little else fits.
   await answerQuestions(page, { date: '2027-08-20' });
   await expect(page.locator('#use-by-shown')).toHaveText(/før 1\.\saug\.\s2028/);
-  const lastDays = await page.locator('.plan-card [data-last] strong').allInnerTexts();
+  const lastDays = await page.locator('#picks .plan-chip').evaluateAll((chips) => chips.map((chip) => chip.dataset.last));
   expect(lastDays.length).toBeGreaterThan(0);
-  for (const day of lastDays) expect(day).toMatch(/2028$/);
+  for (const day of lastDays) expect(day).toMatch(/^2028-/);
 
   // A date no plan can meet: the app says which date works and offers it.
   await page.evaluate(() => {
@@ -859,7 +968,7 @@ test('the leave is used before barnehage starts unless another date is chosen', 
   await ready(page, 'planner');
   await expect(page.locator('#use-by-too-early')).toHaveText(/Ingen plan rekker å bruke all permisjonen før 1\.\sdes\.\s2027/);
   await page.locator('#use-earliest').click();
-  await expect(page.locator('.plan-card').first()).toBeVisible();
+  await expect(page.locator('#picks .plan-chip').first()).toBeVisible();
   await expect(page.locator('#use-by-too-early')).toHaveCount(0);
 
   // With no limit of one's own, longer plans come back.

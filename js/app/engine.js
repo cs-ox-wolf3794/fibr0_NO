@@ -4,7 +4,8 @@
 import { countryPack, countryOf, loadCountry, validateHousehold } from '../engine/countries.js';
 import { loadRuleModule } from './modules.js';
 import { state, save } from './store.js';
-import { computationKey } from './model.js';
+import { computationKey, isExample } from './model.js';
+import { ownPlans, planOf, keyOf } from './plans.js';
 
 export { computationKey };
 
@@ -59,22 +60,47 @@ function optimizeInWorker(household, options) {
 const KEEP = 4;
 const results = new Map();
 
-// Plans changed by hand, kept with the answers on this device (state.edits), so they survive a
-// reload. Only the edits of one calculation are kept: changing the answers starts afresh.
+// The plan changed by hand for a calculation. A changed plan is kept as an own plan ("Min plan 1",
+// see plans.js) and state.ownId names the one on show; it counts here only when it was made for
+// this calculation. While the figures are the example's, or when an own plan cannot be kept, the
+// change lives for this visit only.
+const own = ownPlans();
+const visit = new Map();
+export { own as ownPlanList };
 export function editsFor(key) {
-  const mine = () => (state.edits?.key === key ? state.edits.plans : {});
-  const write = (change) => {
-    const plans = { ...mine() };
-    change(plans);
-    state.edits = { key, plans };
-    save();
+  const shown = () => {
+    const item = state.ownId ? own.get(state.ownId) : null;
+    return item && keyOf(item) === key ? item : null;
   };
+  const ownAt = (index) => { const item = shown(); return item && item.scenario.plan.index === Number(index) ? item : null; };
+  const k = (index) => `${key}|${Number(index)}`;
   return {
-    has: (index) => Object.hasOwn(mine(), String(index)),
-    get: (index) => (Object.hasOwn(mine(), String(index)) ? mine()[String(index)] : undefined),
-    set: (index, plan) => write((plans) => { plans[String(index)] = plan; }),
-    delete: (index) => write((plans) => { delete plans[String(index)]; }),
-    entries: () => Object.entries(mine()),
+    // The own plan on show, or null.
+    own: shown,
+    has: (index) => Boolean(ownAt(index)) || visit.has(k(index)),
+    get(index) { const item = ownAt(index); return item ? planOf(item) : visit.get(k(index)); },
+    // Returns false when five own plans exist and none was named to give way (replace: its id).
+    set(index, plan, replace = null) {
+      const item = ownAt(index);
+      if (item) { own.update(item.id, { plan }); return true; }
+      if (visit.has(k(index)) || isExample(state.answers)) { visit.set(k(index), plan); return true; }
+      const made = own.create({ answers: state.answers, weight: state.weight, index: Number(index), plan, kindergarten: state.kindergarten }, replace);
+      if (made.ok) { state.ownId = made.item.id; save(); return true; }
+      if (made.reason === 'limit') return false;
+      visit.set(k(index), plan);
+      return true;
+    },
+    // For this visit only (a plan opened from a file when no own plan can be kept).
+    setForVisit(index, plan) { visit.set(k(index), plan); },
+    delete(index) {
+      const item = ownAt(index);
+      if (item) { own.remove(item.id); state.ownId = null; save(); } else visit.delete(k(index));
+    },
+    entries() {
+      const item = shown();
+      if (item) return [[String(item.scenario.plan.index), planOf(item)]];
+      return [...visit].filter(([name]) => name.startsWith(`${key}|`)).map(([name, plan]) => [name.slice(key.length + 1), plan]);
+    },
   };
 }
 

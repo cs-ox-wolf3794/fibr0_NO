@@ -16,6 +16,8 @@ function migrate() {
     const saved = JSON.parse(old);
     if (saved && typeof saved === 'object' && saved.answers && typeof saved.answers === 'object') {
       saved.answers = { country: 'NO', ...saved.answers };
+      // How far the questions had got, from the time they came one per screen, is not moved.
+      for (const key of ['step', 'reached', 'done']) delete saved[key];
       localStorage.setItem(KEY, JSON.stringify(saved));
     }
     localStorage.removeItem(OLD_KEY);
@@ -31,10 +33,12 @@ function read() {
   return null;
 }
 
-// planIndex: the plan last looked at (its place on the frontier). edits: plans changed by hand,
-// { key, plans: { index: plan } }, where key names the calculation they belong to.
+// planIndex: the plan last looked at (its place on the frontier). ownId: the own plan on show
+// (plans.js), or null. edits: plans changed by hand as an earlier version kept them,
+// { key, plans: { index: plan } }; they are made into own plans once (the planner does that) and
+// nothing writes them any more.
 export const noEdits = () => ({ key: null, plans: {} });
-export const state = { answers: defaultAnswers(), language: 'nb', theme: 'dark', weight: 50, kindergarten: null, planIndex: null, edits: noEdits(), ...read() };
+export const state = { answers: defaultAnswers(), language: 'nb', theme: 'dark', weight: 50, kindergarten: null, planIndex: null, ownId: null, edits: noEdits(), ...read() };
 // Answers saved by an earlier version get the defaults for questions added since.
 {
   const fresh = defaultAnswers();
@@ -44,6 +48,7 @@ export const state = { answers: defaultAnswers(), language: 'nb', theme: 'dark',
   for (const key of ['step', 'reached', 'done']) delete state[key];
   if (!(Number.isInteger(state.weight) && state.weight >= 0 && state.weight <= 100)) state.weight = 50;
   if (!(Number.isInteger(state.planIndex) && state.planIndex >= 0)) state.planIndex = null;
+  if (typeof state.ownId !== 'string') state.ownId = null;
   const e = state.edits;
   if (!(e && typeof e === 'object' && typeof e.key === 'string' && e.plans && typeof e.plans === 'object' && !Array.isArray(e.plans))) state.edits = noEdits();
 }
@@ -55,6 +60,6 @@ export function save() {
 }
 
 export function reset() {
-  Object.assign(state, { answers: defaultAnswers(), kindergarten: null, planIndex: null, edits: noEdits() });
+  Object.assign(state, { answers: defaultAnswers(), kindergarten: null, planIndex: null, ownId: null, edits: noEdits() });
   save();
 }

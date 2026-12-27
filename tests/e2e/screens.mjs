@@ -1,7 +1,7 @@
 // Not a test: saves screenshots of the main views for a visual check.
 // Usage: node tests/e2e/screens.mjs <output directory>   (needs `npm run serve` on port 4173)
 import { chromium } from '@playwright/test';
-import { answerQuestions, ready } from './helpers.mjs';
+import { answerQuestions, ready, slider, changePlan } from './helpers.mjs';
 
 const out = process.argv[2] ?? 'test-results/screens';
 const browser = await chromium.launch();
@@ -31,7 +31,7 @@ for (const [name, viewport] of [['mobile', { width: 360, height: 740 }], ['deskt
     await page.goto('/#/planner');
     await ready(page, 'planner');
     await page.locator('#save-scenario').click();
-    await page.locator('#weight').focus();
+    await (await slider(page)).focus();
     await page.keyboard.press('Home');
     await page.locator('#save-scenario').click();
     await page.goto('/#/scenarios');

@@ -7,12 +7,13 @@ import { t, sentence } from '../i18n.js';
 import { kr, date, weeks, num } from '../format.js';
 import { state, save } from '../store.js';
 import { toHousehold, optionsFor, answersKey, defaultAnswers } from '../model.js';
-import { compute, packOf } from '../engine.js';
+import { compute, packOf, editsFor } from '../engine.js';
+import { isOwn } from '../plans.js';
 import { button, notice, openSheet, toast } from '../components/controls.js';
 import { toScenario, encodeShare, parseScenarioFile, scenarioFile, MAX_LINK, MAX_BYTES } from '../scenario.js';
 import { scenarioStore } from '../storage.js';
 import { qrMatrix, versionFor, textBytes } from '../qr.js';
-import { yearlyMoney, payOver, yearsCovering, parentDaysAtHome, daysAtHome } from './shared.js';
+import { yearlyMoney, payOver, yearsCovering, parentDaysAtHome, daysAtHome, periodFor, periodFigures, planLine } from './shared.js';
 
 export const scenarios = scenarioStore();
 
@@ -23,8 +24,10 @@ const localDay = (when) => {
 };
 const today = () => localDay(Date.now());
 
-// "Plan A · 24 Dec 2026"
-export const scenarioLabel = (item) => t('scenario.label', { letter: item.letter, date: date(localDay(item.savedAt)) });
+// "Plan A · 24 Dec 2026", or "Min plan 2 · 24 Dec 2026" for a plan the user made on the timeline.
+export const scenarioLabel = (item) => (isOwn(item)
+  ? t('own.label', { number: item.scenario.own.number, date: date(localDay(item.savedAt)) })
+  : t('scenario.label', { letter: item.letter, date: date(localDay(item.savedAt)) }));
 
 // The scenario for the answers now, the slider and the plan at this place on the frontier.
 export function currentScenario(data, index) {
@@ -48,7 +51,9 @@ export async function figuresOf(scenario) {
   const plan = edited ? own : plans[index].plan;
   const pay = payOver(plan, ctx, yearsCovering([...plans.map((c) => c.plan), plan], ctx));
   const off = edited ? pack.countDaysOff(plan, ctx) : plans[index].daysOff;
-  return { ctx, index, moved, edited, plan, pay, year: yearlyMoney(pay, ctx), off, reconciled: pack.reconcilePlan(plan, ctx) };
+  const period = periodFigures(plan, ctx, periodFor(data, [plan]));
+  const line = planLine(period, off, Boolean(ctx.people.mother && ctx.people.partner));
+  return { ctx, index, moved, edited, plan, pay, year: yearlyMoney(pay, ctx), off, period, line, reconciled: pack.reconcilePlan(plan, ctx) };
 }
 
 const summaryOf = (figures) => (figures ? { gross: Math.round(figures.year.gross), net: Math.round(figures.year.net) } : null);
@@ -71,18 +76,26 @@ export async function saveScenario(scenario) {
 
 // Replaces the answers, the slider, the chosen plan and the changed plans with a scenario's,
 // and shows its plan. A changed plan for a parent the household does not have is left out.
-export async function applyScenario(scenario) {
+// item: the saved item the scenario comes from, when it is one. A changed plan is shown as the
+// own plan it is, or becomes a new own plan.
+export async function applyScenario(scenario, item = null) {
   const answers = copy(scenario.answers);
   const parents = answers.householdType === 'single' ? [answers.p0.role === 'mother' ? 'mother' : 'partner'] : ['mother', 'partner'];
   const edits = Object.fromEntries(Object.entries(copy(scenario.edits)).filter(([, plan]) => plan.segments.every((s) => parents.includes(s.parent))));
   Object.assign(state, {
     answers, kindergarten: copy(scenario.kindergarten ?? null),
-    weight: scenario.plan.weight, planIndex: scenario.plan.index, edits: { key: answersKey(answers), plans: edits },
+    weight: scenario.plan.weight, planIndex: scenario.plan.index, ownId: null,
   });
   save();
   // The plan saved, or the nearest one if the rules have changed since.
   const index = (await figuresOf(scenario).catch(() => null))?.index ?? scenario.plan.index;
   state.planIndex = index;
+  const changed = edits[String(index)];
+  if (item && isOwn(item) && item.scenario.plan.index === index) state.ownId = item.id;
+  else if (changed) {
+    const mine = editsFor(answersKey(answers));
+    if (mine.set(index, changed) === false) mine.setForVisit(index, changed);
+  }
   save();
   if (location.hash === `#/plan/${Number(index)}`) {
     window.dispatchEvent(new Event('vugge:refresh-route'));
@@ -95,12 +108,12 @@ export async function applyScenario(scenario) {
 const hasAnswers = () => JSON.stringify(state.answers) !== JSON.stringify(defaultAnswers());
 
 // Asks before replacing answers that are already there.
-export function openScenario(scenario, before = () => {}) {
-  if (!hasAnswers()) { before(); applyScenario(scenario); return; }
+export function openScenario(scenario, before = () => {}, item = null) {
+  if (!hasAnswers()) { before(); applyScenario(scenario, item); return; }
   const sheet = openSheet(t('scenario.replaceTitle'), h('div', { class: 'stack', id: 'replace-sheet' },
     h('p', {}, t('scenario.replaceText')),
     h('div', { class: 'row wrap' },
-      button(t('scenario.replace'), { variant: 'primary', id: 'replace-confirm', onClick: () => { sheet.close(); before(); applyScenario(scenario); } }),
+      button(t('scenario.replace'), { variant: 'primary', id: 'replace-confirm', onClick: () => { sheet.close(); before(); applyScenario(scenario, item); } }),
       button(t('scenario.cancel'), { variant: 'quiet', onClick: () => sheet.close() }))));
 }
 
@@ -288,7 +301,12 @@ export function saveShareCard(data, index) {
     h('h2', { id: 'save-share-h' }, t('save.title')),
     h('p', { class: 'small muted' }, t('save.text')),
     h('div', { class: 'pills' },
-      button([icon('saved'), t('save.scenario')], { variant: 'small', id: 'save-scenario', onClick: () => saveScenario(scenario()) }),
+      button([icon('saved'), t('save.scenario')], { variant: 'small', id: 'save-scenario', onClick: () => {
+        // A plan changed on the timeline is in the list already, as an own plan.
+        const mine = data.edits.own();
+        if (mine && mine.scenario.plan.index === index()) toast(t('own.alreadySaved', { name: t('own.name', { number: mine.scenario.own.number }) }));
+        else saveScenario(scenario());
+      } }),
       button([icon('share'), t('save.share')], { variant: 'small', id: 'save-share-link', onClick: () => openShareSheet(scenario()) }),
       button([icon('qr'), t('save.qr')], { variant: 'small', id: 'save-qr', onClick: async () => {
         try { openQrSheet(shareLink(await encodeShare(scenario()))); } catch { openShareSheet(scenario()); }
@@ -296,5 +314,5 @@ export function saveShareCard(data, index) {
       button([icon('download'), t('save.download')], { variant: 'small', id: 'save-download', onClick: () => downloadScenario(scenario()) }),
       button([icon('upload'), t('save.open')], { variant: 'small', id: 'save-open', onClick: () => input.click() }),
       input),
-    h('p', { class: 'small' }, h('a', { href: '#/scenarios' }, t('save.seeSaved'))));
+    h('p', { class: 'small' }, h('a', { href: '#/mine' }, t('save.seeSaved'))));
 }

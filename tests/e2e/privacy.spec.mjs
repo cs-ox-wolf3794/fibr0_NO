@@ -4,7 +4,7 @@
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
-import { answerQuestions, noMissingText, ready } from './helpers.mjs';
+import { answerQuestions, noMissingText, ready, slider, changePlan } from './helpers.mjs';
 
 const precache = async () => {
   const text = await readFile(new URL('../../js/generated/precache.js', import.meta.url), 'utf8');
@@ -167,7 +167,7 @@ test('saving, sharing, downloading and opening a plan make no request', async ({
   await page.locator('#save-scenario').click();
   await expect(page.locator('#toast')).not.toBeEmpty();
   // Another point on the slider is another plan to save from the file below.
-  await page.locator('#weight').focus();
+  await (await slider(page)).focus();
   await page.keyboard.press('Home');
   await page.locator('#save-share-link').click();
   await expect(page.locator('#share-sheet')).toBeVisible();
@@ -191,7 +191,7 @@ test('saving, sharing, downloading and opening a plan make no request', async ({
   await page.locator('#incoming-open').click();
   await page.locator('#replace-confirm').click();
   await ready(page, 'plan');
-  await page.goto('/#/scenarios');
+  await page.goto('/#/mine');
   await ready(page, 'scenarios');
   await expect(page.locator('#scenario-list .scenario-item')).toHaveCount(2);
   for (const item of await page.locator('#scenario-list .scenario-item [data-action="compare"]').all()) await item.click();

@@ -3,12 +3,10 @@
 // screen are then asked for side by side, not one import after another.
 // preload:start (scripts/build-preloads.mjs; do not edit)
 const PRELOAD = [
-  'js/app/components/avatar.js',
   'js/app/components/controls.js',
   'js/app/components/data-table.js',
   'js/app/components/panel.js',
   'js/app/components/period-sheet.js',
-  'js/app/components/pot.js',
   'js/app/components/timeline.js',
   'js/app/config.js',
   'js/app/dom.js',
@@ -18,7 +16,7 @@ const PRELOAD = [
   'js/app/model.js',
   'js/app/modules.js',
   'js/app/period.js',
-  'js/app/pot.js',
+  'js/app/plans.js',
   'js/app/qr.js',
   'js/app/scenario.js',
   'js/app/storage.js',

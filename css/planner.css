@@ -43,3 +43,13 @@ dialog.panel-sheet { max-height: 88vh; overflow-y: auto; }
 
 /* The note a first visit reads while the first plan is worked out. */
 .lead { font-size: 1.0625rem; line-height: 1.5; }
+
+/* The plans to choose between: a name and one line of what it gives. */
+.plan-chips { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.plan-chip { display: grid; gap: 2px; justify-items: start; text-align: start; padding: var(--s-2) var(--s-3); min-height: 44px; height: auto; white-space: normal; }
+.plan-chip .small { color: var(--text-2); font-weight: 400; }
+.plan-chip[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.plan-chip[aria-pressed="true"] .small { color: var(--text); }
+.plan-chip[data-stale] { border-style: dashed; }
+#more-options > summary { cursor: pointer; font-weight: 600; min-height: 32px; }
+.scenario-line { font-weight: 600; }

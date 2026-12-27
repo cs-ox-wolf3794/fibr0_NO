@@ -4,21 +4,24 @@ import { h } from '../dom.js';
 import { t, tCode, sentence } from '../i18n.js';
 import { kr, num, num1, weeks, date } from '../format.js';
 import { state, save } from '../store.js';
-import { packOf, compute } from '../engine.js';
+import { packOf, compute, ownPlanList } from '../engine.js';
+import { planOf, keyOf } from '../plans.js';
 import { steps, optionsFor, toHousehold, isExample, withExamples, EXAMPLE_INCOME } from '../model.js';
-import { button, linkButton, notice, sourceLinks, openSheet } from '../components/controls.js';
+import { button, linkButton, notice, sourceLinks, openSheet, toast } from '../components/controls.js';
 import { copyable } from '../components/data-table.js';
 import { createPanel } from '../components/panel.js';
-import { planPot } from '../pot.js';
-import { star, unpaidPart } from '../components/pot.js';
 import { planEditor } from './editor.js';
-import { saveShareCard } from './share.js';
-import { periodFor, periodFigures, percentOf, shareHeadline, periodText, ruleLabeller, notNavNotice, ownerLabel, parentDaysAtHome, ordinarySalary, windowWeeks, kindergartenStart } from './shared.js';
+import { saveShareCard, openScenario } from './share.js';
+import { periodFor, periodFigures, shareHeadline, periodText, planLine, ruleLabeller, notNavNotice, ownerLabel, ordinarySalary, windowWeeks, kindergartenStart } from './shared.js';
 
 const today = () => new Date().toISOString().slice(0, 10);
 const DELAY = 250;
 // The calculation the plan on show was chosen in; another calculation starts from the slider.
 let shownKey = null;
+// Whether "Flere alternativer" is open, for this visit.
+let moreOpen = false;
+// The plans an earlier version kept with the answers are made into own plans once.
+let migrated = false;
 
 const twoAtHome = (ctx) => Boolean(ctx.people.mother && ctx.people.partner);
 
@@ -171,21 +174,43 @@ export async function renderPlanner(root, isCurrent) {
     const { frontier, plans } = result;
     const pack = packOf(ctx);
     const period = periodFor(data);
-    const figuresOf = (plan) => periodFigures(plan, ctx, period);
     const indexOf = (c) => plans.findIndex((f) => JSON.stringify(f.recipe) === JSON.stringify(c.recipe));
     const pickLabel = (index) => {
       const pick = result.picks.find((p) => indexOf(p) === index);
       return t(pick ? `label.${pick.label}` : 'label.between');
     };
     const bySlider = () => frontier.indexOf(pack.rank(frontier, state.weight / 100)[0]);
-    if (shownKey !== data.key || !(Number.isInteger(state.planIndex) && plans[state.planIndex])) {
+    if (!migrated) {
+      migrated = true;
+      if (Object.keys(state.edits?.plans ?? {}).length) {
+        if (!isExample(state.answers)) {
+          const made = ownPlanList.migrate(state.edits, state);
+          const shown = made.find((item) => item.scenario.plan.index === state.planIndex);
+          if (shown) state.ownId = shown.id;
+        }
+        state.edits = { key: null, plans: {} };
+        save();
+      }
+    }
+    // Own plans: those made for these answers can be shown; the others are kept and marked.
+    const owns = ownPlanList.list();
+    const fits = (item) => keyOf(item) === data.key && Boolean(plans[item.scenario.plan.index]);
+    const ownShown = owns.find((item) => item.id === state.ownId && fits(item)) ?? null;
+    const was = JSON.stringify([state.ownId, state.planIndex]);
+    if (state.ownId && !ownShown) state.ownId = null;
+    if (ownShown) {
+      state.planIndex = ownShown.scenario.plan.index;
+      shownKey = data.key;
+    } else if (shownKey !== data.key || !(Number.isInteger(state.planIndex) && plans[state.planIndex])) {
       // A plan chosen before a reload is kept; a new calculation starts where the slider stands.
       if (shownKey !== null || !(Number.isInteger(state.planIndex) && plans[state.planIndex])) state.planIndex = bySlider();
       shownKey = data.key;
-      save();
     }
+    // Written only when something changed, so that opening the page stores nothing by itself.
+    if (was !== JSON.stringify([state.ownId, state.planIndex])) save();
     const index = state.planIndex;
-    const choose = (next, focus) => { state.planIndex = next; save(); show(focus); };
+    const choose = (next, focus, ownId = null) => { state.planIndex = next; state.ownId = ownId; save(); show(focus); };
+    const ownName = (item) => t('own.name', { number: item.scenario.own.number });
 
     // --- the plan on show: its timeline and a few figures ---
     const scrollLeft = main.querySelector('.timeline-scroll')?.scrollLeft ?? null;
@@ -194,7 +219,7 @@ export async function renderPlanner(root, isCurrent) {
     const off = check.ok ? (edited ? pack.countDaysOff(plan, ctx) : plans[index].daysOff) : null;
     const figures = check.ok ? periodFigures(plan, ctx, periodFor(data, [plan])) : null;
     const top = h('section', { class: 'card hero stack', id: 'top-plan', dataset: { plan: String(index) }, 'aria-label': t('plan.figures') },
-      h('div', { class: 'row' }, h('span', { class: 'chip' }, pickLabel(index)), edited && h('span', { class: 'chip' }, t('adjust.edited'))),
+      h('div', { class: 'row' }, h('span', { class: 'chip', id: 'shown-name' }, ownShown ? ownName(ownShown) : pickLabel(index)), edited && !ownShown && h('span', { class: 'chip' }, t('adjust.edited'))),
       ...(check.ok ? [
         ...shareHeadline(figures),
         h('div', { class: 'stats' },
@@ -205,90 +230,87 @@ export async function renderPlanner(root, isCurrent) {
       ] : [h('p', { id: 'figures-hidden' }, t('planner.figuresHidden'))]),
       h('div', { class: 'row' }, linkButton(t('planner.details'), `#/plan/${index}`, 'primary')));
 
-    // --- choosing a plan: the suggested ones, and the slider for those in between ---
-    const range = h('input', { type: 'range', id: 'weight', min: 0, max: 100, step: 5, value: state.weight, 'aria-describedby': 'weight-help' });
+    // --- choosing a plan: the suggested ones and the own ones as chips, the rest behind a slider ---
+    const range = h('input', { type: 'range', id: 'weight', min: 0, max: 100, step: 5, value: state.weight, list: 'weight-ticks', 'aria-describedby': 'weight-help' });
     range.addEventListener('input', () => {
       state.weight = Number(range.value);
       const next = bySlider();
-      if (next !== state.planIndex) choose(next, 'weight'); else save();
+      if (next !== state.planIndex || state.ownId) choose(next, 'weight'); else save();
     });
-    const chooser = h('section', { class: 'card stack', id: 'chooser', 'aria-labelledby': 'chooser-h' },
-      h('h2', { id: 'chooser-h' }, t('plans.sliderTitle')),
-      h('div', { class: 'row', id: 'picks', role: 'group', 'aria-label': t('plans.suggested') }, result.picks.map((pick) => {
-        const at = indexOf(pick);
-        return button(t(`label.${pick.label}`), { variant: 'small', 'aria-pressed': String(at === index), dataset: { pick: pick.label, plan: String(at), handle: `pick-${pick.label}` }, onClick: () => choose(at, `pick-${pick.label}`) });
-      })),
-      h('div', { class: 'slider' },
-        h('label', { for: 'weight', class: 'visually-hidden' }, t('plans.sliderLabel')),
-        range,
-        h('div', { class: 'slider-ends', 'aria-hidden': 'true' }, h('span', {}, t('plans.moreTime')), h('span', {}, t('plans.morePay'))),
-        h('p', { id: 'weight-help', class: 'small muted' }, t('planner.sliderHelp', { count: frontier.length }))),
-      result.useBy?.date && h('p', { class: 'small', id: 'use-by-shown' }, t('useBy.shown', { date: date(result.useBy.date) }), ' ',
-        button(t('useBy.change'), { variant: 'quiet small', onClick: () => openPanel('useBy') })));
-
-    // --- the suggested plans side by side, with compare ---
-    const chosen = new Set();
-    const compareButton = button(t('compare.open'), { variant: 'primary small', id: 'compare-open', disabled: true });
-    const row = (label, value) => [label, value];
-    compareButton.addEventListener('click', () => {
-      const [a1, b1] = [...chosen].map((i) => ({ ...plans[i], title: pickLabel(i), figures: figuresOf(plans[i].plan) }));
-      const rows = [
-        row(t('period.share'), (c) => `${percentOf(c.figures.shareOfNormalNet)} %`),
-        row(t('period.inPeriod'), (c) => kr(c.figures.net)),
-        row(t('plan.timeAtHome'), (c) => weeks(c.time)),
-        ...(twoAtHome(ctx) ? [row(t('compare.together'), (c) => weeks(c.daysOff.daysWithBothHome ?? 0)), row(t('compare.someone'), (c) => weeks(c.daysOff.daysWithSomeoneHome ?? 0))] : []),
-        ...Object.keys(a1.daysOff.parents).map((parent) => row(t('compare.daysFor', { role: t(`role.${ctx.people[parent].role}`) }), (c) => weeks(parentDaysAtHome(c.daysOff.parents[parent])))),
-        row(t('period.lastDay'), (c) => (c.figures.lastLeaveDay ? date(c.figures.lastLeaveDay) : '–')),
-        row(t('compare.coverage'), (c) => `${ctx.quota[c.plan.rate].coveragePercent} %`),
-        row(t('series.nav'), (c) => kr(c.pay.totals.navBenefit)),
-        row(t('series.kontantstotte'), (c) => kr(c.pay.totals.kontantstotte)),
-      ];
-      openSheet(t('compare.title'), copyable(h('table', {},
-        h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, t('compare.measure')), [a1, b1].map((c) => h('th', { scope: 'col', class: 'num' }, c.title)))),
-        h('tbody', {}, rows.map(([label, value]) => h('tr', {}, h('th', { scope: 'row' }, label), h('td', { class: 'num' }, value(a1)), h('td', { class: 'num' }, value(b1)))))), t('compare.title')));
-    });
+    // Where on the slider each suggested plan sits.
+    const ticks = [];
+    for (let w = 0; w <= 100; w += 5) {
+      const at = frontier.indexOf(pack.rank(frontier, w / 100)[0]);
+      const pick = result.picks.find((p) => indexOf(p) === at);
+      if (pick && !ticks.some((x) => x.label === pick.label)) ticks.push({ value: w, label: pick.label });
+    }
+    const lineOf = (plan, daysOff) => planLine(periodFigures(plan, ctx, periodFor(data, [plan])), daysOff, twoAtHome(ctx));
+    const chip = (name, line, attrs, onClick) => button([h('strong', {}, name), h('span', { class: 'small' }, line)], { ...attrs, class: 'btn plan-chip', onClick });
     const mostTime = result.picks.find((p) => p.label === 'mostTime');
-    const togetherNote = (pick) => {
-      if (pick.label !== 'mostTogether') return null;
-      const fewer = mostTime ? (mostTime.daysOff.daysWithSomeoneHome ?? 0) - (pick.daysOff.daysWithSomeoneHome ?? 0) : 0;
+    const pickChips = result.picks.map((pick) => {
+      const at = indexOf(pick);
+      const last = periodFigures(pick.plan, ctx, period).lastLeaveDay;
+      return chip(t(`label.${pick.label}`), lineOf(pick.plan, pick.daysOff),
+        { 'aria-pressed': String(at === index && !ownShown), dataset: { pick: pick.label, plan: String(at), handle: `pick-${pick.label}`, ...(last ? { last } : {}) } },
+        () => choose(at, `pick-${pick.label}`));
+    });
+    const ownChips = owns.map((item) => {
+      const handle = `own-${item.scenario.own.number}`;
+      if (!fits(item)) return chip(ownName(item), t('own.otherAnswers'), { 'aria-pressed': 'false', dataset: { own: String(item.scenario.own.number), stale: '', handle } }, () => openStale(item));
+      const plan = planOf(item);
+      const ok = pack.validatePlan(plan, ctx).ok;
+      return chip(ownName(item), ok ? lineOf(plan, pack.countDaysOff(plan, ctx)) : t('own.breaksRules'),
+        { 'aria-pressed': String(item === ownShown), dataset: { own: String(item.scenario.own.number), handle } }, () => choose(item.scenario.plan.index, handle, item.id));
+    });
+    // An own plan made for other answers: fit it to these, or go back to the answers it was made for.
+    function openStale(item) {
+      const adapt = () => {
+        const at = plans[item.scenario.plan.index] ? item.scenario.plan.index : bySlider();
+        let next = null;
+        try { next = pack.nearestValid(planOf(item), plans[at].plan, ctx); } catch { /* the plan cannot be fitted */ }
+        let ok = false;
+        try { ok = Boolean(next) && pack.validatePlan(next, ctx).ok; } catch { /* as above */ }
+        sheet.close();
+        if (!ok || !ownPlanList.update(item.id, { answers: state.answers, weight: state.weight, index: at, plan: next, kindergarten: state.kindergarten }).ok) { toast(t('own.adaptFailed')); return; }
+        toast(t('own.adapted', { name: ownName(item) }));
+        choose(at, `own-${item.scenario.own.number}`, item.id);
+      };
+      const sheet = openSheet(ownName(item), h('div', { class: 'stack', id: 'own-stale' },
+        h('p', {}, t('own.otherAnswers.text')),
+        h('div', { class: 'row wrap' },
+          !isExample(state.answers) && button(t('own.adapt'), { variant: 'primary', id: 'own-adapt', onClick: adapt }),
+          button(t('own.openOriginal'), { id: 'own-original', onClick: () => openScenario(item.scenario, () => sheet.close(), item) }))));
+    }
+    const togetherPick = result.picks.find((p) => p.label === 'mostTogether');
+    const togetherNote = () => {
+      if (ownShown || !togetherPick || indexOf(togetherPick) !== index) return null;
+      const fewer = mostTime ? (mostTime.daysOff.daysWithSomeoneHome ?? 0) - (togetherPick.daysOff.daysWithSomeoneHome ?? 0) : 0;
       return h('p', { class: 'scene-note', dataset: { together: 'note' } }, fewer >= 0.5
         ? t('together.tradeoff', { weeks: weeks(fewer), plan: t('label.mostTime') })
         : t('together.noTradeoff'));
     };
-    const cards = result.picks.map((pick) => {
-      const at = indexOf(pick);
-      const f = figuresOf(pick.plan);
-      const pot = planPot(pick.plan, ctx, pick.daysOff);
-      const toggle = button(t('compare.add'), { variant: 'quiet small', 'aria-pressed': 'false' });
-      toggle.addEventListener('click', () => {
-        if (chosen.has(at)) chosen.delete(at);
-        else if (chosen.size < 2) chosen.add(at);
-        toggle.setAttribute('aria-pressed', String(chosen.has(at)));
-        compareButton.disabled = chosen.size !== 2;
-      });
-      return h('li', { class: 'card plan-card', dataset: { plan: String(at), label: pick.label } },
-        h('span', { class: 'chip' }, t(`label.${pick.label}`)),
-        h('div', { class: 'stats' },
-          h('div', { class: 'stat', dataset: { share: '' } }, h('span', { class: 'label' }, t('period.shareShort')), h('strong', {}, `${percentOf(f.shareOfNormalNet)} %`)),
-          h('div', { class: 'stat' }, h('span', { class: 'label' }, t('plan.timeAtHome')), h('strong', {}, weeks(pick.time))),
-          twoAtHome(ctx) && h('div', { class: 'stat', dataset: { together: '' } }, h('span', { class: 'label' }, t('compare.together')), h('strong', {}, weeks(pick.daysOff.daysWithBothHome ?? 0))),
-          f.lastLeaveDay && h('div', { class: 'stat', dataset: { last: '' } }, h('span', { class: 'label' }, t('period.lastDay')), h('strong', {}, date(f.lastLeaveDay)))),
-        pot.extra > 0 && h('p', { class: 'extra-pill' }, star(), t(pot.extra === 1 ? 'pot.extraPill.one' : 'pot.extraPill.other', { days: num1(pot.extra) })),
-        pot.unpaid > 0 && h('p', { class: 'scene-note' }, unpaidPart(pot)),
-        togetherNote(pick),
-        h('div', { class: 'actions' },
-          button(t('planner.showPlan'), { variant: 'small', dataset: { show: String(at) }, onClick: () => { choose(at); document.getElementById('top-plan')?.scrollIntoView({ block: 'start' }); } }),
-          linkButton(t('plans.open'), `#/plan/${at}`, 'small'), toggle));
-    });
-    const suggested = h('section', { class: 'stack', 'aria-labelledby': 'picks-h' },
-      h('div', { class: 'row spread' }, h('h2', { id: 'picks-h' }, t('plans.suggested')), compareButton),
-      h('p', { class: 'small muted' }, t('compare.help')),
-      h('ul', { class: 'plan-list' }, cards));
+    const moreOptions = h('details', { id: 'more-options', open: moreOpen },
+      h('summary', {}, t('planner.moreOptions')),
+      h('div', { class: 'slider' },
+        h('label', { for: 'weight', class: 'visually-hidden' }, t('plans.sliderLabel')),
+        range,
+        h('datalist', { id: 'weight-ticks' }, ticks.map((x) => h('option', { value: String(x.value), label: t(`label.${x.label}`) }))),
+        h('div', { class: 'slider-ends', 'aria-hidden': 'true' }, h('span', {}, t('plans.moreTime')), h('span', {}, t('plans.morePay'))),
+        h('p', { id: 'weight-help', class: 'small muted' }, t('planner.sliderHelp', { count: frontier.length }))));
+    moreOptions.addEventListener('toggle', () => { moreOpen = moreOptions.open; });
+    const chooser = h('section', { class: 'card stack', id: 'chooser', 'aria-labelledby': 'chooser-h' },
+      h('h2', { id: 'chooser-h' }, t('plans.sliderTitle')),
+      h('div', { class: 'plan-chips', id: 'picks', role: 'group', 'aria-label': t('plans.suggested') }, pickChips),
+      ownChips.length > 0 && h('div', { class: 'plan-chips', id: 'own-plans', role: 'group', 'aria-label': t('own.title') }, ownChips),
+      togetherNote(),
+      moreOptions,
+      result.useBy?.date && h('p', { class: 'small', id: 'use-by-shown' }, t('useBy.shown', { date: date(result.useBy.date) }), ' ',
+        button(t('useBy.change'), { variant: 'quiet small', onClick: () => openPanel('useBy') })));
 
     main.replaceChildren(...[
       example, chooser, editor.card, editor.problems, top,
       isExample(state.answers) ? h('p', { class: 'small muted', id: 'save-later' }, t('planner.saveLater')) : saveShareCard(data, () => state.planIndex),
-      suggested, entitled, benefits, notNavNotice(),
+      entitled, benefits, notNavNotice(),
       h('p', { class: 'small muted' }, t('plans.footnote')),
     ].filter(Boolean));
     const scroller = main.querySelector('.timeline-scroll');

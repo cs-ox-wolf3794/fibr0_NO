@@ -74,3 +74,20 @@ export async function noMissingText(page) {
 }
 
 export const ready = (page, view) => expect(page.locator(`.view[data-view="${view}"][data-ready="true"]`)).toBeVisible();
+
+// The slider over every alternative, behind "Flere alternativer": opened if it is closed.
+export async function slider(page) {
+  const more = page.locator('#more-options');
+  if (!(await more.evaluate((el) => el.open))) await more.locator('summary').click();
+  return page.locator('#weight');
+}
+
+// Changes the plan on show (splits the last benefit period in two), which makes it an own plan.
+export async function changePlan(page) {
+  const last = page.locator('.tl-row').last().locator('button.tl-seg.seg-benefit').last();
+  await last.evaluate((el) => el.scrollIntoView({ block: 'center', inline: 'center' }));
+  await last.click();
+  await page.locator('#period-sheet #period-split').click();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+}
