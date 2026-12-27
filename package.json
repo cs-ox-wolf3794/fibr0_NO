@@ -17,8 +17,9 @@
     "bench": "node scripts/bench-optimize.mjs",
     "test:coverage": "node --test --experimental-test-coverage --test-coverage-include=js/engine/** --test-coverage-lines=90 --test-coverage-branches=80 \"tests/**/*.test.mjs\"",
     "check:i18n": "node scripts/check-i18n.mjs",
-    "build:modules": "node scripts/build-modules.mjs",
-    "make:icons": "node scripts/make-icons.mjs"
+    "build:modules": "node scripts/build-preloads.mjs && node scripts/build-modules.mjs",
+    "make:icons": "node scripts/make-icons.mjs",
+    "build:preloads": "node scripts/build-preloads.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

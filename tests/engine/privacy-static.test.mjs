@@ -38,6 +38,9 @@ const ROUTE = `'#\\/[a-z]+'`;
 // file -> lines (trimmed, exact shape) that may navigate. Only literal hash routes of this app.
 export const NAVIGATION_ALLOWLIST = {
   'js/app/main.js': [new RegExp(`^location\\.replace\\(${ROUTE}\\);$`)],
+  // Asks the browser to fetch the app's own modules early: paths from the list written into the
+  // file by scripts/build-preloads.mjs (tests/app/preloads.test.mjs checks each is a file in js/).
+  'js/boot.js': [/^link\.href = href;$/],
   'js/app/views/privacy.js': [new RegExp(`^location\\.replace\\(${ROUTE}\\);$`)],
   // Opening a saved or shared plan shows it: only the app's own plan route with a number.
   'js/app/views/share.js': [/^location\.hash = `#\/plan\/\$\{Number\(\w+\)\}`;$/],

@@ -7,7 +7,7 @@
 // The country pack is chosen by household.country (see js/engine/countries.js). Everything stays
 // in the browser: the only requests are module loads of this site's own code and rule modules.
 
-import { countryPack, countryOf, validateHousehold } from '../engine/countries.js';
+import { countryPack, countryOf, loadCountry, validateHousehold } from '../engine/countries.js';
 import { loadRuleModule } from './modules.js';
 
 const rulesByCountry = new Map();
@@ -24,6 +24,7 @@ const getRules = (country) => {
 self.addEventListener('message', async (event) => {
   const { id, household, options } = event.data ?? {};
   try {
+    await loadCountry(countryOf(household));
     const checked = validateHousehold(household);
     if (!checked.ok) {
       self.postMessage({ id, ok: false, error: { code: 'invalidHousehold', errors: checked.errors } });

@@ -1,7 +1,7 @@
 // The app's connection to the engine: loads a country's rule module once, runs the optimizer in a
 // worker, and keeps the latest result so that moving between views does not recalculate.
 // Everything country-specific is reached through the registry in js/engine/countries.js.
-import { countryPack, countryOf, validateHousehold } from '../engine/countries.js';
+import { countryPack, countryOf, loadCountry, validateHousehold } from '../engine/countries.js';
 import { loadRuleModule } from './modules.js';
 import { state, save } from './store.js';
 import { computationKey } from './model.js';
@@ -31,7 +31,7 @@ export function loadEngine(country = state.answers.country ?? 'NO') {
 let worker;
 let nextId = 1;
 const waiting = new Map();
-function optimizeInWorker(household, options) {
+function startWorker() {
   if (!worker) {
     worker = new Worker(new URL('./optimizer.worker.js', import.meta.url), { type: 'module' });
     worker.addEventListener('message', (event) => {
@@ -43,6 +43,10 @@ function optimizeInWorker(household, options) {
       else entry.reject(new Error(error?.message ?? error?.code ?? 'optimizer failed'));
     });
   }
+  return worker;
+}
+function optimizeInWorker(household, options) {
+  startWorker();
   return new Promise((resolve, reject) => {
     const id = nextId;
     nextId += 1;
@@ -79,6 +83,7 @@ export function editsFor(key) {
 export async function compute(household, options) {
   const key = computationKey(household, options);
   if (results.has(key)) return results.get(key);
+  await loadCountry(countryOf(household));
   const checked = validateHousehold(household);
   if (!checked.ok) return { invalid: checked.errors };
   const country = countryOf(household);

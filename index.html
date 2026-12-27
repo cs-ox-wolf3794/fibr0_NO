@@ -18,11 +18,14 @@
   <link rel="stylesheet" href="css/components.css">
   <link rel="stylesheet" href="css/game.css">
   <link rel="stylesheet" href="css/planner.css">
-  <script type="module" src="js/app/main.js"></script>
+  
 </head>
 <body>
   <div id="app">
+    <!-- Shown until the app has started, and replaced by it. -->
+    <div class="shell"><header class="topbar"><span class="brand">Vugge</span></header><main></main></div>
     <noscript>Vugge needs JavaScript to calculate your plan. Nothing you enter leaves your device.</noscript>
   </div>
+  <script src="js/boot.js"></script>
 </body>
 </html>

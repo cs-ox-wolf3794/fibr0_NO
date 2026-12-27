@@ -3,7 +3,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { COUNTRIES } from '../../js/engine/countries.js';
+import { loadAllCountries } from '../../js/engine/countries.js';
+
+const COUNTRIES = await loadAllCountries();
 import { LANGUAGES } from '../../js/app/i18n.js';
 import { buildAll, newestCheck, normalise, readPrecache } from '../../scripts/lib/site-files.mjs';
 

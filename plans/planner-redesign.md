@@ -186,7 +186,7 @@ the planner exists.
 - The accessibility tests in `tests/e2e/app.spec.mjs` ("no serious accessibility problems", both themes) pass with a period sheet open.
 
 ### Phase Summary
-Done 2026-12-27, committed locally on `main`, not pushed (waiting for the user's local check).
+Done 2026-12-27. Pushed to `main` on 2026-12-27 after the user's go (commit e5d19f4).
 
 - `js/engine/no/edit.js` (all on the pack): `toPeriods`, `fromPeriods`, `moveEdge`, `setWorkPercent`, `splitSegment`, `removeSegment(plan, i, ctx, { reflow })`, `insertSegment`, `nearestValid`, `periodLength`, `moveWeekdays`, `snapToWeekday`. They work on *periods*: the plan's segments with benefit segments joined across public-holiday pauses. A period's index is its index in `toPeriods(plan, ctx)`; the timeline's `data-period` and `data-handle="<i>-from|to"` use the same index. Functions return the plan itself (same object) when the change cannot be made.
 - Reflow: only an end date pushes later periods (of the same parent); a start date never does. Dragging a grip does not reflow (as before); the Stop date in the sheet, part-time and "add a period" do.
@@ -227,7 +227,15 @@ Replaces the wizard (`#/start`) and the plans page (`#/plans`).
 - `npx --yes @lhci/cli@0.15.1 autorun` passes the assertions in `lighthouserc.json` (update its URL list to `#/planner`).
 
 ### Phase Summary
-Done 2026-12-27, committed locally on `main`, not pushed (waiting for the user's local check). Phase 2 was pushed on 2026-12-27 after the user's go (commit e5d19f4).
+Done 2026-12-27. Pushed to `main` on 2026-12-27 after the user's go (commits 7d3b159 and 7ace2ec).
+
+**CI failure after the push, and its fix (2026-12-27).** The Lighthouse step (`npx --yes @lhci/cli@0.15.1 autorun`) failed: performance 0.68–0.86 on `#/planner`, limit 0.9. It was not an error in `planner.css`. Causes: the footer moved when the planner appeared (layout shift 0.405), and the first screen waited for about 120 files. Fix, committed locally and waiting for the user's go:
+- `main` and `.planner-main` are at least one screen high, so nothing moves (layout shift 0).
+- `index.html` holds a static header; `js/boot.js` (new, a plain script at the end of `body`) loads the app after the browser has drawn that frame, and asks for the first screen's modules side by side. Its module list is generated: `npm run build:preloads` (part of `npm run build:modules`), from `scripts/lib/module-graph.mjs`; `tests/app/preloads.test.mjs` fails when the list is stale.
+- `main.js` draws the page as soon as the texts are loaded and no longer waits for the rules; the footer's check date and the old-rules notice are filled in when the rules arrive (`verified()`, `staleNotice()`).
+- The planner draws the example note first and starts the first calculation (rules, optimizer worker) only when the browser reports the page as drawn (`drawn()` in `views/planner.js`, 200 ms timer as fallback). The note is one element for the whole visit.
+- Finland's engine is no longer downloaded by everyone: `js/engine/countries.js` loads a pack other than Norway on demand (`loadCountry(id)`, `loadAllCountries()` for scripts and tests; `countryPack` throws `countryNotLoaded` before that). The router, `compute()`, the worker and `loadRuleModule` load the country first. `COUNTRIES` now holds only the loaded packs; `COUNTRY_IDS` lists all registered ones.
+- Result (local, three runs): performance 0.93, accessibility 0.97, best practices 1; first paint 1.1 s, largest paint 3.2 s, layout shift 0. Checks: `build:modules -- --check`, `validate:data`, `check:sources`, `check:i18n` pass; `test:coverage` 341 pass, 0 fail (lines 94.1 %, branches 89.9 %); `bench` slowest median 265 ms; `test:e2e` 112 passed.
 
 - Route `#/planner` is the default; every unknown address, `#/start` and `#/plans` included, is replaced by it. Tabs for now: Planlegger, Lagret, Regler (Detaljer and Mine planer come in Phases 4 and 5). `#/plan/<n>` is still the details page and is reached from "Detaljer og tall".
 - Example values instead of `state.touched`: the answers stay empty (`date: ''`, incomes `null`) and `withExamples(answers, today)` in `js/app/model.js` fills in an example date (first day of the month six months ahead) and `EXAMPLE_INCOME` (600 000) for the calculation only. `isExample(answers)` is true until the date and every asked income are given. `currentComputation()` in `shared.js` uses `withExamples`, so the plan page works for the example too. Saving and sharing are hidden while `isExample`; the rules page does not offer "my situation" for the example.

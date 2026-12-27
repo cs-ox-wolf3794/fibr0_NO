@@ -4,7 +4,9 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { COUNTRIES } from '../../js/engine/countries.js';
+import { loadAllCountries } from '../../js/engine/countries.js';
+
+const COUNTRIES = await loadAllCountries();
 
 export const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)));
 export const RULES_ROOT = join(ROOT, 'data', 'rules');

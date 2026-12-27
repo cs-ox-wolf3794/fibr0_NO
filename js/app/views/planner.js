@@ -97,14 +97,35 @@ const more = (id, title, content, help) => content && h('details', { class: 'car
   help && h('p', { class: 'small muted' }, help),
   content);
 
+// The first time the planner opens, the page is let onto the screen before the rules and the
+// optimizer are fetched, so a slow connection shows the page first. The browser says when it has
+// drawn it; where it does not say (or the tab is in the background), a short timer ends the wait.
+let firstDraw = true;
+function drawn() {
+  return new Promise((resolve) => {
+    try {
+      new PerformanceObserver((list, observer) => {
+        observer.disconnect();
+        resolve();
+      }).observe({ type: 'largest-contentful-paint' });
+    } catch { /* the timer below ends the wait */ }
+    setTimeout(resolve, 200);
+  });
+}
+
 export async function renderPlanner(root, isCurrent) {
   const heading = h('h1', { tabindex: -1 }, t('planner.title'));
   const main = h('div', { class: 'planner-main stack', id: 'planner-main' }, h('div', { class: 'skeleton', role: 'status', 'aria-label': t('plans.calculating') }));
   const status = h('p', { class: 'small muted planner-status', role: 'status', id: 'planner-status' });
   const aside = h('aside', { class: 'planner-panel', 'aria-label': t('panel.title') });
-  const labelOf = await ruleLabeller();
-  if (!isCurrent()) return;
+  // What a first visit reads while the first plan is worked out: that the figures are an example.
+  const exampleNote = () => isExample(state.answers) && notice('', h('p', { id: 'example-note', class: 'lead' }, t('planner.example', { income: kr(EXAMPLE_INCOME) })),
+    h('div', {}, button(t('planner.example.fill'), { variant: 'small', id: 'example-fill', onClick: () => openPanel('dueDate') })));
+  // One note for the whole visit: it is the first thing drawn and stays in place while plans change.
+  let note = exampleNote();
+  if (note) main.prepend(note);
 
+  let labelOf = (ruleId) => ruleId;
   let run = 0;
   let timer = null;
   let data = null;
@@ -113,8 +134,7 @@ export async function renderPlanner(root, isCurrent) {
   // --- what is shown for a calculation ---
   const show = (focusKey) => {
     const a = answers();
-    const example = isExample(state.answers) && notice('', h('p', { id: 'example-note' }, t('planner.example', { income: kr(EXAMPLE_INCOME) })),
-      h('div', {}, button(t('planner.example.fill'), { variant: 'small', id: 'example-fill', onClick: () => openPanel('dueDate') })));
+    const example = isExample(state.answers) && (note ||= exampleNote());
     const invalid = steps(a).find((s) => !s.valid());
     if (invalid || !data || data.invalid) {
       const role = invalid?.parent ? t(`role.${a.householdType === 'single' || invalid.parent === 'p1' ? a[invalid.parent].role : 'mother'}`) : '';
@@ -316,6 +336,14 @@ export async function renderPlanner(root, isCurrent) {
     if (stepId) panel.focusStep(stepId);
   }
 
+  // The page is on the screen before the rules are read and the first plan is worked out.
   root.replaceChildren(heading, h('div', { class: 'planner' }, aside, h('div', { class: 'planner-side stack' }, h('div', { class: 'row spread planner-bar' }, openButton, status), main)));
+  if (firstDraw) {
+    firstDraw = false;
+    await drawn();
+  }
+  if (!isCurrent()) return;
+  labelOf = await ruleLabeller();
+  if (!isCurrent()) return;
   await calculate();
 }

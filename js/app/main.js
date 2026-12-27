@@ -7,6 +7,7 @@ import { state, save } from './store.js';
 import { loadEngine } from './engine.js';
 import { segmented, button } from './components/controls.js';
 import { hasStaleRules } from '../engine/core/rules.js';
+import { loadCountry } from '../engine/countries.js';
 
 const root = document.getElementById('app');
 let view;
@@ -47,7 +48,17 @@ function parseRoute() {
   return null;
 }
 
+// The notice that the rules may be out of date, from the rule files once they have loaded.
+function staleNotice() {
+  const today = new Date().toISOString().slice(0, 10);
+  const { eventType, born, birthDate, date: plannedDate } = state.answers;
+  const eventDate = eventType === 'birth' && born && birthDate ? birthDate : plannedDate;
+  document.getElementById('rules-stale').hidden = !hasStaleRules(ruleFiles, today, eventDate && eventDate < today ? eventDate : today);
+}
+
 async function route(moveFocus = true) {
+  // A saved or shared plan can be for another country than Norway: its code is fetched here.
+  await loadCountry(state.answers.country);
   const current = parseRoute();
   // The shared plan is taken out of the address at once, so it is not kept in the history.
   if (current?.shared) history.replaceState(null, '', '#/scenarios');
@@ -65,10 +76,7 @@ async function route(moveFocus = true) {
   }
   view.dataset.ready = 'false';
   view.dataset.view = current.name;
-  const today = new Date().toISOString().slice(0, 10);
-  const { eventType, born, birthDate, date: plannedDate } = state.answers;
-  const eventDate = eventType === 'birth' && born && birthDate ? birthDate : plannedDate;
-  document.getElementById('rules-stale').hidden = !hasStaleRules(ruleFiles, today, eventDate && eventDate < today ? eventDate : today);
+  staleNotice();
   document.title = `${t(TITLES[current.name])} · ${APP_NAME}`;
   try {
     const render = await renderers[current.name]();
@@ -138,9 +146,16 @@ function buildShell() {
       h('footer', { class: 'footer' },
         h('p', {}, t('notice.notNav'), ' ', h('a', { href: NAV_APPLY_URL, target: '_blank', rel: 'noopener noreferrer' }, t('notice.navLink'))),
         h('p', {}, t('footer.privacy'), ' ', h('a', { href: '#/privacy', id: 'privacy-link' }, t('footer.verify'))),
-        h('p', { id: 'rules-verified' }, t('footer.verified', { date: date(checkedOn) }), ' ', h('a', { href: '#/rules' }, t('footer.seeRules'))),
+        verified(h('p', { id: 'rules-verified' })),
         byline())),
     h('div', { id: 'toast', class: 'toast', role: 'status' }));
+}
+
+// When the rules were last checked against their sources. Empty until the rules have loaded.
+function verified(el = document.getElementById('rules-verified')) {
+  el.hidden = !checkedOn;
+  if (checkedOn) el.replaceChildren(t('footer.verified', { date: date(checkedOn) }), ' ', h('a', { href: '#/rules' }, t('footer.seeRules')));
+  return el;
 }
 
 // "Vugge by fibr0", with the company name as a link. The text keeps {company} so the link can sit
@@ -180,18 +195,33 @@ function keepOfflineCopy() {
 async function start() {
   applyTheme();
   if (await takeNewVersion()) return;
-  try {
-    await setLanguage(state.language);
-    ({ checkedOn, files: ruleFiles } = await loadEngine());
-  } catch (error) {
+  const failed = (error) => {
     console.error(error);
     root.replaceChildren(h('p', {}, `${APP_NAME}: could not load. Check your connection and reload the page.`));
+  };
+  try {
+    await setLanguage(state.language);
+  } catch (error) {
+    failed(error);
     return;
   }
+  // The page is drawn as soon as the texts are there. The rules follow: the views that need them
+  // wait for them, and the footer and the notice about old rules are filled in when they arrive.
   buildShell();
+  const engine = loadEngine().then((loaded) => {
+    ({ checkedOn, files: ruleFiles } = loaded);
+    verified();
+    staleNotice();
+  });
   window.addEventListener('hashchange', () => route());
   window.addEventListener('vugge:refresh-route', () => route());
   await route(false);
+  try {
+    await engine;
+  } catch (error) {
+    failed(error);
+    return;
+  }
   document.documentElement.dataset.ready = 'true';
   keepOfflineCopy();
 }

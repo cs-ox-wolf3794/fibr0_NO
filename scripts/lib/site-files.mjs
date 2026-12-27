@@ -9,7 +9,9 @@ import { createHash } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { COUNTRIES } from '../../js/engine/countries.js';
+import { loadAllCountries } from '../../js/engine/countries.js';
+
+const COUNTRIES = await loadAllCountries();
 import { LANGUAGES } from '../../js/app/i18n.js';
 
 export const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)));

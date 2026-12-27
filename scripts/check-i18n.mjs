@@ -2,7 +2,9 @@
 // every key the app code asks for exists, and every code the engine can produce has a text.
 import { readFile, readdir } from 'node:fs/promises';
 import { LANGUAGES } from '../js/app/i18n.js';
-import { COUNTRIES } from '../js/engine/countries.js';
+import { loadAllCountries } from '../js/engine/countries.js';
+
+const COUNTRIES = await loadAllCountries();
 
 const root = new URL('../', import.meta.url);
 const read = async (path) => readFile(new URL(path, root), 'utf8');

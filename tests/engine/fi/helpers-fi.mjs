@@ -1,8 +1,8 @@
 // Finnish test helpers: household fixtures and plan segments counted in payment days.
 import { loadTestRules } from '../helpers.mjs';
-import { countryPack } from '../../../js/engine/countries.js';
+import { loadCountry } from '../../../js/engine/countries.js';
 
-export const FI = countryPack('FI');
+export const FI = await loadCountry('FI');
 export const loadFiRules = () => loadTestRules('FI');
 
 // A two-parent birth due Wednesday 10 March 2027; the mother earns 42 000 EUR, the father 48 000.

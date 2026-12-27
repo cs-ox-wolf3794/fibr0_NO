@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
-import { COUNTRIES, DEFAULT_COUNTRY, countryPack, countryOf, isCountry, validateHousehold, rulePath, loadCountryRules } from '../../js/engine/countries.js';
+import { COUNTRIES, DEFAULT_COUNTRY, countryPack, countryOf, isCountry, loadAllCountries, validateHousehold, rulePath, loadCountryRules } from '../../js/engine/countries.js';
+
+await loadAllCountries();
 import { loadRules, RuleError } from '../../js/engine/core/rules.js';
 import { validateHousehold as validateNorwegian } from '../../js/engine/no/household.js';
 import { household, loadTestRules } from './helpers.mjs';
