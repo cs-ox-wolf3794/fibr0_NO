@@ -14,7 +14,10 @@
 .panel-field.is-invalid { border-left: 3px solid var(--critical); padding-left: var(--s-3); }
 .panel-field .field > label, .panel-field .field > .label { font-size: var(--fs-s); font-weight: 600; margin-bottom: var(--s-1); }
 .panel-field .segmented { width: 100%; }
-.panel-field .segmented label { flex: 1; text-align: center; }
+/* The answers of one question are always the same size: equal width, and as tall as the tallest. */
+.panel-field .segmented { display: flex; align-items: stretch; }
+.panel-field .segmented label { flex: 1 1 0; min-width: 0; display: flex; text-align: center; }
+.panel-field .segmented label > span { flex: 1; min-width: 0; padding-inline: var(--s-2); }
 /* Full text colour: the muted one is too faint at this size on the light sheet. */
 .panel-field .segmented span { display: flex; align-items: center; justify-content: center; min-height: 36px; white-space: nowrap; font-size: var(--fs-s); color: var(--text); }
 /* Long answers: one under the other, each one line, all the same height. */

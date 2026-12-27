@@ -2,7 +2,7 @@
 // Run: npm run build:modules
 // The service worker (sw.js) caches exactly these files; the version changes with their content.
 self.VUGGE_PRECACHE = {
-  "version": "359015dcd20c206f",
+  "version": "b71a371565c4b3ff",
   "files": [
     "css/base.css",
     "css/components.css",

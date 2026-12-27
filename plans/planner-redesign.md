@@ -302,6 +302,8 @@ Done, committed locally, not pushed:
 - **Panel**: only "Barnet" is open on a first visit; a closed group says what it holds (`.group-summary`: date, or work and income); on a phone the sheet has a line at the top with the result of the answers (`#panel-result`). Panel height on first visit 1,452 px (was 3,768).
 - Verified: `check:i18n` (1057 keys) pass; `npm test` 347 pass; `test:e2e` 118 passed; Lighthouse performance 0.93-0.94.
 
+- **Panel answers, equal size** (user's screenshot, 2026-12-27): the answers of one question are equal in width and height by CSS, and the long answer texts were shortened in all four languages ("Nei / vet ikke", "Ja", "Én forelder", "Vugge foreslår", "Ja, likt"), so in Norwegian only "Hvor bor dere?" is stacked. The example about a fixed monthly salary moved into that question's explanation. Keep an answer in the panel to 14 characters or fewer.
+
 ### Backlog from the usability walkthrough (for the week of 2027-01-04)
 - [ ] Phone: only one plan chip is visible and nothing says there are more to the side. Let the next chip show clearly, or add "1 av 6".
 - [ ] 5 of 8 periods have no text label because they are narrow; colour is the only clue. Show the label on hover and focus, and consider a wider smallest block.
@@ -312,7 +314,6 @@ Done, committed locally, not pushed:
 - [ ] Period sheet on a phone: "20 %" breaks onto two lines in the six-way row. Shorten "Ingen jobb" or let the row scroll.
 - [ ] Small buttons are 36 px high and the language switch 33 px; make them 44 px on touch screens.
 - [ ] Legend: show only the kinds of period that are in the plan.
-- [ ] Two answers still take two lines in the panel on a phone ("Ja, for eksempel med fast månedslønn", "Finnmark eller Nord-Troms (tiltakssonen)"): shorten the texts.
 - [ ] Saved suggestions are "Plan A/B" beside "Min plan 1": decide on one naming scheme.
 - [ ] Details page: 21 phone screens and 10 tables. Handled by Phase 5 (start closed and short).
 - [ ] Test with five people on phone and laptop: (1) "You are due 10 March. When would your leave start and end?" (2) "You want the baby home until barnehage starts. Which plan, and what does it cost you?" (3) "Make the father's leave four weeks longer." (4) "Work 50 % for a while." (5) "Send the plan to your partner."
