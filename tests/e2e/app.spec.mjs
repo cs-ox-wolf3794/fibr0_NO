@@ -192,6 +192,37 @@ test('the suggested plans are chips with a name and one line, and the other alte
   expect(await page.locator('#weight-ticks option').count()).toBeGreaterThanOrEqual(2);
 });
 
+test('the whole plan fits the screen until it is zoomed in, and the panel opens with one group and says what the others hold', async ({ page }) => {
+  await page.goto('/#/planner');
+  await ready(page, 'planner');
+  const narrow = page.viewportSize().width < 900;
+  // A first visit: one group of questions open, the others closed with their answers in a few words.
+  if (narrow) await page.locator('#panel-open').click();
+  const groups = page.locator('#panel details.panel-group');
+  expect(await groups.evaluateAll((all) => all.filter((g) => g.open).map((g) => g.dataset.group))).toEqual(['child']);
+  await expect(groups.nth(1).locator('.group-summary')).toHaveText(/Arbeidstaker · eksempelinntekt/);
+  if (narrow) {
+    // The plan is behind the sheet: its result is at the top of the sheet.
+    await expect(page.locator('dialog.panel-sheet #panel-result')).toHaveText(/\d+ % av lønnen · \d+ uker/);
+    await page.keyboard.press('Escape');
+  }
+  // The example note is short, and the date the leave is used by is under the timeline.
+  expect(await page.evaluate(() => document.getElementById('use-by-shown').compareDocumentPosition(document.getElementById('timeline-card')) & Node.DOCUMENT_POSITION_PRECEDING)).toBeTruthy();
+
+  const scroller = page.locator('#timeline-card .timeline-scroll');
+  const fits = () => scroller.evaluate((el) => el.scrollWidth <= el.clientWidth + 1);
+  expect(await fits()).toBe(true);
+  const zoom = page.locator('#timeline-zoom');
+  await expect(zoom).toHaveText('Zoom inn');
+  await zoom.click();
+  await expect(zoom).toHaveText('Vis hele planen');
+  await expect(zoom).toBeFocused();
+  expect(await fits()).toBe(false);
+  await zoom.click();
+  expect(await fits()).toBe(true);
+  await noMissingText(page);
+});
+
 test('editing a suggested plan makes an own plan that survives a reload', async ({ page }) => {
   await answerQuestions(page);
   await expect(page.locator('#own-plans')).toHaveCount(0);

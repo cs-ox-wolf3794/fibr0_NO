@@ -970,7 +970,7 @@ export default {
   "useBy.toRate": "Ändra ersättningsnivå",
   "useBy.shown": "Planerna använder all ledighet före {date}.",
   "useBy.change": "Ändra datumet",
-  "timeline.help": "Tryck på en period för att se veckor, start och stopp, och för att ändra den. Dra i handtagen under varje ände av en period, eller välj ett handtag och använd piltangenterna (en vardag) eller Page Up och Page Down (en vecka).",
+  "timeline.help": "Tryck på en period för att se veckor, start och stopp, och för att ändra den. Med mus eller tangentbord kan ni också dra i handtagen under varje ände av en period, eller välja ett handtag och använda piltangenterna (en vardag) eller Page Up och Page Down (en vecka). På en pekskärm visas handtagen när ni zoomar in.",
   "timeline.starts": "Ledigheten börjar {date}.",
   "timeline.useBy": "Prickad linje: all ledighet ska vara använd före {date}.",
   "timeline.breaksRule": "Bryter mot en regel",
@@ -1010,7 +1010,7 @@ export default {
   "group.child": "Barnet",
   "group.wishes": "Önskemål för planen",
   "group.more": "Fler val",
-  "planner.example": "Detta är ett exempel med två föräldrar som tjänar {income} var. Ange beräknat datum och inkomster för att se er egen plan.",
+  "planner.example": "Detta är ett exempel med två föräldrar som tjänar {income} var.",
   "planner.example.fill": "Ange egna uppgifter",
   "planner.waiting": "Planen uppdateras när detta är ifyllt: {field}",
   "planner.waiting.go": "Gå till fältet",
@@ -1054,5 +1054,9 @@ export default {
   "own.breaksRules": "Bryter mot en regel",
   "own.limitTitle": "Ni har fem egna planer",
   "own.limitText": "Fem är det mesta. Välj vilken den nya planen ska ersätta.",
-  "own.replace": "Ersätt {name}"
+  "own.replace": "Ersätt {name}",
+  "timeline.zoomIn": "Zooma in",
+  "timeline.zoomOut": "Visa hela planen",
+  "panel.summary.noDate": "Exempeldatum tills ni väljer ett",
+  "panel.summary.noIncome": "exempelinkomst"
 };

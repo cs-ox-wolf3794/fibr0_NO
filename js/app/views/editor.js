@@ -12,6 +12,8 @@ import { periodFor } from './shared.js';
 
 // Changes made in this visit, newest last, for Undo: each entry is the plan before a change
 // (null for the plan as suggested). Kept per calculation and plan.
+// Whether the timeline is zoomed in, for this visit. Zoomed out, the whole plan fits the screen.
+let zoomed = false;
 const histories = new Map();
 const lastValid = new Map();
 
@@ -80,15 +82,15 @@ export function planEditor({ data, index, labelOf, onChange }) {
   const addButton = button(t('timeline.add'), { variant: 'small', id: 'period-add', dataset: { handle: 'add' }, onClick: () => openAddSheet(sheetOptions) });
   const undoButton = button(t('timeline.undo'), { variant: 'quiet small', id: 'plan-undo', disabled: history.length === 0, dataset: { handle: 'undo' }, onClick: undo });
   const resetButton = edited && button(t('adjust.reset'), { variant: 'quiet small', dataset: { handle: 'reset' }, onClick: () => { history.push(edits.get(index) ?? null); edits.delete(index); follow(); toast(t('adjust.resetDone')); onChange('add'); } });
+  const zoomButton = button(t(zoomed ? 'timeline.zoomOut' : 'timeline.zoomIn'), { variant: 'quiet small', id: 'timeline-zoom', 'aria-pressed': String(zoomed), dataset: { handle: 'zoom' }, onClick: () => { zoomed = !zoomed; onChange('zoom'); } });
   const period = periodFor(data, [plan]);
   const useByDate = result.useBy?.date ?? null;
   const firstDay = plan.segments.map((s) => s.from).sort()[0];
   const arrivalLabel = t(ctx.isBirth ? (ctx.household.event.birthDate ? 'timeline.birth' : 'timeline.due') : 'timeline.takeover');
   const card = h('section', { class: 'card', id: 'timeline-card', 'aria-labelledby': 'timeline-h' },
-    h('div', { class: 'row spread' }, h('h2', { id: 'timeline-h' }, t('timeline.title')), h('div', { class: 'row' }, resetButton, undoButton, addButton)),
-    timelineLegend(),
+    h('h2', { id: 'timeline-h' }, t('timeline.title')),
     timeline({
-      plan, ctx, roleOf, arrivalLabel, editable: true, range: { from: period.from, to: period.to }, useBy: useByDate,
+      plan, ctx, roleOf, arrivalLabel, editable: true, zoomed, range: { from: period.from, to: period.to }, useBy: useByDate,
       invalid: check.ok ? new Set() : periodsInViolation(pack.toPeriods(plan, ctx), check.violations),
       onOpen: (at) => openPeriodSheet({ ...sheetOptions, index: at }),
       onPreview: (next) => {
@@ -97,12 +99,15 @@ export function planEditor({ data, index, labelOf, onChange }) {
       },
       onCommit: (next, focusKey) => commit(next, focusKey),
     }),
+    // Under the timeline, so the plan itself comes first on a small screen.
+    h('div', { class: 'row wrap', id: 'timeline-actions' }, addButton, undoButton, resetButton, zoomButton),
+    timelineLegend(),
     h('p', { class: 'small muted', id: 'timeline-marks' }, [
       firstDay && t('timeline.starts', { date: date(firstDay) }),
       t('timeline.mark', { mark: arrivalLabel, date: date(ctx.arrival) }),
       useByDate && t('timeline.useBy', { date: date(useByDate) }),
     ].filter(Boolean).join(' ')),
-    h('p', { class: 'small muted' }, t('timeline.help')),
+    h('p', { class: 'small muted', id: 'timeline-help' }, t('timeline.help')),
     status,
     h('details', {},
       h('summary', {}, t('timeline.showTable')),

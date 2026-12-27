@@ -120,6 +120,8 @@ dialog.sheet::backdrop { background: rgb(0 0 0 / 0.6); }
 .timeline-scroll { overflow-x: auto; border-radius: var(--r-control); padding-bottom: var(--s-2); }
 .timeline { position: relative; display: grid; gap: var(--s-2); padding-top: 28px; }
 .tl-axis { position: absolute; inset: 0; pointer-events: none; }
+/* Fitted to the screen, a month label at the very end is cut off rather than making it scroll. */
+.timeline.is-fit .tl-axis { overflow: hidden; }
 .tl-tick { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--line); }
 .tl-tick span { position: absolute; top: 0; left: 4px; font-size: var(--fs-xs); color: var(--text-2); white-space: nowrap; }
 .tl-mark { position: absolute; top: 20px; bottom: 0; border-left: 2px dashed var(--text); }
@@ -143,6 +145,10 @@ button.tl-seg:focus-visible, .tl-handle:focus-visible { outline: 3px solid var(-
 }
 .tl-handle-to { margin-left: -18px; }
 .tl-handle::after { content: ""; position: absolute; top: 3px; bottom: 3px; width: 6px; border-radius: 3px; background: var(--text); box-shadow: 0 0 0 2px var(--surface-2); }
+/* Fitted to a touch screen the grips would be too small and too close to hit: there a period is
+   changed by pressing it. Zoomed in, they are back. */
+@media (pointer: coarse) { .timeline.is-fit .tl-handle { display: none; } }
+.tl-handle::before { content: ""; position: absolute; inset: -12px -6px; }
 .tl-handle-from::after { left: 0; }
 .tl-handle-to::after { right: 0; }
 .tl-mark-end { border-left-style: dotted; }

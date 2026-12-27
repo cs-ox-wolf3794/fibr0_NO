@@ -267,7 +267,7 @@ Status: Complete
 - The e2e test "a share link opened in another browser shows the same plan" passes for a version 2 link, and a version 1 fixture link opens with identical figures (assert in `scenarios.spec.mjs`).
 
 ### Phase Summary
-Done 2026-12-27, committed locally on `main`, not pushed (waiting for the user's local check).
+Done 2026-12-27. Pushed to `main` on 2026-12-27 after the user's go (commit ffc3fb2).
 
 - **Chips** (`#picks .plan-chip`, `data-pick`, `data-plan`, `data-last`): name plus one line from `planLine()` in `views/shared.js` ("92 % av lønnen · 54 uker · 6 uker samtidig", whole weeks). The cards of suggested plans and the compare sheet on the planner are gone. Names: Høyest inntekt, Høyere inntekt, Balansert, Lengre permisjon, Lengst permisjon, Mest hjemme samtidig (all four languages). The note about the trade-off of "Mest hjemme samtidig" shows under the chips when that plan is chosen.
 - **Flere alternativer**: `details#more-options` (closed; stays open for the visit once opened) with the slider `#weight` and `datalist#weight-ticks` marking the suggested plans. Tests open it with `slider(page)` from `tests/e2e/helpers.mjs`.
@@ -292,6 +292,30 @@ Rules now in force; keep to them in later phases:
 - On a phone the plan chips are one row to swipe, so the timeline stays near the top. The not-NAV text is in the footer of every page and no longer repeated as a card on the planner.
 - Left as it is: saved suggestions are still "Plan A/B" beside "Min plan 1"; the plan page keeps its old design until Phase 5.
 - Verified: `check:i18n` pass, `npm test` 347 pass, `test:e2e` 116 passed.
+
+### Usability step after phase 4 (2026-12-27)
+An expert walkthrough with measurements at 1440x900 and 360x740 (not a test with people). The user chose the three priority recommendations; the rest is the backlog below. Phase 4 and the consistency pass were pushed on 2026-12-27 (commits ffc3fb2, 35f0ba2, 5b3bdaf).
+
+Done, committed locally, not pushed:
+- **Timeline fits the screen**: the editor shows the whole plan in the width there is (`.timeline.is-fit`); `#timeline-zoom` ("Zoom inn" / "Vis hele planen", state for the visit in `views/editor.js`, option `zoomed` of `timeline()`) makes it wide to scroll. On a touch screen (`pointer: coarse`) the grips are hidden while fitted, and a period is changed by pressing it; every grip has a larger hit area. The buttons (`#timeline-actions`) and the legend are now under the timeline.
+- **First phone screen**: the example note is one sentence with its button; the page title is hidden visually on a narrow screen; the use-by line (`#use-by-shown`) is under the timeline. The timeline now starts at 0.71 of the first phone screen (was 0.99, and its bars at 1.24).
+- **Panel**: only "Barnet" is open on a first visit; a closed group says what it holds (`.group-summary`: date, or work and income); on a phone the sheet has a line at the top with the result of the answers (`#panel-result`). Panel height on first visit 1,452 px (was 3,768).
+- Verified: `check:i18n` (1057 keys) pass; `npm test` 347 pass; `test:e2e` 118 passed; Lighthouse performance 0.93-0.94.
+
+### Backlog from the usability walkthrough (for the week of 2027-01-04)
+- [ ] Phone: only one plan chip is visible and nothing says there are more to the side. Let the next chip show clearly, or add "1 av 6".
+- [ ] 5 of 8 periods have no text label because they are narrow; colour is the only clue. Show the label on hover and focus, and consider a wider smallest block.
+- [ ] Keyboard: 56 tab stops before the timeline on desktop. Add a skip link "Hopp til tidslinjen".
+- [ ] The headline figure ("98 %") is 1.4 to 2 screens down. Make the chosen chip's line larger or pin a slim summary under the chooser.
+- [ ] "Tilpass" does not say what it adjusts. Consider "Endre svarene".
+- [ ] Phone: the fixed bars (top bar, "Tilpass", bottom menu) take about a quarter of the screen. Let the "Tilpass" bar scroll away or move it into the bottom menu.
+- [ ] Period sheet on a phone: "20 %" breaks onto two lines in the six-way row. Shorten "Ingen jobb" or let the row scroll.
+- [ ] Small buttons are 36 px high and the language switch 33 px; make them 44 px on touch screens.
+- [ ] Legend: show only the kinds of period that are in the plan.
+- [ ] Two answers still take two lines in the panel on a phone ("Ja, for eksempel med fast månedslønn", "Finnmark eller Nord-Troms (tiltakssonen)"): shorten the texts.
+- [ ] Saved suggestions are "Plan A/B" beside "Min plan 1": decide on one naming scheme.
+- [ ] Details page: 21 phone screens and 10 tables. Handled by Phase 5 (start closed and short).
+- [ ] Test with five people on phone and laptop: (1) "You are due 10 March. When would your leave start and end?" (2) "You want the baby home until barnehage starts. Which plan, and what does it cost you?" (3) "Make the father's leave four weeks longer." (4) "Work 50 % for a while." (5) "Send the plan to your partner."
 
 ## Phase 5: Details view
 Status: Not started

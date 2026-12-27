@@ -970,7 +970,7 @@ export default {
   "useBy.toRate": "Endre dekningsgrad",
   "useBy.shown": "Planene bruker all permisjonen før {date}.",
   "useBy.change": "Endre datoen",
-  "timeline.help": "Trykk på en periode for å se uker, start og stopp, og for å endre den. Dra i håndtakene under hver ende av en periode, eller velg et håndtak og bruk piltastene (én hverdag) eller Page Up og Page Down (én uke).",
+  "timeline.help": "Trykk på en periode for å se uker, start og stopp, og for å endre den. Med mus eller tastatur kan dere også dra i håndtakene under hver ende av en periode, eller velge et håndtak og bruke piltastene (én hverdag) eller Page Up og Page Down (én uke). På en berøringsskjerm vises håndtakene når dere zoomer inn.",
   "timeline.starts": "Permisjonen starter {date}.",
   "timeline.useBy": "Prikket linje: all permisjon skal være brukt før {date}.",
   "timeline.breaksRule": "Bryter en regel",
@@ -1010,7 +1010,7 @@ export default {
   "group.child": "Barnet",
   "group.wishes": "Ønsker for planen",
   "group.more": "Flere valg",
-  "planner.example": "Dette er et eksempel med to foreldre som tjener {income} hver. Legg inn termindato og inntekt for å se deres egen plan.",
+  "planner.example": "Dette er et eksempel med to foreldre som tjener {income} hver.",
   "planner.example.fill": "Legg inn egne tall",
   "planner.waiting": "Planen oppdateres når dette er fylt ut: {field}",
   "planner.waiting.go": "Gå til feltet",
@@ -1054,5 +1054,9 @@ export default {
   "own.breaksRules": "Bryter en regel",
   "own.limitTitle": "Dere har fem egne planer",
   "own.limitText": "Fem er det meste. Velg hvilken den nye planen skal erstatte.",
-  "own.replace": "Erstatt {name}"
+  "own.replace": "Erstatt {name}",
+  "timeline.zoomIn": "Zoom inn",
+  "timeline.zoomOut": "Vis hele planen",
+  "panel.summary.noDate": "Eksempeldato til dere velger en",
+  "panel.summary.noIncome": "eksempelinntekt"
 };

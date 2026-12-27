@@ -12,7 +12,8 @@ import { kr, num, date } from '../format.js';
 const fieldKey = (path) => path.replace(/^p[01]\./, '');
 const today = () => new Date().toISOString().slice(0, 10);
 // Groups that are open. The essentials are; wishes and the rest open when asked for.
-const open = new Set(['child', 'p0', 'p1']);
+// Open groups, for this visit. A first visit opens the first one; the others say what they hold.
+const open = new Set(['child']);
 
 // A fixed choice among more than two: a list to pick from.
 // An answer longer than this does not fit beside another one in the panel.
@@ -48,6 +49,20 @@ export function createPanel({ onChange, onReset }) {
     };
     show();
     return { el: out, show };
+  };
+
+  // What a closed group holds, in a few words: the date, or what a parent lives on and earns.
+  const summaryOf = (group) => {
+    if (group === 'child') {
+      const day = a.eventType === 'birth' && a.born && a.birthDate ? a.birthDate : a.date;
+      return [day ? date(day) : t('panel.summary.noDate'), a.children > 1 && t('scenario.fact.children', { count: num(a.children) })].filter(Boolean).join(' · ');
+    }
+    if (group === 'p0' || group === 'p1') {
+      const p = a[group];
+      const amount = [p.employee, p.self0, p.freelance, p.benefit].find((n) => n !== null && n !== undefined);
+      return [t(`opt.work.${p.work}`), p.work !== 'none' && (amount === undefined ? t('panel.summary.noIncome') : kr(amount))].filter(Boolean).join(' · ');
+    }
+    return '';
   };
 
   const draw = (focusId) => {
@@ -112,10 +127,11 @@ export function createPanel({ onChange, onReset }) {
     el.replaceChildren(
       ...groups(a).filter((g) => g.steps.length).map((g) => {
         const name = g.id.startsWith('p') ? sentence(t(`role.${roleOf(g.id)}`)) : t(`group.${g.id}`);
+        const summary = h('span', { class: 'group-summary' }, summaryOf(g.id));
         const box = h('details', { class: 'panel-group', open: open.has(g.id), dataset: { group: g.id } },
-          h('summary', {}, name),
+          h('summary', {}, name, summary),
           h('div', { class: 'stack' }, g.steps.map(stepEl)));
-        box.addEventListener('toggle', () => { if (box.open) open.add(g.id); else open.delete(g.id); });
+        box.addEventListener('toggle', () => { if (box.open) open.add(g.id); else { open.delete(g.id); summary.textContent = summaryOf(g.id); } });
         return box;
       }),
       h('p', { class: 'small muted' }, t('onboarding.privacy')),

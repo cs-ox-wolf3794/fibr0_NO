@@ -113,6 +113,8 @@ test('a downloaded file opens again with identical figures', async ({ page }, te
   await toPlan(page);
   await page.locator('#kindergarten-date').fill('2028-09-01');
   await page.locator('#kindergarten-date').blur();
+  // Zoomed in, a grip moves a period by days and not by weeks.
+  await page.locator('#timeline-zoom').click();
   const handles = page.locator('.tl-handle[data-handle$="-to"]');
   const last = handles.last();
   await last.evaluate((el) => el.scrollIntoView({ block: 'center', inline: 'center' }));

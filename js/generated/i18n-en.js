@@ -970,7 +970,7 @@ export default {
   "useBy.toRate": "Change the coverage rate",
   "useBy.shown": "The plans use all the leave before {date}.",
   "useBy.change": "Change the date",
-  "timeline.help": "Press a period to see its weeks, start and stop, and to change it. Drag the grips under each end of a period, or select a grip and use the arrow keys (one weekday) or Page Up and Page Down (one week).",
+  "timeline.help": "Press a period to see its weeks, start and stop, and to change it. With a mouse or a keyboard you can also drag the grips under each end of a period, or select a grip and use the arrow keys (one weekday) or Page Up and Page Down (one week). On a touch screen the grips appear when you zoom in.",
   "timeline.starts": "The leave starts on {date}.",
   "timeline.useBy": "Dotted line: all the leave is to be used before {date}.",
   "timeline.breaksRule": "Breaks a rule",
@@ -1010,7 +1010,7 @@ export default {
   "group.child": "The child",
   "group.wishes": "Wishes for the plan",
   "group.more": "More choices",
-  "planner.example": "This is an example with two parents who earn {income} each. Enter the due date and the incomes to see your own plan.",
+  "planner.example": "This is an example with two parents who earn {income} each.",
   "planner.example.fill": "Enter your own figures",
   "planner.waiting": "The plan is updated when this has been filled in: {field}",
   "planner.waiting.go": "Go to the field",
@@ -1054,5 +1054,9 @@ export default {
   "own.breaksRules": "Breaks a rule",
   "own.limitTitle": "You have five plans of your own",
   "own.limitText": "Five is the most. Choose which one the new plan replaces.",
-  "own.replace": "Replace {name}"
+  "own.replace": "Replace {name}",
+  "timeline.zoomIn": "Zoom in",
+  "timeline.zoomOut": "Show the whole plan",
+  "panel.summary.noDate": "Example date until you choose one",
+  "panel.summary.noIncome": "example income"
 };

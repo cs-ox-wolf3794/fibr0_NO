@@ -44,6 +44,14 @@ dialog.panel-sheet { max-height: 88vh; overflow-y: auto; }
   .planner-bar { position: static; padding: 0; background: none; backdrop-filter: none; }
 }
 
+/* The line at the top of the panel's sheet on a phone: what the answers give. */
+.panel-result { position: sticky; top: 0; z-index: 2; margin: 0; padding: var(--s-2) var(--s-3); border-radius: var(--r-control); background: var(--accent-soft); font-size: var(--fs-s); font-weight: 650; }
+.panel-result:empty { display: none; }
+.panel-group > summary .group-summary { display: block; font-size: var(--fs-s); font-weight: 400; color: var(--text-2); }
+.panel-group[open] > summary .group-summary { display: none; }
+/* The example note: text and button on one line where there is room. */
+.notice:has(#example-note) .stack-s { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); }
+.notice:has(#example-note) p { margin: 0; }
 /* The note a first visit reads while the first plan is worked out. */
 .lead { font-size: 1.0625rem; line-height: 1.5; }
 
@@ -55,6 +63,11 @@ dialog.panel-sheet { max-height: 88vh; overflow-y: auto; }
 .plan-chip[data-stale] { border-style: dashed; }
 /* On a phone the plans are one row to swipe through, so the timeline stays near the top. */
 @media (max-width: 899px) {
+  /* The page title is in the menu and the tab; on a small screen the room goes to the plan. */
+  .view[data-view="planner"] > h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .notice:has(#example-note) .lead { font-size: var(--fs-s); }
+  #chooser { padding: var(--s-4); gap: var(--s-3); }
+  #timeline-card { padding: var(--s-4); gap: var(--s-3); }
   .plan-chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: var(--s-1); scroll-snap-type: x proximity; }
   .plan-chip { flex: none; max-width: 82vw; scroll-snap-align: start; }
 }

@@ -45,8 +45,8 @@ export function periodsInViolation(periods, violations) {
 }
 
 // options: { plan, ctx, roleOf, arrivalLabel, range?: { from, to }, useBy?: date,
-//   editable?, invalid?: Set of period indexes, onPreview(plan), onCommit(plan, focusKey), onOpen(index) }
-export function timeline({ plan, ctx, roleOf, arrivalLabel, range, useBy, editable = false, invalid = new Set(), onPreview = () => {}, onCommit = () => {}, onOpen = () => {} }) {
+//   editable?, zoomed? (editable only: wider than the screen, to scroll), invalid?: Set of period indexes, onPreview(plan), onCommit(plan, focusKey), onOpen(index) }
+export function timeline({ plan, ctx, roleOf, arrivalLabel, range, useBy, editable = false, zoomed = false, invalid = new Set(), onPreview = () => {}, onCommit = () => {}, onOpen = () => {} }) {
   const pack = packOf(ctx);
   const dates = [...plan.segments.flatMap((s) => [s.from, s.to]), ctx.arrival, ...(range ? [range.from, range.to] : [])].sort();
   const pad = (iso, days) => {
@@ -69,7 +69,9 @@ export function timeline({ plan, ctx, roleOf, arrivalLabel, range, useBy, editab
 
   // A label needs about 100 pixels: every second month where a month is wide, every third or
   // sixth where it is narrow. The year is written out on the first label and at each new year.
-  const every = months.length > 30 ? 6 : editable && months.length <= 14 ? 2 : 3;
+  // The editor shows the whole plan in the width there is, and wider (to scroll) when zoomed in.
+  const wide = editable && zoomed;
+  const every = months.length > 30 ? 6 : wide ? (months.length <= 14 ? 2 : 3) : (editable && months.length > 14 ? 6 : 3);
   const tickLabel = (m, i) => (i === 0 || months.slice(Math.max(0, i - every + 1), i + 1).some((x) => x.endsWith('-01')) ? monthYear(m) : monthName(m));
   const axis = h('div', { class: 'tl-axis', 'aria-hidden': 'true' },
     months.map((m, i) => h('div', { class: 'tl-tick', style: { left: pos(`${m}-01`) } }, i % every === 0 && h('span', {}, tickLabel(m, i)))),
@@ -159,6 +161,6 @@ export function timeline({ plan, ctx, roleOf, arrivalLabel, range, useBy, editab
     return h('div', { class: 'tl-row' }, h('span', { class: 'tl-row-label' }, sentence(roleOf(parent))), track);
   });
 
-  const inner = h('div', { class: 'timeline', style: { 'min-width': `${months.length * (editable ? 56 : 36)}px` } }, axis, rows);
+  const inner = h('div', { class: `timeline${editable && !wide ? ' is-fit' : ''}`, style: { 'min-width': editable ? (wide ? `${months.length * 56}px` : '100%') : `${months.length * 36}px` } }, axis, rows);
   return h('div', { class: 'timeline-scroll', tabindex: 0, role: 'group', 'aria-label': t('timeline.label', { mark: arrivalLabel, date: formatDate(ctx.arrival) }) }, inner);
 }

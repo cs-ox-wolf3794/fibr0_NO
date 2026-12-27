@@ -970,7 +970,7 @@ export default {
   "useBy.toRate": "Muuta korvausastetta",
   "useBy.shown": "Suunnitelmat käyttävät koko vapaan ennen päivää {date}.",
   "useBy.change": "Muuta päivää",
-  "timeline.help": "Paina jaksoa nähdäksesi sen viikot, alun ja lopun ja muuttaaksesi sitä. Vedä jakson päiden alla olevista kahvoista tai valitse kahva ja käytä nuolinäppäimiä (yksi arkipäivä) tai Page Up- ja Page Down -näppäimiä (yksi viikko).",
+  "timeline.help": "Paina jaksoa nähdäksesi sen viikot, alun ja lopun ja muuttaaksesi sitä. Hiirellä tai näppäimistöllä voitte myös vetää jakson päiden alla olevista kahvoista tai valita kahvan ja käyttää nuolinäppäimiä (yksi arkipäivä) tai Page Up- ja Page Down -näppäimiä (yksi viikko). Kosketusnäytöllä kahvat näkyvät, kun lähennätte.",
   "timeline.starts": "Vapaa alkaa {date}.",
   "timeline.useBy": "Pisteviiva: koko vapaa pitää käyttää ennen päivää {date}.",
   "timeline.breaksRule": "Rikkoo sääntöä",
@@ -1010,7 +1010,7 @@ export default {
   "group.child": "Lapsi",
   "group.wishes": "Toiveet suunnitelmalle",
   "group.more": "Lisää valintoja",
-  "planner.example": "Tämä on esimerkki, jossa kaksi vanhempaa ansaitsee kumpikin {income}. Anna laskettu aika ja tulot nähdäksesi oman suunnitelmasi.",
+  "planner.example": "Tämä on esimerkki, jossa kaksi vanhempaa ansaitsee kumpikin {income}.",
   "planner.example.fill": "Anna omat tiedot",
   "planner.waiting": "Suunnitelma päivittyy, kun tämä on täytetty: {field}",
   "planner.waiting.go": "Siirry kenttään",
@@ -1054,5 +1054,9 @@ export default {
   "own.breaksRules": "Rikkoo sääntöä",
   "own.limitTitle": "Teillä on viisi omaa suunnitelmaa",
   "own.limitText": "Viisi on enimmäismäärä. Valitse, minkä uusi suunnitelma korvaa.",
-  "own.replace": "Korvaa {name}"
+  "own.replace": "Korvaa {name}",
+  "timeline.zoomIn": "Lähennä",
+  "timeline.zoomOut": "Näytä koko suunnitelma",
+  "panel.summary.noDate": "Esimerkkipäivä, kunnes valitsette päivän",
+  "panel.summary.noIncome": "esimerkkitulo"
 };

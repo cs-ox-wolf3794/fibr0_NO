@@ -128,6 +128,7 @@ export async function renderPlanner(root, isCurrent) {
   let note = exampleNote();
   if (note) main.prepend(note);
 
+  const liveResult = h('p', { class: 'panel-result', id: 'panel-result', role: 'status' });
   let labelOf = (ruleId) => ruleId;
   let run = 0;
   let timer = null;
@@ -136,6 +137,7 @@ export async function renderPlanner(root, isCurrent) {
 
   // --- what is shown for a calculation ---
   const show = (focusKey) => {
+    liveResult.textContent = '';
     const a = answers();
     const example = isExample(state.answers) && (note ||= exampleNote());
     const invalid = steps(a).find((s) => !s.valid());
@@ -143,6 +145,7 @@ export async function renderPlanner(root, isCurrent) {
       const role = invalid?.parent ? t(`role.${a.householdType === 'single' || invalid.parent === 'p1' ? a[invalid.parent].role : 'mother'}`) : '';
       const waiting = notice('warning', h('p', { id: 'planner-waiting' }, invalid ? t('planner.waiting', { field: t(`step.${invalid.id}.title`, { role }) }) : t('plans.needsAnswers')),
         invalid && h('div', {}, button(t('planner.waiting.go'), { variant: 'small', onClick: () => openPanel(invalid.id) })));
+      liveResult.textContent = waiting.textContent;
       // The last plan stays on show under the note, so the page does not jump while typing.
       if (main.querySelector('#top-plan')) { main.querySelector('#planner-waiting')?.closest('.notice')?.remove(); main.prepend(waiting); } else main.replaceChildren(waiting);
       return;
@@ -303,12 +306,15 @@ export async function renderPlanner(root, isCurrent) {
       h('div', { class: 'plan-chips', id: 'picks', role: 'group', 'aria-label': t('plans.suggested') }, pickChips),
       ownChips.length > 0 && h('div', { class: 'plan-chips', id: 'own-plans', role: 'group', 'aria-label': t('own.title') }, ownChips),
       togetherNote(),
-      moreOptions,
-      result.useBy?.date && h('p', { class: 'small', id: 'use-by-shown' }, t('useBy.shown', { date: date(result.useBy.date) }), ' ',
-        button(t('useBy.change'), { variant: 'quiet small', onClick: () => openPanel('useBy') })));
+      moreOptions);
+    // Under the timeline, where its dotted line is: the date the leave is used by.
+    const useByLine = result.useBy?.date && h('p', { class: 'small', id: 'use-by-shown' }, t('useBy.shown', { date: date(result.useBy.date) }), ' ',
+      button(t('useBy.change'), { variant: 'quiet small', onClick: () => openPanel('useBy') }));
+    // What the answers give, for the sheet that covers the plan on a phone.
+    liveResult.textContent = `${ownShown ? ownName(ownShown) : pickLabel(index)}: ${check.ok ? lineOf(plan, off) : t('own.breaksRules')}`;
 
     main.replaceChildren(...[
-      example, chooser, editor.card, editor.problems, top,
+      example, chooser, editor.card, useByLine, editor.problems, top,
       isExample(state.answers) ? h('p', { class: 'small muted', id: 'save-later' }, t('planner.saveLater')) : saveShareCard(data, () => state.planIndex),
       entitled, benefits,
       h('p', { class: 'small muted' }, t('plans.footnote')),
@@ -351,7 +357,8 @@ export async function renderPlanner(root, isCurrent) {
   const openButton = button(t('panel.open'), { variant: 'primary', id: 'panel-open', class: 'btn primary panel-open', onClick: () => openPanel() });
   function openPanel(stepId) {
     if (!wide() && !panel.el.closest('dialog')) {
-      const sheet = openSheet(t('panel.title'), panel.el);
+      // The plan is behind the sheet: one line at the top says what the answers give as they change.
+      const sheet = openSheet(t('panel.title'), h('div', { class: 'stack' }, liveResult, panel.el));
       sheet.classList.add('panel-sheet');
       sheet.addEventListener('close', () => { aside.append(panel.el); openButton.focus(); });
     }
